@@ -113,7 +113,7 @@ It must end with `✔ valid`. On failure it names the step: gen not deterministi
   - add a row to "Problems so far" (slug · where · one-line idea);
   - update the bank counts and limits line;
   - add a session-log entry.
-- Commit the problem folder and the docs together, ending the message with the session's attribution line. Leave unrelated files such as `.openidea/settings.toml` out.
+- Commit the problem folder and the docs together. Leave unrelated files such as `.openidea/settings.toml` out. **No Claude co-author or attribution line**: the message ends with its own text.
 
 ## Done when
 
