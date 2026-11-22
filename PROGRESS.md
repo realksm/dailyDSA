@@ -18,7 +18,7 @@ No server yet — everything runs locally in Docker; the Hostinger box is bought
 | 3 | Core app (accounts, daily, editor, Run/Submit, history, admin) | ✅ done — 3.1–3.7 API + 3.8 web app (`apps/web`) |
 | 4 | Solutions tab + polish | ✅ done — unlock + solutions API, Statement/Solutions tabs, pattern → track link (polish ideas moved to open questions) |
 | 5 | Tracks (lesson, ladder, hints, progress, library, scheduling) | ✅ done — tracks API + hints + lesson editor, `/tracks`, `/tracks/:pattern`, Today card |
-| 6 | Content: a few problems + one track | ✅ done for the milestone, and growing — **4 tracks** (two pointers, sliding window, prefix sums, binary search on the answer: lesson + ladder 5/5 + 2 weekend each), 3 weekday daily problems |
+| 6 | Content: a few problems + one track | ✅ done for the milestone, and growing — **4 tracks** (two pointers, sliding window, prefix sums, binary search: lesson + ladder 5/5 + 2 weekend each), 7 weekday daily problems; next 4 tracks planned under Next up |
 | 7 | Go live | ◐ landing page only, on Vercel (`apps/web/vercel.json`, landing-only build); the app itself waits for the server |
 
 ### Problems so far
@@ -195,7 +195,47 @@ Suggested order (each piece testable on its own):
 **The UI/UX backlog in `docs/ui-backlog.md` is done** (all 38 steps, 2026-11-12). Small follow-ups it left are in the open questions below.
 
 The first milestone (platform + a handful of problems + one track) is reached. Choose with the user:
-- **More content** (PLAN §10/§12): grow the weekday bank towards ~24 (7 now), and the next launch tracks (lesson + 5-problem ladder + 2 weekend problems each). Done so far: two pointers, sliding window, prefix sums, binary search on the answer. Left from `STARTING_PATTERNS`: monotonic stack, BFS / DFS, simple 1D DP, heaps / top-k (the binary-search lesson already points to heaps for small k).
+- **More content** (PLAN §10/§12): grow the weekday bank towards ~24 (7 now), and the next launch tracks (lesson + 5-problem ladder + 2 weekend problems each). Done so far: two pointers, sliding window, prefix sums, binary search. Left from `STARTING_PATTERNS`: monotonic stack, BFS / DFS, simple 1D DP, heaps / top-k (the binary-search lesson already points to heaps for small k). **Planned ladders below.**
+  Add 1–2 weekday problems per track as we go (from patterns already run) to move the bank towards ~24.
+
+### Next tracks plan (agreed 2026-11-22, PLAN order)
+
+Built with the `new-track` skill, one track at a time: lesson (`problems/_tracks/<pattern>.md`), its `DIAGRAMS` entry, 5 ladder problems + 2 weekend, validate + import. Each pattern already has one weekday problem: `signal-towers` (next greater), `warehouse-route` (grid BFS shortest path), `river-crossing` (counting jump ways), `leaderboard-top` (running top-k sum). The ladders avoid repeating those core ideas.
+
+**5. Monotonic stack** (`monotonic-stack`)
+1. Days until a warmer reading: next greater, as a distance.
+2. Previous smaller to the left, with ties: which way to compare for equal values.
+3. Largest rectangle under a skyline: both boundaries.
+4. Sum of minimums over all subarrays (mod): each element's contribution, strict on one side only.
+5. Remove k digits for the smallest number: greedy + stack, leading zeros.
+- W1: maximal all-1s rectangle in a grid (rows turned into histograms). W2: circular next greater (two passes).
+
+**6. BFS / DFS** (`bfs-dfs`)
+1. Count the islands on a map: flood fill.
+2. Largest component in a graph: adjacency list, not a grid.
+3. Multi-source BFS (fire / rot spreading): all sources queued at the start.
+4. 0-1 BFS (free vs paid moves): deque.
+5. BFS over states (grid + keys or a wall-break count): state = (cell, extra).
+- W1: bipartite check / two-colouring. W2: shortest path where the walls move each turn (time in the state).
+
+**7. Simple 1D DP** (`dp-1d`)
+1. Minimum cost to climb stairs: base recurrence.
+2. House robber on a street: take / skip.
+3. Decode-ways counting (mod): invalid states.
+4. Longest increasing subsequence in O(n log n): patience sorting, n big enough that O(n²) fails.
+5. Coin change, fewest coins: unreachable amounts, unbounded items.
+- W1: robber on a circular street (two runs). W2: best stock trades with a cooldown (several states per day).
+
+**8. Heaps / top-k** (`heaps-top-k`)
+1. k-th largest in a static list: heap of size k.
+2. Merge k sorted lists: heap of list heads.
+3. Minimum meeting rooms: min-heap of end times.
+4. Running median: two heaps.
+5. Task scheduler / CPU with arrivals: event heap + ready heap.
+- W1: k smallest pair sums from two arrays (lazy frontier). W2: Dijkstra-lite, cheapest route on weighted roads (after BFS/DFS, which is why the order stays).
+
+Next action: start the monotonic stack track.
+
 - **Step 7, go live:** buy the server, setup script + guide, re-run `pnpm dsa validate --all` there, backups.
 - Smaller polish from the open questions below (CSP header).
 - Diagrams for the next patterns as their tracks get written (monotonic stack, BFS / DFS, 1D DP, heaps): one entry each in `DIAGRAMS` in `components/PatternDiagram.tsx`.
@@ -215,6 +255,8 @@ The first milestone (platform + a handful of problems + one track) is reached. C
 - Go live: pick the SMTP provider (Brevo / Zoho / SES), set up SPF + DKIM for the domain so reset mails don't land in spam.
 
 ## Session log
+
+- **2026-11-22 (51)** — Planned the next 4 tracks (ladders + weekend ideas under Next up, PLAN order kept). Renamed the track "Binary search on the answer" to **"Binary search"** (slug `binary-search-answer` unchanged): `STARTING_PATTERNS`, lesson H1, ladder yaml comment, PLAN, README, and migration `010_rename_binary_search.sql` for `patterns.name`; migrated and re-imported the track on the dev DB (both names now "Binary search"). Typecheck passes. The earlier "run track import" note is done.
 
 - **2026-11-17 (50)** — Committed the user's `"dev": "vite --host"` in `apps/web/package.json` (the dev server is reachable from other devices on the LAN, for checking phone mode); How to run updated. Nothing else changed.
 - **2026-11-17 (49)** — **Landing page on Vercel.** The user wants the landing public before the server exists. `VITE_LANDING_ONLY=1` (set in `apps/web/vercel.json`'s build command; flag in `src/site.ts`) makes a landing-only build: every route shows the landing, `/api` is never called, invite codes are ignored, and the Log in / Claim your spot / I have an invite buttons become an "Opening soon" pill (nav), note (hero) and "Opening soon." final card. `noindex` stays (user's choice). `vercel.json`: Vite preset, `pnpm install --frozen-lockfile`, SPA rewrite to `index.html` (not `/assets/*`, so a stale hash 404s), immutable cache on assets, nosniff / DENY / referrer headers. `vite.config.ts` bakes `https://$VERCEL_PROJECT_PRODUCTION_URL` in front of `og:image` (the server does that at runtime; the Vercel build has none). Deploy is the GitHub import: Vercel project from `realksm/dailyDSA`, **Root Directory `apps/web`** (files outside it stay included, the tracks plugin reads `problems/`). Typecheck + build pass; checked the built page in headless Chromium at 1440 light and 390 dark: no `/api` requests, no console errors, no sideways scroll. **When the server goes live:** remove the env var from the build command (or move the app to the server) so the real CTAs come back.

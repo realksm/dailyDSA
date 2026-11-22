@@ -64,7 +64,7 @@ All problems are original, not copied from other platforms.
 1. Two pointers
 2. Sliding window
 3. Prefix sums
-4. Binary search on the answer
+4. Binary search
 5. Monotonic stack
 6. BFS / DFS
 7. Simple 1D DP

@@ -102,7 +102,7 @@ Pin a problem to a future day, choose which track runs each week, and manage pro
 **Tracks**
 - A lesson per pattern with KaTeX maths, code examples in all three languages and a step-through diagram
 - A five-problem ladder that opens one rung a day (Mon–Fri), with 3 hints per problem
-- Tracks so far: **two pointers, sliding window, prefix sums, binary search on the answer** (20 ladder problems + 8 weekend problems + 3 weekday dailies)
+- Tracks so far: **two pointers, sliding window, prefix sums, binary search** (20 ladder problems + 8 weekend problems + 3 weekday dailies)
 
 **Judge**
 - [go-judge](https://github.com/criyle/go-judge) sandbox: no network, CPU time and memory limits

@@ -1,4 +1,4 @@
-# Binary search on the answer
+# Binary search
 
 ## How to spot it
 
