@@ -60,9 +60,26 @@ No server yet — everything runs locally in Docker; the Hostinger box is bought
 | `leaderboard-top` | daily · weekday · heaps-top-k | total of the k best scores after every game (min-heap of size k), `long[]` + `join: spaces`; naive = nth_element per prefix |
 | `warehouse-route` | daily · weekday · bfs-dfs | fewest grid steps S → E or −1, r, c ≤ 500 (BFS); naive = row-major relaxation sweeps until stable (winding-corridor tests); first `string[]` input |
 | `birdwatch-window` | daily · weekday · sliding-window | most distinct species in k consecutive sightings, ids ≤ 1e9 (window counts); naive = sort each window |
+| `offset-squares` | daily · weekday · two-pointers | sorted squares of sorted signed offsets (fill from the back, bigger end first), `long[]` spaces; naive = selection sort |
+| `banner-repair` | daily · weekday · two-pointers | palindrome after removing ≤ 1 letter (first mismatch, try both skips); first `bool` return; naive = try every removal |
+| `guest-lists` | daily · weekday · two-pointers | count ids on both strictly increasing lists (walk both); naive = scan the second list per id |
+| `pledge-walk` | daily · weekday · sliding-window | shortest stretch with total ≥ T, positive values, 0 if none (shrink while it holds); naive = extend from every start |
+| `streak-passes` | daily · weekday · sliding-window | longest run of `G`/`B` days with ≤ k `B` (window with a bad count); naive = extend from every start |
+| `balance-day` | daily · weekday · prefix-sums | first day with total before = total after, negatives allowed, −1 if none (running total vs total); naive = re-add both sides |
+| `exact-tally` | daily · weekday · prefix-sums | count subarrays with sum exactly k, answer up to 2e10 (prefix + hash map); naive = O(n²) running sums |
+| `rope-cuts` | daily · weekday · binary-search-answer | longest equal piece L with Σ⌊rᵢ/L⌋ ≥ m, m ≤ 1e15, 0 if none ("last yes"); naive = try L downwards |
+| `lantern-rows` | daily · weekday · binary-search-answer | first day with m disjoint runs of k adjacent lit lanterns, −1 if m·k > n ("first yes", scan check); naive = every distinct day |
+| `price-span` | daily · weekday · monotonic-stack | stock span: consecutive days ending today with price ≤ today (pop ≤), `int[]` spaces; naive = walk back |
+| `parade-view` | daily · weekday · monotonic-stack | how many later people each one sees, distinct heights (stack from the back, pops + 1); naive = scan with running max |
+| `paint-bucket` | daily · weekday · bfs-dfs | flood-fill region size from a clicked cell, r, c ≤ 500 (BFS); naive = relaxation sweeps (winding snakes, 125249 cells) |
+| `knight-courier` | daily · weekday · bfs-dfs | fewest knight moves from one home to q ≤ 2e5 fields on n ≤ 500, −1 if unreachable (one BFS, then lookups); naive = BFS per query |
+| `slab-path` | daily · weekday · dp-1d | 2×n pavings with 1×2 slabs mod 1e9+7 for t ≤ 1e5 lengths ≤ 1e6 (table once); naive = recursion without memo |
+| `gem-sorter` | daily · weekday · dp-1d | delete-and-earn over weights ≤ 1e9 (sort, group, take/skip over distinct weights); naive = O(D²) best-before scan |
+| `reel-splice` | daily · weekday · heaps-top-k | join reels two at a time, cost a + b, minimum total (min-heap of the two shortest); naive = linear scans for the two shortest |
+| `nearest-drops` | daily · weekday · heaps-top-k | k parcels nearest (0, 0), ties by number, distances up to 2e18 (max-heap of size k); naive = k selection passes |
 
-Every track problem has 3 hints. Bank now: 7 weekday, 8 weekend, 20 track (4 tracks). The weekday pool covers all 8 patterns at least once.
-Limits sit at the 500 ms floor on the dev box except Python on `shared-free-time`, `staircase-paint` (600), `three-platforms`, `trail-days`, `night-guards` (900), `widget-factory` (1000), `kth-combo`, `median-stretch` (1100) and `kth-segment-total` (1500): binary search adds a 30–47× log factor that Python feels. Slowest refs: C++ 43 ms, Java 88 ms, Python 484 ms. The binary-search Python refs push the counting into C (`map(bisect, …)`, `accumulate`) to stay there.
+Every track problem has 3 hints. Bank now: 24 weekday (3 per pattern), 8 weekend, 20 track (4 tracks).
+Limits sit at the 500 ms floor on the dev box except Python on `shared-free-time`, `staircase-paint`, `nearest-drops` (600), `three-platforms`, `trail-days`, `night-guards` (900), `widget-factory` (1000), `kth-combo`, `median-stretch` (1100) and `kth-segment-total` (1500): binary search adds a 30–47× log factor that Python feels. Slowest refs: C++ 43 ms, Java 88 ms, Python 484 ms. The binary-search Python refs push the counting into C (`map(bisect, …)`, `accumulate`) to stay there.
 
 ## How to run (dev, Windows + Docker Desktop)
 
@@ -195,8 +212,8 @@ Suggested order (each piece testable on its own):
 **The UI/UX backlog in `docs/ui-backlog.md` is done** (all 38 steps, 2026-11-12). Small follow-ups it left are in the open questions below.
 
 The first milestone (platform + a handful of problems + one track) is reached. Choose with the user:
-- **More content** (PLAN §10/§12): grow the weekday bank towards ~24 (7 now), and the next launch tracks (lesson + 5-problem ladder + 2 weekend problems each). Done so far: two pointers, sliding window, prefix sums, binary search. Left from `STARTING_PATTERNS`: monotonic stack, BFS / DFS, simple 1D DP, heaps / top-k (the binary-search lesson already points to heaps for small k). **Planned ladders below.**
-  Add 1–2 weekday problems per track as we go (from patterns already run) to move the bank towards ~24.
+- **More content** (PLAN §10/§12): the next launch tracks (lesson + 5-problem ladder + 2 weekend problems each); the weekday bank reached 24 on 2026-11-22. Done so far: two pointers, sliding window, prefix sums, binary search. Left from `STARTING_PATTERNS`: monotonic stack, BFS / DFS, simple 1D DP, heaps / top-k (the binary-search lesson already points to heaps for small k). **Planned ladders below.**
+  Weekday problems from now on: only when a pattern needs variety (the bank is at 24, 3 per pattern).
 
 ### Next tracks plan (agreed 2026-11-22, PLAN order)
 
@@ -236,7 +253,9 @@ Built with the `new-track` skill, one track at a time: lesson (`problems/_tracks
 
 Next action: start the monotonic stack track.
 
-### Weekday bank plan (agreed 2026-11-22)
+### Weekday bank plan (agreed 2026-11-22) — **done 2026-11-22 (52)**
+
+All 17 written, validated and imported (slugs in "Problems so far"). One swap: the binary-search "slowest reading speed" (Σ⌈pᵢ/v⌉ ≤ h) was the same check as the `tanker-capacity` rung, so it became `lantern-rows` (first day with m groups of k adjacent lit lanterns). The rope problem is "longest piece", not "smallest".
 
 Target 24 = **3 per pattern**: 17 new (3 two pointers, 2 for each other pattern). Easier than the ladder rungs; no idea repeats a written or planned ladder problem (a daily must not give a lesson away), and each uses a different mechanic from that pattern's existing weekday problem. Written with the `daily-problem` skill in batches of 3–4; two pointers first (it has none), then one per pattern in rotation.
 
@@ -270,6 +289,8 @@ Target 24 = **3 per pattern**: 17 new (3 two pointers, 2 for each other pattern)
 - Go live: pick the SMTP provider (Brevo / Zoho / SES), set up SPF + DKIM for the domain so reset mails don't land in spam.
 
 ## Session log
+
+- **2026-11-22 (52)** — **Weekday bank 7 → 24** (3 per pattern): `offset-squares`, `banner-repair`, `guest-lists` (two pointers); `pledge-walk`, `streak-passes` (sliding window); `balance-day`, `exact-tally` (prefix sums); `rope-cuts`, `lantern-rows` (binary search; `lantern-rows` replaces the reading-speed idea, which repeated `tanker-capacity`); `price-span`, `parade-view` (monotonic stack); `paint-bucket`, `knight-courier` (BFS / DFS); `slab-path`, `gem-sorter` (1D DP); `reel-splice`, `nearest-drops` (heaps). Seeds 65_000–81_000. All valid at the 500 ms floor except Python on `nearest-drops` (600); every naive TLEs on ≥ 2 max tests. Samples checked by hand, plus constructed answers (`exact-tally` all zeros = 20000100000, `paint-bucket` snake = 125249, full grid = 250000, checkerboard = 1, `rope-cuts` m = Σr → 1 and Σr + 1 → 0). `banner-repair` is the first `bool` return: added to `BODIES` in `templates.test.ts`. Typecheck + 162 tests pass; all 17 imported into the dev DB. **Found, not fixed:** `pnpm dsa list` shows 34 older problems as "stale — re-validate" (their sources changed after validation in earlier commits, e.g. `d8d7187` touched `rainfall-ledger`); re-run `pnpm dsa validate --all` and commit the new `validation.json` files when convenient.
 
 - **2026-11-22 (51)** — Planned the next 4 tracks and the weekday bank (17 new, 3 per pattern; both under Next up) (ladders + weekend ideas under Next up, PLAN order kept). Renamed the track "Binary search on the answer" to **"Binary search"** (slug `binary-search-answer` unchanged): `STARTING_PATTERNS`, lesson H1, ladder yaml comment, PLAN, README, and migration `010_rename_binary_search.sql` for `patterns.name`; migrated and re-imported the track on the dev DB (both names now "Binary search"). Typecheck passes. The earlier "run track import" note is done.
 

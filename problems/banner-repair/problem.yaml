@@ -1,0 +1,12 @@
+title: Banner Repair
+kind: daily
+pool: weekday
+pattern: two-pointers   # hidden until solved
+memory_mb: 256
+samples: 2
+tests: 15
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: banner, type: string }
+  returns: bool

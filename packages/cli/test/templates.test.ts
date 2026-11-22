@@ -198,6 +198,35 @@ while layer:
     layer, steps = nxt, steps + 1
 return -1`,
   },
+  // bool return (YES / NO)
+  "banner-repair": {
+    cpp: `int l = 0, r = n - 1;
+while (l < r && banner[l] == banner[r]) { l++; r--; }
+if (l >= r) return true;
+for (int skip = 0; skip < 2; skip++) {
+    int a = l + (skip == 0), b = r - (skip == 1);
+    while (a < b && banner[a] == banner[b]) { a++; b--; }
+    if (a >= b) return true;
+}
+return false;`,
+    java: `int l = 0, r = n - 1;
+while (l < r && banner.charAt(l) == banner.charAt(r)) { l++; r--; }
+if (l >= r) return true;
+for (int skip = 0; skip < 2; skip++) {
+    int a = l + (skip == 0 ? 1 : 0), b = r - (skip == 1 ? 1 : 0);
+    while (a < b && banner.charAt(a) == banner.charAt(b)) { a++; b--; }
+    if (a >= b) return true;
+}
+return false;`,
+    py: `l, r = 0, n - 1
+while l < r and banner[l] == banner[r]:
+    l += 1
+    r -= 1
+if l >= r:
+    return True
+a, b = banner[l + 1:r + 1], banner[l:r]
+return a == a[::-1] or b == b[::-1]`,
+  },
 };
 
 const gj = new GoJudge();

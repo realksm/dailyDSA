@@ -1,0 +1,14 @@
+title: Lantern Rows
+kind: daily
+pool: weekday
+pattern: binary-search-answer   # hidden until solved
+memory_mb: 256
+samples: 2
+tests: 14
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: m, type: int }
+    - { name: k, type: int }
+    - { name: lit, type: "int[]", length: n }
+  returns: int
