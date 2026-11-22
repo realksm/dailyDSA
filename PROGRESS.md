@@ -236,6 +236,21 @@ Built with the `new-track` skill, one track at a time: lesson (`problems/_tracks
 
 Next action: start the monotonic stack track.
 
+### Weekday bank plan (agreed 2026-11-22)
+
+Target 24 = **3 per pattern**: 17 new (3 two pointers, 2 for each other pattern). Easier than the ladder rungs; no idea repeats a written or planned ladder problem (a daily must not give a lesson away), and each uses a different mechanic from that pattern's existing weekday problem. Written with the `daily-problem` skill in batches of 3–4; two pointers first (it has none), then one per pattern in rotation.
+
+| Pattern | Have | New 1 | New 2 | New 3 |
+|---|---|---|---|---|
+| Two pointers | — | Sorted squares of signed sensor offsets (fill from both ends) | Palindrome after deleting at most one letter | Count IDs on both sorted guest lists (two lists at once) |
+| Sliding window | `birdwatch-window` | Shortest stretch whose total reaches a target | Longest run of good days with up to k bad days excused | |
+| Prefix sums | `rainfall-ledger` | Pivot day: total before = total after | Count subarrays with sum exactly k (prefix + hash map) | |
+| Binary search | `trail-days` | Slowest reading speed that finishes the books in h hours | Smallest rope cut length so m pieces fit | |
+| Monotonic stack | `signal-towers` | Stock span: past days at most today | Visible people in a queue | |
+| BFS / DFS | `warehouse-route` | Paint-bucket flood fill: region size | Fewest knight moves between two squares | |
+| 1D DP | `river-crossing` | Tiling a 2×n path with 1×2 slabs (mod p) | Delete-and-earn (taking x removes x−1, x+1) | |
+| Heaps / top-k | `leaderboard-top` | Combine ropes at the lowest cost (merge the two smallest) | k closest delivery points to the depot | |
+
 - **Step 7, go live:** buy the server, setup script + guide, re-run `pnpm dsa validate --all` there, backups.
 - Smaller polish from the open questions below (CSP header).
 - Diagrams for the next patterns as their tracks get written (monotonic stack, BFS / DFS, 1D DP, heaps): one entry each in `DIAGRAMS` in `components/PatternDiagram.tsx`.
@@ -256,7 +271,7 @@ Next action: start the monotonic stack track.
 
 ## Session log
 
-- **2026-11-22 (51)** — Planned the next 4 tracks (ladders + weekend ideas under Next up, PLAN order kept). Renamed the track "Binary search on the answer" to **"Binary search"** (slug `binary-search-answer` unchanged): `STARTING_PATTERNS`, lesson H1, ladder yaml comment, PLAN, README, and migration `010_rename_binary_search.sql` for `patterns.name`; migrated and re-imported the track on the dev DB (both names now "Binary search"). Typecheck passes. The earlier "run track import" note is done.
+- **2026-11-22 (51)** — Planned the next 4 tracks and the weekday bank (17 new, 3 per pattern; both under Next up) (ladders + weekend ideas under Next up, PLAN order kept). Renamed the track "Binary search on the answer" to **"Binary search"** (slug `binary-search-answer` unchanged): `STARTING_PATTERNS`, lesson H1, ladder yaml comment, PLAN, README, and migration `010_rename_binary_search.sql` for `patterns.name`; migrated and re-imported the track on the dev DB (both names now "Binary search"). Typecheck passes. The earlier "run track import" note is done.
 
 - **2026-11-17 (50)** — Committed the user's `"dev": "vite --host"` in `apps/web/package.json` (the dev server is reachable from other devices on the LAN, for checking phone mode); How to run updated. Nothing else changed.
 - **2026-11-17 (49)** — **Landing page on Vercel.** The user wants the landing public before the server exists. `VITE_LANDING_ONLY=1` (set in `apps/web/vercel.json`'s build command; flag in `src/site.ts`) makes a landing-only build: every route shows the landing, `/api` is never called, invite codes are ignored, and the Log in / Claim your spot / I have an invite buttons become an "Opening soon" pill (nav), note (hero) and "Opening soon." final card. `noindex` stays (user's choice). `vercel.json`: Vite preset, `pnpm install --frozen-lockfile`, SPA rewrite to `index.html` (not `/assets/*`, so a stale hash 404s), immutable cache on assets, nosniff / DENY / referrer headers. `vite.config.ts` bakes `https://$VERCEL_PROJECT_PRODUCTION_URL` in front of `og:image` (the server does that at runtime; the Vercel build has none). Deploy is the GitHub import: Vercel project from `realksm/dailyDSA`, **Root Directory `apps/web`** (files outside it stay included, the tracks plugin reads `problems/`). Typecheck + build pass; checked the built page in headless Chromium at 1440 light and 390 dark: no `/api` requests, no console errors, no sideways scroll. **When the server goes live:** remove the env var from the build command (or move the app to the server) so the real CTAs come back.
