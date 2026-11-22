@@ -20,7 +20,7 @@ def rand(n, hi):
 
 
 if i == 1:  # sample
-    emit(3, [10, 7])
+    emit(5, [9, 14, 4])
 elif i == 2:  # sample: not enough rope even for 1 cm pieces
     emit(15, [4, 3, 6])
 elif i == 3:  # one coil, one piece: the whole coil

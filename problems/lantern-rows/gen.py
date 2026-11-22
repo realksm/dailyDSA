@@ -21,7 +21,7 @@ def rand(n, hi):
 
 
 if i == 1:  # sample
-    emit(2, 2, [1, 4, 2, 2, 3, 1])
+    emit(2, 2, [3, 1, 6, 2, 2, 5])
 elif i == 2:  # sample: not enough lanterns for m spots of k
     emit(3, 2, [5, 1, 3, 2, 4])
 elif i == 3:  # one lantern, one spot

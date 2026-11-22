@@ -19,7 +19,7 @@ def rand(n, hi):
 
 
 if i == 1:  # sample
-    emit([4, 3, 6])
+    emit([5, 2, 8, 4])
 elif i == 2:  # sample: joining the two smallest first matters
     emit([1, 2, 3, 4, 5])
 elif i == 3:  # one reel: nothing to join

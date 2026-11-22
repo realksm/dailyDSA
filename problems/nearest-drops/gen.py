@@ -19,7 +19,7 @@ def rand(n, hi):
 
 
 if i == 1:  # sample
-    emit(3, [(3, 4), (-1, 1), (0, -5), (2, 0)])
+    emit(2, [(2, 2), (-3, 0), (1, -1), (0, 3)])
 elif i == 2:  # sample: all on one ring, ties broken by number
     emit(2, [(0, 5), (5, 0), (-3, 4), (4, -3), (0, -5)])
 elif i == 3:  # one parcel

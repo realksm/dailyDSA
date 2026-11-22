@@ -20,7 +20,7 @@ def rand(n, hi):
 
 
 if i == 1:  # sample
-    emit(9, [2, 6, 1, 8, 3])
+    emit(10, [3, 4, 1, 1, 6, 2])
 elif i == 2:  # sample: all days together fall short
     emit(20, [4, 5, 3, 6])
 elif i == 3:  # one day, enough

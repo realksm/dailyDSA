@@ -34,7 +34,7 @@ def balanced(n, p, hi):
 
 
 if i == 1:  # sample
-    emit([3, -1, 5, 4, -2])
+    emit([4, -1, 9, 2, 1])
 elif i == 2:  # sample: no balance day
     emit([1, 2, 3])
 elif i == 3:  # one day: both sides are empty

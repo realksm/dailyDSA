@@ -20,7 +20,7 @@ def rand(n, hi):
 
 
 if i == 1:  # sample
-    emit(2, [2, -1, 1, 2])
+    emit(3, [1, 2, 0, 3, -3, 3])
 elif i == 2:  # sample: no run works
     emit(10, [3, 1, 4, 1])
 elif i == 3:  # one question, equal to k

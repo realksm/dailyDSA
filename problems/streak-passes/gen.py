@@ -19,7 +19,7 @@ def rand(n, p_bad):
 
 
 if i == 1:  # sample
-    emit(2, "GGBGBBGG")
+    emit(1, "BGGBGGGB")
 elif i == 2:  # sample: no passes, plain longest run
     emit(0, "GBGGGBBGG")
 elif i == 3:  # one bad day, one pass

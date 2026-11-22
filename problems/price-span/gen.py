@@ -19,7 +19,7 @@ def rand(n, hi):
 
 
 if i == 1:  # sample
-    emit([7, 3, 4, 4, 9, 2])
+    emit([6, 8, 8, 3, 5, 9, 1])
 elif i == 2:  # sample: falling prices, every span is 1
     emit([50, 40, 30, 20])
 elif i == 3:  # one day

@@ -20,7 +20,7 @@ def distinct(n, hi=LIM):
 
 
 if i == 1:  # sample
-    emit([5, 2, 3, 1, 4])
+    emit([4, 6, 1, 3, 2, 5])
 elif i == 2:  # sample: rising heights, everyone sees only the next one
     emit([150, 160, 170, 180])
 elif i == 3:  # one spectator

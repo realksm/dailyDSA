@@ -16,7 +16,7 @@ def emit(w):
 
 
 if i == 1:  # sample
-    emit([3, 4, 4, 5, 2])
+    emit([5, 6, 6, 7, 1])
 elif i == 2:  # sample: one long run of weights, take every other one
     emit([1, 2, 3, 4, 5, 6])
 elif i == 3:  # one gem

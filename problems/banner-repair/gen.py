@@ -24,9 +24,9 @@ def insert(s, ch, pos):
 
 
 if i == 1:  # sample: one letter fixes it
-    emit("radkar")
+    emit("kayaks")
 elif i == 2:  # sample: no single letter fixes it
-    emit("lemon")
+    emit("parrot")
 elif i == 3:  # one letter
     emit("q")
 elif i == 4:  # two different letters: drop either
