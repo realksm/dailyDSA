@@ -96,6 +96,14 @@ MSYS_NO_PATHCONV=1 docker exec dailydsa-judge-1 sh -c 'cd /tmp/lesson-<pattern> 
 
 Don't put `rm -rf` inside the `sh -c` script; Claude Code's safety check blocks it. Use a fresh directory name instead.
 
+### The pattern diagram (don't skip it)
+
+Every track has an animated diagram: on its Tracks row and feature card, as the "See it work" step-through at the top of the lesson, in the solve reveal, and on the landing page's track card. Without a diagram, all of these show nothing. Add one entry to `DIAGRAMS` in `apps/web/src/components/PatternDiagram.tsx`, keyed by the pattern slug:
+
+- a tiny example (6–12 values) that shows the core idea in about 5–10 frames, with the frames **computed from the data** where possible (see `monotonicStack`), and a caption per frame that says what happens and why;
+- reuse `Cell` (tones `idle` / `dead` / `soft` / `on` / `found` / `blank`) and `Ptr`, with `w` about 300–320 and `h` 70–84 so it fits the 340px track row; any new shape gets a small `.pd-*` rule in `styles.css` next to the others, using tokens only;
+- check every frame in light and dark (render them to a static page from the scratchpad and screenshot it in headless Chromium).
+
 ## 5. Check, test, import
 
 ```sh
@@ -124,4 +132,4 @@ pnpm dsa list
 
 ## Done when
 
-`pnpm dsa track check <pattern>` says ready with no warnings, `pnpm test` passes, the track is imported, the lesson code was run in all three languages, PROGRESS.md is updated, and everything is committed.
+`pnpm dsa track check <pattern>` says ready with no warnings, `pnpm test` passes, the track is imported, the lesson code was run in all three languages, the pattern has its `DIAGRAMS` entry, PROGRESS.md is updated, and everything is committed.

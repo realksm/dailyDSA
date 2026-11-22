@@ -74,7 +74,7 @@ Icons: Lucide everywhere (2026-11-13, replaced Solar), stroke 1.75, via `compone
 
 Share image: `public/og.png` (1200×630: the mark, the headline, a week of squares). The server puts APP_URL in front of `/og.png` in index.html.
 
-Pattern diagrams (`components/PatternDiagram.tsx`): one small data-drawn diagram per pattern (two pointers, sliding window, prefix sums, binary search on the answer so far), the pattern working on a tiny example frame by frame. Cells use the tokens: idle surface, dead sunk, soft primary-soft, on primary (white text), found accent (lime, ink text). Same diagram on the Tracks rows and feature card, at the top of the lesson ("See it work", step-through), in the solve reveal and on the landing's track cards. New pattern = new entry in `DIAGRAMS`; patterns without one simply show none.
+Pattern diagrams (`components/PatternDiagram.tsx`): one small data-drawn diagram per pattern (two pointers, sliding window, prefix sums, binary search on the answer, monotonic stack so far), the pattern working on a tiny example frame by frame. Cells use the tokens: idle surface, dead sunk, soft primary-soft, on primary (white text), found accent (lime, ink text). Same diagram on the Tracks rows and feature card, at the top of the lesson ("See it work", step-through), in the solve reveal and on the landing's track cards. New pattern = new entry in `DIAGRAMS`; patterns without one simply show none.
 
 ## Phones, theme (2026-11-12, phones reworked 2026-11-13)
 

@@ -166,12 +166,77 @@ const binarySearch: Diagram<BsFrame> = {
   },
 };
 
+// ── monotonic stack: the next greater element, one pass ──
+const MS_A = [4, 2, 1, 3, 6, 5];
+/** i: the arriving index; stack: indices, bottom first; pop: indices this arrival answers (top first); ans: -1 = not known yet. */
+interface MsFrame { i: number; stack: number[]; pop: number[]; ans: number[]; done?: boolean }
+const MS_FRAMES: MsFrame[] = (() => {
+  const out: MsFrame[] = [];
+  const stack: number[] = [];
+  const ans = MS_A.map(() => -1);
+  MS_A.forEach((v, i) => {
+    const pop: number[] = [];
+    for (let k = stack.length - 1; k >= 0 && MS_A[stack[k]!]! < v; k--) pop.push(stack[k]!);
+    if (pop.length) {
+      for (const j of pop) ans[j] = v;
+      out.push({ i, stack: [...stack], pop, ans: [...ans] });
+      stack.length -= pop.length;
+    }
+    stack.push(i);
+    out.push({ i, stack: [...stack], pop: [], ans: [...ans] });
+  });
+  out.push({ i: MS_A.length, stack: [...stack], pop: [], ans: [...ans], done: true });
+  return out;
+})();
+const msList = (idx: number[]) => {
+  const v = idx.map((j) => MS_A[j]!);
+  return v.length > 1 ? `${v.slice(0, -1).join(", ")} and ${v.at(-1)}` : `${v[0]}`;
+};
+const monotonicStack: Diagram<MsFrame> = {
+  summary: `A monotonic stack finding the next greater number for each of ${MS_A.join(", ")}: numbers wait on the stack until a bigger one arrives and pops them, so the stack always falls from bottom to top.`,
+  w: 320, h: 84,
+  frames: MS_FRAMES,
+  draw: ({ i, stack, pop, ans, done }) => {
+    const x = (j: number) => 6 + j * 40;
+    const slot = (k: number) => 56 - k * 24;
+    return (
+      <>
+        {MS_A.map((v, j) => (
+          <Cell key={`a${j}`} x={x(j)} y={8} w={34} h={30} v={v}
+            tone={done ? "idle" : j === i ? "on" : stack.includes(j) ? "soft" : j < i ? "dead" : "idle"} />
+        ))}
+        {MS_A.map((_, j) => (
+          <Cell key={`n${j}`} x={x(j)} y={46} w={34} h={30} v={ans[j]! >= 0 ? ans[j] : done ? "–" : ""}
+            tone={pop.includes(j) ? "found" : ans[j]! >= 0 ? "idle" : done ? "dead" : "blank"} />
+        ))}
+        <path className="pd-stack" d="M262 6 V80 H314 V6" />
+        {stack.map((j, k) => (
+          <Cell key={`s${k}`} x={267} y={slot(k)} w={42} h={20} v={MS_A[j]}
+            tone={pop.includes(j) ? "dead" : !done && j === i ? "on" : "soft"} />
+        ))}
+      </>
+    );
+  },
+  caption: ({ i, stack, pop, done }, f) => {
+    if (done) return `${msList(stack)} never meet a bigger number: no answer. Each number was pushed once and popped at most once.`;
+    const v = MS_A[i]!;
+    if (pop.length) return `${v} is bigger than ${msList(pop)} on top: ${pop.length > 1 ? "their" : "its"} next greater is ${v}. Pop.`;
+    const afterPop = (MS_FRAMES[f - 1]?.pop.length ?? 0) > 0;
+    if (stack.length === 1) return i === 0 ? `${v} arrives. Nothing is waiting: push it.` : `Nothing left to beat. Push ${v}.`;
+    const below = MS_A[stack.at(-2)!]!;
+    return afterPop
+      ? `${below} > ${v} stops the pops. Push ${v}: the stack still falls toward the top.`
+      : `${v} < ${below}: it answers nothing yet. Push it and wait.`;
+  },
+};
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const DIAGRAMS: Record<string, Diagram<any>> = {
   "two-pointers": twoPointers,
   "sliding-window": slidingWindow,
   "prefix-sums": prefixSums,
   "binary-search-answer": binarySearch,
+  "monotonic-stack": monotonicStack,
 };
 
 export const hasDiagram = (pattern: string) => pattern in DIAGRAMS;
