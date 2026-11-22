@@ -79,7 +79,7 @@ No server yet — everything runs locally in Docker; the Hostinger box is bought
 | `nearest-drops` | daily · weekday · heaps-top-k | k parcels nearest (0, 0), ties by number, distances up to 2e18 (max-heap of size k); naive = k selection passes |
 
 Every track problem has 3 hints. Bank now: 24 weekday (3 per pattern), 8 weekend, 20 track (4 tracks).
-Limits sit at the 500 ms floor on the dev box except Python on `shared-free-time`, `staircase-paint`, `nearest-drops` (600), `three-platforms`, `trail-days`, `night-guards` (900), `widget-factory` (1000), `kth-combo`, `median-stretch` (1100) and `kth-segment-total` (1500): binary search adds a 30–47× log factor that Python feels. Slowest refs: C++ 43 ms, Java 88 ms, Python 484 ms. The binary-search Python refs push the counting into C (`map(bisect, …)`, `accumulate`) to stay there.
+Limits sit at the 500 ms floor on the dev box except Python on `shared-free-time`, `tanker-capacity`, `nearest-drops` (600), `three-platforms` (800), `trail-days`, `night-guards` (900), `widget-factory` (1000), `kth-combo`, `median-stretch` (1100) and `kth-segment-total` (1500): binary search adds a 30–47× log factor that Python feels. Slowest refs: C++ 43 ms, Java 88 ms, Python 484 ms. The binary-search Python refs push the counting into C (`map(bisect, …)`, `accumulate`) to stay there.
 
 ## How to run (dev, Windows + Docker Desktop)
 
@@ -289,6 +289,8 @@ Target 24 = **3 per pattern**: 17 new (3 two pointers, 2 for each other pattern)
 - Go live: pick the SMTP provider (Brevo / Zoho / SES), set up SPF + DKIM for the domain so reset mails don't land in spam.
 
 ## Session log
+
+- **2026-11-22 (53)** — Re-validated the 34 problems that showed "stale": `d8d7187` had only changed their statement punctuation (" — " → ": "). All 34 valid; three Python limits moved by timing noise (`staircase-paint` 600 → 500, `tanker-capacity` 500 → 600, `three-platforms` 900 → 800). Re-imported all 34; `pnpm dsa list` shows nothing stale.
 
 - **2026-11-22 (52)** — **Weekday bank 7 → 24** (3 per pattern): `offset-squares`, `banner-repair`, `guest-lists` (two pointers); `pledge-walk`, `streak-passes` (sliding window); `balance-day`, `exact-tally` (prefix sums); `rope-cuts`, `lantern-rows` (binary search; `lantern-rows` replaces the reading-speed idea, which repeated `tanker-capacity`); `price-span`, `parade-view` (monotonic stack); `paint-bucket`, `knight-courier` (BFS / DFS); `slab-path`, `gem-sorter` (1D DP); `reel-splice`, `nearest-drops` (heaps). Seeds 65_000–81_000. All valid at the 500 ms floor except Python on `nearest-drops` (600); every naive TLEs on ≥ 2 max tests. Samples checked by hand, plus constructed answers (`exact-tally` all zeros = 20000100000, `paint-bucket` snake = 125249, full grid = 250000, checkerboard = 1, `rope-cuts` m = Σr → 1 and Σr + 1 → 0). `banner-repair` is the first `bool` return: added to `BODIES` in `templates.test.ts`. Typecheck + 162 tests pass; all 17 imported into the dev DB. **Found, not fixed:** `pnpm dsa list` shows 34 older problems as "stale — re-validate" (their sources changed after validation in earlier commits, e.g. `d8d7187` touched `rainfall-ledger`); re-run `pnpm dsa validate --all` and commit the new `validation.json` files when convenient.
 
