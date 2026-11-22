@@ -18,7 +18,7 @@ No server yet — everything runs locally in Docker; the Hostinger box is bought
 | 3 | Core app (accounts, daily, editor, Run/Submit, history, admin) | ✅ done — 3.1–3.7 API + 3.8 web app (`apps/web`) |
 | 4 | Solutions tab + polish | ✅ done — unlock + solutions API, Statement/Solutions tabs, pattern → track link (polish ideas moved to open questions) |
 | 5 | Tracks (lesson, ladder, hints, progress, library, scheduling) | ✅ done — tracks API + hints + lesson editor, `/tracks`, `/tracks/:pattern`, Today card |
-| 6 | Content: a few problems + one track | ✅ done for the milestone, and growing — **4 tracks** (two pointers, sliding window, prefix sums, binary search: lesson + ladder 5/5 + 2 weekend each), 7 weekday daily problems; next 4 tracks planned under Next up |
+| 6 | Content: a few problems + one track | ✅ done for the milestone, and growing — **5 tracks** (two pointers, sliding window, prefix sums, binary search, monotonic stack: lesson + ladder 5/5 + 2 weekend each), 24 weekday daily problems; the remaining 3 tracks planned under Next up |
 | 7 | Go live | ◐ landing page only, on Vercel (`apps/web/vercel.json`, landing-only build); the app itself waits for the server |
 
 ### Problems so far
@@ -77,8 +77,15 @@ No server yet — everything runs locally in Docker; the Hostinger box is bought
 | `gem-sorter` | daily · weekday · dp-1d | delete-and-earn over weights ≤ 1e9 (sort, group, take/skip over distinct weights); naive = O(D²) best-before scan |
 | `reel-splice` | daily · weekday · heaps-top-k | join reels two at a time, cost a + b, minimum total (min-heap of the two shortest); naive = linear scans for the two shortest |
 | `nearest-drops` | daily · weekday · heaps-top-k | k parcels nearest (0, 0), ties by number, distances up to 2e18 (max-heap of size k); naive = k selection passes |
+| `shop-discounts` | track monotonic-stack #1 | each item loses the price of the next item to its right priced ≤ it; total paid (stack of waiting items); naive = scan right |
+| `ring-beacons` | track monotonic-stack #2 | circular: steps to the next strictly taller beacon, −1 for the tallest (walk twice, push on lap 1); naive = walk the ring |
+| `skyline-poster` | track monotonic-stack #3 | largest rectangle under a histogram, area up to 2e14 (pop gives both boundaries, 0 sentinel); naive = spread from each bar |
+| `stretch-minimums` | track monotonic-stack #4 | sum of the minimum over all subarrays mod 1e9+7 (contribution L·R, ties strict on the left only); naive = O(n²) running min |
+| `smallest-code` | track monotonic-stack #5 | delete exactly k digits for the smallest number, leading zeros stripped (greedy stack); first `string` return; naive = min digit per window |
+| `field-plots` | daily · weekend · monotonic-stack | largest all-`1` rectangle, r·c ≤ 5e5 (each row a histogram); naive = O(r·c²) on a 2 × 250000 grid |
+| `weakest-link` | daily · weekend · monotonic-stack | max over sections of min × sum, vᵢ ≤ 1e6 (both boundaries + prefix sums); naive = O(n²) |
 
-Every track problem has 3 hints. Bank now: 24 weekday (3 per pattern), 8 weekend, 20 track (4 tracks).
+Every track problem has 3 hints. Bank now: 24 weekday (3 per pattern), 10 weekend, 25 track (5 tracks).
 Limits sit at the 500 ms floor on the dev box except Python on `shared-free-time`, `tanker-capacity`, `nearest-drops` (600), `three-platforms` (800), `trail-days`, `night-guards` (900), `widget-factory` (1000), `kth-combo`, `median-stretch` (1100) and `kth-segment-total` (1500): binary search adds a 30–47× log factor that Python feels. Slowest refs: C++ 43 ms, Java 88 ms, Python 484 ms. The binary-search Python refs push the counting into C (`map(bisect, …)`, `accumulate`) to stay there.
 
 ## How to run (dev, Windows + Docker Desktop)
@@ -212,20 +219,14 @@ Suggested order (each piece testable on its own):
 **The UI/UX backlog in `docs/ui-backlog.md` is done** (all 38 steps, 2026-11-12). Small follow-ups it left are in the open questions below.
 
 The first milestone (platform + a handful of problems + one track) is reached. Choose with the user:
-- **More content** (PLAN §10/§12): the next launch tracks (lesson + 5-problem ladder + 2 weekend problems each); the weekday bank reached 24 on 2026-11-22. Done so far: two pointers, sliding window, prefix sums, binary search. Left from `STARTING_PATTERNS`: monotonic stack, BFS / DFS, simple 1D DP, heaps / top-k (the binary-search lesson already points to heaps for small k). **Planned ladders below.**
+- **More content** (PLAN §10/§12): the next launch tracks (lesson + 5-problem ladder + 2 weekend problems each); the weekday bank reached 24 on 2026-11-22. Done so far: two pointers, sliding window, prefix sums, binary search, monotonic stack. Left from `STARTING_PATTERNS`: BFS / DFS, simple 1D DP, heaps / top-k (the binary-search lesson already points to heaps for small k). **Planned ladders below.**
   Weekday problems from now on: only when a pattern needs variety (the bank is at 24, 3 per pattern).
 
 ### Next tracks plan (agreed 2026-11-22, PLAN order)
 
 Built with the `new-track` skill, one track at a time: lesson (`problems/_tracks/<pattern>.md`), its `DIAGRAMS` entry, 5 ladder problems + 2 weekend, validate + import. Each pattern already has one weekday problem: `signal-towers` (next greater), `warehouse-route` (grid BFS shortest path), `river-crossing` (counting jump ways), `leaderboard-top` (running top-k sum). The ladders avoid repeating those core ideas.
 
-**5. Monotonic stack** (`monotonic-stack`)
-1. Days until a warmer reading: next greater, as a distance.
-2. Previous smaller to the left, with ties: which way to compare for equal values.
-3. Largest rectangle under a skyline: both boundaries.
-4. Sum of minimums over all subarrays (mod): each element's contribution, strict on one side only.
-5. Remove k digits for the smallest number: greedy + stack, leading zeros.
-- W1: maximal all-1s rectangle in a grid (rows turned into histograms). W2: circular next greater (two passes).
+**5. Monotonic stack** (`monotonic-stack`): **done 2026-11-22 (53)**. The planned #1 (next greater as a distance) and #2 (previous smaller with ties) repeated the weekday dailies `signal-towers` and `price-span`, so the ladder became: 1 `shop-discounts` (next smaller-or-equal), 2 `ring-beacons` (circular next greater, the planned W2), 3 `skyline-poster`, 4 `stretch-minimums`, 5 `smallest-code`; weekend `field-plots` (the planned W1) and `weakest-link` (max of min × sum, new W2).
 
 **6. BFS / DFS** (`bfs-dfs`)
 1. Count the islands on a map: flood fill.
@@ -251,7 +252,7 @@ Built with the `new-track` skill, one track at a time: lesson (`problems/_tracks
 5. Task scheduler / CPU with arrivals: event heap + ready heap.
 - W1: k smallest pair sums from two arrays (lazy frontier). W2: Dijkstra-lite, cheapest route on weighted roads (after BFS/DFS, which is why the order stays).
 
-Next action: start the monotonic stack track.
+Next action: start the BFS / DFS track (check its planned ladder against the weekday dailies `warehouse-route`, `paint-bucket`, `knight-courier` first).
 
 ### Weekday bank plan (agreed 2026-11-22) — **done 2026-11-22 (52)**
 
@@ -289,6 +290,8 @@ Target 24 = **3 per pattern**: 17 new (3 two pointers, 2 for each other pattern)
 - Go live: pick the SMTP provider (Brevo / Zoho / SES), set up SPF + DKIM for the domain so reset mails don't land in spam.
 
 ## Session log
+
+- **2026-11-22 (53, track)** — **Monotonic stack track** (`new-track` skill): ladder `shop-discounts` → `ring-beacons` → `skyline-poster` → `stretch-minimums` → `smallest-code`, weekend `field-plots` and `weakest-link`, lesson `problems/_tracks/monotonic-stack.md` (three shapes, worked next-greater table, template code in the *Shop Discounts* and *Skyline Poster* templates; both examples run in C++/Java/Python in the judge container). The plan's #1/#2 were swapped out because they repeated weekday dailies (see Next up). Statement examples and samples are original and kept distinct (the first drafts of `skyline-poster`, `smallest-code` and `field-plots` used LeetCode's own example inputs; replaced). Seeds 82_000–88_000. All 7 valid at the 500 ms floor; `pnpm dsa track check` ready; imported (ids 3861–3867). `smallest-code` is the first `string` return: added to `BODIES`. `pnpm test` 165 pass; two DB tests (`recap.test.ts`, `lesson.test.ts`) each failed once in a full parallel run and passed alone and on the rerun: flaky, not looked into. Not scheduled (admin's job). Not done: checking the lesson page in a browser. **Style debt:** in 13 of the 17 new weekday dailies (2026-11-22 (52)) the statement's example is the same input as sample 1, unlike the house style; worth changing their sample 1 and re-validating.
 
 - **2026-11-22 (53)** — Re-validated the 34 problems that showed "stale": `d8d7187` had only changed their statement punctuation (" — " → ": "). All 34 valid; three Python limits moved by timing noise (`staircase-paint` 600 → 500, `tanker-capacity` 500 → 600, `three-platforms` 900 → 800). Re-imported all 34; `pnpm dsa list` shows nothing stale.
 

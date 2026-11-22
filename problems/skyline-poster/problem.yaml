@@ -1,0 +1,23 @@
+title: Skyline Poster
+kind: track
+memory_mb: 256
+samples: 2
+tests: 14
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: height, type: "long[]", length: n }
+  returns: long
+hints:
+  - >-
+    In the best poster, some building is the lowest one it covers, and the poster is exactly
+    that building's height. So for each building, ask: how far can a poster of its height
+    stretch to the left and to the right?
+  - >-
+    For building `i` you need two positions: the nearest building to the left that is lower,
+    and the nearest to the right that is lower. The poster fits strictly between them. A stack
+    of indices with heights rising towards the top finds both. Areas need 64 bits.
+  - >-
+    Go left to right. When building `i` is lower than the one on top of the stack, pop it: its
+    right boundary is `i`, and its left boundary is the new top of the stack (or -1). Its area
+    is `height * (i - left - 1)`. After the last building, pop the rest with `i = n`.
