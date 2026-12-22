@@ -56,6 +56,7 @@ export async function submissionView(db: Db, id: number, viewer: { id: number; i
     result: x.result,
     createdAt: x.created_at.toISOString(),
     finishedAt: x.finished_at ? x.finished_at.toISOString() : null,
+    explainable: false, // the route decides (routes/submissions.ts)
   };
 }
 

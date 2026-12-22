@@ -8,6 +8,7 @@ export * from "./config.js";
 export * from "./prices.js";
 export * from "./store.js";
 export * from "./gateway.js";
+export * from "./guard.js";
 export { OpenAiCompatibleAdapter, openAiUsage } from "./openai.js";
 export { AnthropicAdapter } from "./anthropic.js";
 export { FakeAdapter, type FakeStep } from "./fake.js";
