@@ -1,0 +1,22 @@
+title: Stretch Minimums
+kind: track
+memory_mb: 256
+samples: 2
+tests: 14
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: rating, type: "long[]", length: n }
+  returns: long
+hints:
+  - >-
+    Turn the sum around: instead of finding the minimum of every stretch, ask for each segment
+    `i` in how many stretches it is the minimum. Its rating counts once for each of them.
+  - >-
+    A stretch has segment `i` as its minimum when it stays between the nearest weaker segment on
+    the left and the nearest weaker segment on the right. Find both with a stack: `L` = choices
+    for the left end, `R` = choices for the right end, and `i` contributes `rating[i] * L * R`.
+  - >-
+    Equal ratings would make a stretch count twice (once for each equal minimum). Break ties on
+    one side only: on the left stop at a rating strictly smaller, on the right stop at a rating
+    smaller or equal. `L * R` reaches 1e10, so reduce modulo 1e9 + 7 after each multiplication.

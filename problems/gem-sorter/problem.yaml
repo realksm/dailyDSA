@@ -1,0 +1,12 @@
+title: Gem Sorter
+kind: daily
+pool: weekday
+pattern: dp-1d   # hidden until solved
+memory_mb: 256
+samples: 2
+tests: 14
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: weight, type: "long[]", length: n }
+  returns: long

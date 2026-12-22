@@ -944,6 +944,7 @@ h1, h2 { font-weight: 800; letter-spacing: -0.035em; }
 .pd-win[data-over] { stroke: var(--bad); stroke-dasharray: 5 4; }
 .pd-label { font: 600 11px var(--mono); fill: var(--primary-text); }
 .pd-range { fill: var(--primary); }
+.pd-stack { fill: none; stroke: var(--line-strong); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .pd-cap { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--muted); min-height: 2.8em; }
 .pd-steps { display: flex; flex-direction: column; gap: 10px; }
 .pd-steps .pd-cap { font-size: 14px; color: var(--text); min-height: 2.8em; }

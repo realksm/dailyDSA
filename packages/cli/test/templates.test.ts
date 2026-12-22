@@ -198,6 +198,68 @@ while layer:
     layer, steps = nxt, steps + 1
 return -1`,
   },
+  // bool return (YES / NO)
+  "banner-repair": {
+    cpp: `int l = 0, r = n - 1;
+while (l < r && banner[l] == banner[r]) { l++; r--; }
+if (l >= r) return true;
+for (int skip = 0; skip < 2; skip++) {
+    int a = l + (skip == 0), b = r - (skip == 1);
+    while (a < b && banner[a] == banner[b]) { a++; b--; }
+    if (a >= b) return true;
+}
+return false;`,
+    java: `int l = 0, r = n - 1;
+while (l < r && banner.charAt(l) == banner.charAt(r)) { l++; r--; }
+if (l >= r) return true;
+for (int skip = 0; skip < 2; skip++) {
+    int a = l + (skip == 0 ? 1 : 0), b = r - (skip == 1 ? 1 : 0);
+    while (a < b && banner.charAt(a) == banner.charAt(b)) { a++; b--; }
+    if (a >= b) return true;
+}
+return false;`,
+    py: `l, r = 0, n - 1
+while l < r and banner[l] == banner[r]:
+    l += 1
+    r -= 1
+if l >= r:
+    return True
+a, b = banner[l + 1:r + 1], banner[l:r]
+return a == a[::-1] or b == b[::-1]`,
+  },
+  // string return
+  "smallest-code": {
+    cpp: `string st;
+int left = k;
+for (char d : digits) {
+    while (left > 0 && !st.empty() && st.back() > d) { st.pop_back(); left--; }
+    st.push_back(d);
+}
+st.resize(st.size() - left);
+size_t nz = st.find_first_not_of('0');
+return nz == string::npos ? "0" : st.substr(nz);`,
+    java: `StringBuilder st = new StringBuilder();
+int left = k;
+for (int i = 0; i < n; i++) {
+    char d = digits.charAt(i);
+    while (left > 0 && st.length() > 0 && st.charAt(st.length() - 1) > d) { st.setLength(st.length() - 1); left--; }
+    st.append(d);
+}
+st.setLength(st.length() - left);
+int nz = 0;
+while (nz < st.length() && st.charAt(nz) == '0') nz++;
+return nz == st.length() ? "0" : st.substring(nz);`,
+    py: `st = []
+left = k
+for d in digits:
+    while left and st and st[-1] > d:
+        st.pop()
+        left -= 1
+    st.append(d)
+if left:
+    del st[-left:]
+return "".join(st).lstrip("0") or "0"`,
+  },
 };
 
 const gj = new GoJudge();

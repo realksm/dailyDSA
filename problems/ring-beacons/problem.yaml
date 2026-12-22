@@ -1,0 +1,24 @@
+title: Ring Beacons
+kind: track
+memory_mb: 256
+samples: 2
+tests: 14
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: height, type: "int[]", length: n }
+  returns: "int[]"
+  join: spaces
+hints:
+  - >-
+    Without the ring this is "next strictly taller to the right", which one stack pass solves.
+    The ring only means that after the last beacon the search continues at the first one. What if you
+    walked the beacons twice, as if the list were written out two times in a row?
+  - >-
+    Walk the indices `0 .. 2n - 1` and use `i % n` for the beacon. Keep a stack of beacons still
+    waiting for a taller one, with heights falling from the bottom to the top. Record each
+    answer as a distance, `i - j`, not as a position.
+  - >-
+    At step `i`, pop every waiting beacon `j` shorter than `height[i % n]` and set
+    `answer[j] = i - j`. Push only during the first lap (`i < n`): the second lap just answers.
+    Beacons never popped (the tallest ones) keep `-1`. Equal heights don't pop each other.

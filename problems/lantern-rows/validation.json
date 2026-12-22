@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "validatedAt": "2026-11-22T11:05:44.591Z",
+  "machine": "AMD Ryzen 7 9700X 8-Core Processor x4 via http://127.0.0.1:5050",
+  "sourceHash": "d2cd320ab83c39efba32df3f76a7130f39ec0690ccc477a9d41f6ae8b1b02d72",
+  "testsHash": "4f5755dc2896ec2d",
+  "testCount": 14,
+  "limitsMs": {
+    "cpp": 500,
+    "java": 500,
+    "py": 500
+  },
+  "refSlowestMs": {
+    "cpp": 9,
+    "java": 29,
+    "py": 110
+  },
+  "naive": {
+    "tleTests": [
+      10,
+      11,
+      12,
+      14
+    ],
+    "slowestFinishedMs": 311
+  }
+}

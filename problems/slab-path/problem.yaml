@@ -1,0 +1,13 @@
+title: Slab Path
+kind: daily
+pool: weekday
+pattern: dp-1d   # hidden until solved
+memory_mb: 256
+samples: 2
+tests: 14
+input:
+  vars:
+    - { name: t, type: int }
+    - { name: lengths, type: "int[]", length: t }
+  returns: "int[]"
+  join: spaces

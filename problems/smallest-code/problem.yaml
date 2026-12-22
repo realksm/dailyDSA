@@ -1,0 +1,23 @@
+title: Smallest Code
+kind: track
+memory_mb: 256
+samples: 2
+tests: 15
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: k, type: int }
+    - { name: digits, type: string }
+  returns: string
+hints:
+  - >-
+    A smaller number needs a smaller first digit more than anything else, then a smaller second
+    digit, and so on. So whenever a digit is followed by a smaller one, deleting the bigger digit
+    in front makes the number smaller. Read the digits left to right with the kept ones on a stack.
+  - >-
+    Keep the digits you plan to keep on a stack and a count of deletions left. The stack's digits
+    never decrease from the bottom to the top while you still have deletions to spend.
+  - >-
+    For each new digit, while deletions remain and the top of the stack is bigger than it, pop
+    the top and spend a deletion; then push the digit. If deletions are left at the end, drop them
+    from the top (the end of the number). Finally strip leading zeros, and print 0 if nothing is left.

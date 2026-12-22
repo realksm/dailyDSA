@@ -1,0 +1,8 @@
+# The Monotonic stack track's ladder, easiest first: #1 opens on Monday of the track's week,
+# #2 on Tuesday, … #5 on Friday. Reordering needs no re-validation; then run: pnpm dsa track import monotonic-stack
+ladder:
+  - shop-discounts
+  - ring-beacons
+  - skyline-poster
+  - stretch-minimums
+  - smallest-code

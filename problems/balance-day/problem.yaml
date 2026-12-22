@@ -1,0 +1,12 @@
+title: Balance Day
+kind: daily
+pool: weekday
+pattern: prefix-sums   # hidden until solved
+memory_mb: 256
+samples: 2
+tests: 14
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: profit, type: "long[]", length: n }
+  returns: int

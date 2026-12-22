@@ -1,0 +1,22 @@
+title: Shop Discounts
+kind: track
+memory_mb: 256
+samples: 2
+tests: 14
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: price, type: "long[]", length: n }
+  returns: long
+hints:
+  - >-
+    For every item you need one thing: the first item to its right whose price is at most its
+    own. Instead of scanning right from each item, go left to right and let each new item
+    "answer" the earlier items that are still waiting for their discount.
+  - >-
+    Keep a stack of the indices of items that haven't found their discount yet. Their prices
+    rise from the bottom of the stack to the top. Add up the total paid in a 64-bit variable.
+  - >-
+    When item `i` arrives, pop every waiting item `j` with `price[j] >= price[i]`: item `i` is
+    the first cheap-enough item after `j`, so `j` pays `price[j] - price[i]`. Then push `i`.
+    Items still on the stack at the end pay full price.

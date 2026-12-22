@@ -1,0 +1,13 @@
+title: Pledge Walk
+kind: daily
+pool: weekday
+pattern: sliding-window   # hidden until solved
+memory_mb: 256
+samples: 2
+tests: 14
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: target, type: long }
+    - { name: raised, type: "long[]", length: n }
+  returns: int

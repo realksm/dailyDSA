@@ -1,0 +1,16 @@
+title: Knight Courier
+kind: daily
+pool: weekday
+pattern: bfs-dfs   # hidden until solved
+memory_mb: 256
+samples: 2
+tests: 14
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: sr, type: int }
+    - { name: sc, type: int }
+    - { name: q, type: int }
+    - { name: target, type: "int[][]", rows: q, cols: 2 }
+  returns: "int[]"
+  join: spaces

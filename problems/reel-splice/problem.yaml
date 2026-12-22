@@ -1,0 +1,12 @@
+title: Reel Splice
+kind: daily
+pool: weekday
+pattern: heaps-top-k   # hidden until solved
+memory_mb: 256
+samples: 2
+tests: 14
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: reel, type: "long[]", length: n }
+  returns: long

@@ -8,6 +8,8 @@ Update it at the end of every work session (what changed, what's next, open ques
 Platform + a handful of problems + **one** track (lesson + ladder). Other content is discussed later.
 No server yet — everything runs locally in Docker; the Hostinger box is bought when the product is ready.
 
+**Next milestone (agreed 2026-12-21):** CI/CD + the LLM layer (PLAN §14–15), so that the live site shows its AI features working end to end with their evals, guardrails and usage numbers. Content (the last 3 tracks) continues alongside.
+
 ## Status by build step (PLAN §11)
 
 | # | Step | Status |
@@ -18,8 +20,9 @@ No server yet — everything runs locally in Docker; the Hostinger box is bought
 | 3 | Core app (accounts, daily, editor, Run/Submit, history, admin) | ✅ done — 3.1–3.7 API + 3.8 web app (`apps/web`) |
 | 4 | Solutions tab + polish | ✅ done — unlock + solutions API, Statement/Solutions tabs, pattern → track link (polish ideas moved to open questions) |
 | 5 | Tracks (lesson, ladder, hints, progress, library, scheduling) | ✅ done — tracks API + hints + lesson editor, `/tracks`, `/tracks/:pattern`, Today card |
-| 6 | Content: a few problems + one track | ✅ done for the milestone, and growing — **4 tracks** (two pointers, sliding window, prefix sums, binary search on the answer: lesson + ladder 5/5 + 2 weekend each), 3 weekday daily problems |
-| 7 | Go live | ◐ landing page only, on Vercel (`apps/web/vercel.json`, landing-only build); the app itself waits for the server |
+| 6 | Content: a few problems + one track | ✅ done for the milestone, and growing — **5 tracks** (two pointers, sliding window, prefix sums, binary search, monotonic stack: lesson + ladder 5/5 + 2 weekend each), 24 weekday daily problems; the remaining 3 tracks planned under Next up |
+| 7 | Go live | ◐ landing page only, on Vercel (`apps/web/vercel.json`, landing-only build). **7a CI/CD** (PLAN §15): ◐ written and checked locally (flaky db tests fixed, pgvector image, server `Dockerfile`, `ci.yml`, `deploy.yml` with the SSH job off); not yet run on GitHub (needs a push). **7b server**: waits for the product |
+| 8 | LLM layer (PLAN §14): gateway, failure explainer, evals, coach + guardrails, review + usage page, setter assistant + originality check, lesson Q&A | ☐ planned 2026-12-21 (see "LLM layer plan" under Next up) |
 
 ### Problems so far
 
@@ -60,9 +63,33 @@ No server yet — everything runs locally in Docker; the Hostinger box is bought
 | `leaderboard-top` | daily · weekday · heaps-top-k | total of the k best scores after every game (min-heap of size k), `long[]` + `join: spaces`; naive = nth_element per prefix |
 | `warehouse-route` | daily · weekday · bfs-dfs | fewest grid steps S → E or −1, r, c ≤ 500 (BFS); naive = row-major relaxation sweeps until stable (winding-corridor tests); first `string[]` input |
 | `birdwatch-window` | daily · weekday · sliding-window | most distinct species in k consecutive sightings, ids ≤ 1e9 (window counts); naive = sort each window |
+| `offset-squares` | daily · weekday · two-pointers | sorted squares of sorted signed offsets (fill from the back, bigger end first), `long[]` spaces; naive = selection sort |
+| `banner-repair` | daily · weekday · two-pointers | palindrome after removing ≤ 1 letter (first mismatch, try both skips); first `bool` return; naive = try every removal |
+| `guest-lists` | daily · weekday · two-pointers | count ids on both strictly increasing lists (walk both); naive = scan the second list per id |
+| `pledge-walk` | daily · weekday · sliding-window | shortest stretch with total ≥ T, positive values, 0 if none (shrink while it holds); naive = extend from every start |
+| `streak-passes` | daily · weekday · sliding-window | longest run of `G`/`B` days with ≤ k `B` (window with a bad count); naive = extend from every start |
+| `balance-day` | daily · weekday · prefix-sums | first day with total before = total after, negatives allowed, −1 if none (running total vs total); naive = re-add both sides |
+| `exact-tally` | daily · weekday · prefix-sums | count subarrays with sum exactly k, answer up to 2e10 (prefix + hash map); naive = O(n²) running sums |
+| `rope-cuts` | daily · weekday · binary-search-answer | longest equal piece L with Σ⌊rᵢ/L⌋ ≥ m, m ≤ 1e15, 0 if none ("last yes"); naive = try L downwards |
+| `lantern-rows` | daily · weekday · binary-search-answer | first day with m disjoint runs of k adjacent lit lanterns, −1 if m·k > n ("first yes", scan check); naive = every distinct day |
+| `price-span` | daily · weekday · monotonic-stack | stock span: consecutive days ending today with price ≤ today (pop ≤), `int[]` spaces; naive = walk back |
+| `parade-view` | daily · weekday · monotonic-stack | how many later people each one sees, distinct heights (stack from the back, pops + 1); naive = scan with running max |
+| `paint-bucket` | daily · weekday · bfs-dfs | flood-fill region size from a clicked cell, r, c ≤ 500 (BFS); naive = relaxation sweeps (winding snakes, 125249 cells) |
+| `knight-courier` | daily · weekday · bfs-dfs | fewest knight moves from one home to q ≤ 2e5 fields on n ≤ 500, −1 if unreachable (one BFS, then lookups); naive = BFS per query |
+| `slab-path` | daily · weekday · dp-1d | 2×n pavings with 1×2 slabs mod 1e9+7 for t ≤ 1e5 lengths ≤ 1e6 (table once); naive = recursion without memo |
+| `gem-sorter` | daily · weekday · dp-1d | delete-and-earn over weights ≤ 1e9 (sort, group, take/skip over distinct weights); naive = O(D²) best-before scan |
+| `reel-splice` | daily · weekday · heaps-top-k | join reels two at a time, cost a + b, minimum total (min-heap of the two shortest); naive = linear scans for the two shortest |
+| `nearest-drops` | daily · weekday · heaps-top-k | k parcels nearest (0, 0), ties by number, distances up to 2e18 (max-heap of size k); naive = k selection passes |
+| `shop-discounts` | track monotonic-stack #1 | each item loses the price of the next item to its right priced ≤ it; total paid (stack of waiting items); naive = scan right |
+| `ring-beacons` | track monotonic-stack #2 | circular: steps to the next strictly taller beacon, −1 for the tallest (walk twice, push on lap 1); naive = walk the ring |
+| `skyline-poster` | track monotonic-stack #3 | largest rectangle under a histogram, area up to 2e14 (pop gives both boundaries, 0 sentinel); naive = spread from each bar |
+| `stretch-minimums` | track monotonic-stack #4 | sum of the minimum over all subarrays mod 1e9+7 (contribution L·R, ties strict on the left only); naive = O(n²) running min |
+| `smallest-code` | track monotonic-stack #5 | delete exactly k digits for the smallest number, leading zeros stripped (greedy stack); first `string` return; naive = min digit per window |
+| `field-plots` | daily · weekend · monotonic-stack | largest all-`1` rectangle, r·c ≤ 5e5 (each row a histogram); naive = O(r·c²) on a 2 × 250000 grid |
+| `weakest-link` | daily · weekend · monotonic-stack | max over sections of min × sum, vᵢ ≤ 1e6 (both boundaries + prefix sums); naive = O(n²) |
 
-Every track problem has 3 hints. Bank now: 7 weekday, 8 weekend, 20 track (4 tracks). The weekday pool covers all 8 patterns at least once.
-Limits sit at the 500 ms floor on the dev box except Python on `shared-free-time`, `staircase-paint` (600), `three-platforms`, `trail-days`, `night-guards` (900), `widget-factory` (1000), `kth-combo`, `median-stretch` (1100) and `kth-segment-total` (1500): binary search adds a 30–47× log factor that Python feels. Slowest refs: C++ 43 ms, Java 88 ms, Python 484 ms. The binary-search Python refs push the counting into C (`map(bisect, …)`, `accumulate`) to stay there.
+Every track problem has 3 hints. Bank now: 24 weekday (3 per pattern), 10 weekend, 25 track (5 tracks).
+Limits sit at the 500 ms floor on the dev box except Python on `shared-free-time`, `tanker-capacity` (600), `three-platforms`, `nearest-drops` (800), `trail-days`, `night-guards` (900), `widget-factory` (1000), `kth-combo`, `median-stretch` (1100) and `kth-segment-total` (1500): binary search adds a 30–47× log factor that Python feels. Slowest refs: C++ 43 ms, Java 88 ms, Python 484 ms. The binary-search Python refs push the counting into C (`map(bisect, …)`, `accumulate`) to stay there.
 
 ## How to run (dev, Windows + Docker Desktop)
 
@@ -80,7 +107,7 @@ pnpm dsa track new <pattern> <slug1..5> --weekend <slugA> <slugB>   # a whole tr
 pnpm dsa track add <pattern> <slug>... [--weekend <slug>...]
 pnpm dsa track check|import <pattern>|--all
 pnpm server                         # API on 127.0.0.1:3000 (runs migrations first) + judge worker; GET /api/health
-pnpm web                            # Vite on http://127.0.0.1:5173, proxies /api to :3000 (API_URL=… to change)
+pnpm web                            # Vite on :5173, also on the LAN (`vite --host`, for testing on a phone), proxies /api to :3000 (API_URL=… to change)
 pnpm web:build                      # apps/web/dist; the server then serves it too (WEB_DIR), SPA fallback
 pnpm dsa admin create <email> <name...> [--password pw]   # first admin (prints a generated password)
 pnpm dsa admin reset-password <email>                     # lock-out fallback
@@ -195,10 +222,111 @@ Suggested order (each piece testable on its own):
 **The UI/UX backlog in `docs/ui-backlog.md` is done** (all 38 steps, 2026-11-12). Small follow-ups it left are in the open questions below.
 
 The first milestone (platform + a handful of problems + one track) is reached. Choose with the user:
-- **More content** (PLAN §10/§12): grow the weekday bank towards ~24 (7 now), and the next launch tracks (lesson + 5-problem ladder + 2 weekend problems each). Done so far: two pointers, sliding window, prefix sums, binary search on the answer. Left from `STARTING_PATTERNS`: monotonic stack, BFS / DFS, simple 1D DP, heaps / top-k (the binary-search lesson already points to heaps for small k).
+- **CI/CD + LLM layer** (chosen 2026-12-21, PLAN §14–15): **plan just below**. Next action: 7a, the CI pipeline.
+- **More content** (PLAN §10/§12): the next launch tracks (lesson + 5-problem ladder + 2 weekend problems each); the weekday bank reached 24 on 2026-11-22. Done so far: two pointers, sliding window, prefix sums, binary search, monotonic stack. Left from `STARTING_PATTERNS`: BFS / DFS, simple 1D DP, heaps / top-k (the binary-search lesson already points to heaps for small k). **Planned ladders below.**
+  Weekday problems from now on: only when a pattern needs variety (the bank is at 24, 3 per pattern).
+
+### LLM layer plan (agreed 2026-12-21)
+
+One step at a time, each checked before the next. Migrations continue from 011. New env (all optional in dev; the AI features stay off without them): `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL_<FEATURE>`, `LLM_FALLBACK_MODEL`, `LLM_PRICES` (per-model price table), `LLM_DAILY_TOKENS_PER_USER`, `LLM_MONTHLY_BUDGET`, `OLLAMA_URL` (dev).
+
+**7a. CI pipeline** (first, doesn't depend on the rest)
+- `docker-compose.yml`: Postgres image → `pgvector/pgvector:pg17` now (same major, reads the existing volume), so CI and local match.
+- `.github/workflows/ci.yml`: frozen install, typecheck, `docker compose up -d db judge` as a step (not service containers: the judge is built from `./judge` and needs `privileged`), `pnpm test`, `pnpm web:build`, `pnpm dsa track check --all`.
+- `deploy.yml` (on main): build + push server and judge images to GHCR tagged with the SHA. The SSH deploy step stays disabled until 7b; when enabled it takes a `pg_dump` first if the release has a new migration (PLAN §15 migration rule).
+- Done when: a PR shows green checks; a deliberately broken test turns it red; images appear in GHCR. First fix the known DB test flakes so CI is trustworthy: `recap.test.ts` (counts members that parallel test files create in the same week; make it count only its own), `tracks.test.ts` (`DELETE FROM tracks` lock race) and `lesson.test.ts` (failed once in session 53, not looked into).
+
+**8.1 Gateway** (`packages/llm`)
+- Adapters for Anthropic, OpenAI and Ollama; `complete()` / `stream()`; timeouts, retries with backoff, cancel on disconnect; fallback model.
+- Migration 011: `llm_calls` (+ the 30-day prompt/answer columns) and `llm_cache`, plus `llm_features` (the admin on/off switch per feature). Cost from the per-model price table; budget checks per user (tokens) and per month (money).
+- Done when: unit tests with a fake provider cover retry, timeout, cancel, budget refusal and cache hit; one real call to Ollama in dev is logged with tokens and latency.
+
+**8.2 Explain this failure**
+- `POST /api/submissions/:id/explain` → SSE stream; owner only; failing verdicts only; same release rules as the submission. Button in the Result panel and on `/submissions/:id`.
+- History: `user_problems.first_ai_help_at` (migration 012) → "solved with AI help", like hints. Set by an explanation of WA / TLE / MLE / OLE / RE (Run or Submit) before solving; a CE explanation doesn't set it (PLAN §14 rules).
+- One-time notice before the first AI use, and a line on the Account page (what is sent to the provider, kept 30 days).
+- Done when: sensible answers on real cases: the `rainfall-ledger` int overflow WA, `exact-tally`'s naive as a TLE, a CE, a Java `OutOfMemoryError` MLE. A repeat request hits the cache. Checked in a browser, light + dark.
+
+**8.3 Evals** (`pnpm dsa eval <feature> [--live|--record|--replay]`)
+- `prompts/explain/v1.md`, `evals/explain/*.yaml`: ≥ 30 cases from our own problems (every `naive.cpp` = a TLE case; planted bugs in refs = WA/RE cases), plus injection attempts in comments.
+- Deterministic checks + LLM-as-judge rubric (different model), report per case and a total; `--replay` runs in CI without a key.
+- Done when: the explainer's v1 baseline is recorded and the replay runs in CI.
+
+**8.4 Coach + guardrails**
+- `POST /api/problems/:slug/coach` (SSE), `coach_messages` table, opens after the first real attempt; daily coach gets no pattern or ref, track coach gets the pattern + hints taken.
+- Output check module in `packages/llm` (pattern names + aliases, code blocks, hidden-test content), regenerate once, then fallback.
+- `evals/coach/`: every daily problem with an injection attempt in the code.
+- Done when: **0 pattern leaks** across the whole coach eval set, counting both the name check and the rubric's "describes the pattern without naming it"; the panel reopens a conversation where it stopped; history marks AI help.
+
+**8.5 Review after Accepted + admin usage page**
+- Review on the Solutions tab, one per submission, cached; `evals/review/`.
+- `/admin/llm`: cost per day and feature, p50/p95 time to first token, cache hit rate, guardrail triggers, budget left, flagged answers.
+- Done when: the page shows real numbers from the dev runs above.
+
+**8.6 Setter assistant + originality check**
+- pgvector extension (the image already switched in 7a), migration for the embedding column, backfill for the 59 bank problems.
+- `pnpm dsa draft <slug> "<idea>"` and `pnpm dsa draft --review <slug>`; no refs are drafted.
+- Similarity warning in `dsa validate` and `dsa track check`.
+- Done when: a reworded `price-span` is flagged against the original; the check lists `signal-towers` as closest for a planned next-greater rung (the repeat found by hand on 2026-11-22).
+
+**8.7 Ask the lesson**
+- Lessons chunked by heading and embedded on `dsa track import`; Q&A box on the lesson page; only released tracks retrieved; answers cite their section.
+- Done when: answers on the two pointers lesson cite the right sections, and a question about an unreleased track's pattern gets "the lessons don't cover this yet".
+
+Then **7b** (server + deploy from CI), with the LLM budget set from the eval token counts.
+
+### Next tracks plan (agreed 2026-11-22, PLAN order)
+
+Built with the `new-track` skill, one track at a time: lesson (`problems/_tracks/<pattern>.md`), its `DIAGRAMS` entry, 5 ladder problems + 2 weekend, validate + import. Each pattern already has one weekday problem: `signal-towers` (next greater), `warehouse-route` (grid BFS shortest path), `river-crossing` (counting jump ways), `leaderboard-top` (running top-k sum). The ladders avoid repeating those core ideas.
+
+**5. Monotonic stack** (`monotonic-stack`): **done 2026-11-22 (53)**. The planned #1 (next greater as a distance) and #2 (previous smaller with ties) repeated the weekday dailies `signal-towers` and `price-span`, so the ladder became: 1 `shop-discounts` (next smaller-or-equal), 2 `ring-beacons` (circular next greater, the planned W2), 3 `skyline-poster`, 4 `stretch-minimums`, 5 `smallest-code`; weekend `field-plots` (the planned W1) and `weakest-link` (max of min × sum, new W2).
+
+**6. BFS / DFS** (`bfs-dfs`)
+1. Count the islands on a map: flood fill.
+2. Largest component in a graph: adjacency list, not a grid.
+3. Multi-source BFS (fire / rot spreading): all sources queued at the start.
+4. 0-1 BFS (free vs paid moves): deque.
+5. BFS over states (grid + keys or a wall-break count): state = (cell, extra).
+- W1: bipartite check / two-colouring. W2: shortest path where the walls move each turn (time in the state).
+
+**7. Simple 1D DP** (`dp-1d`)
+1. Minimum cost to climb stairs: base recurrence.
+2. House robber on a street: take / skip.
+3. Decode-ways counting (mod): invalid states.
+4. Longest increasing subsequence in O(n log n): patience sorting, n big enough that O(n²) fails.
+5. Coin change, fewest coins: unreachable amounts, unbounded items.
+- W1: robber on a circular street (two runs). W2: best stock trades with a cooldown (several states per day).
+
+**8. Heaps / top-k** (`heaps-top-k`)
+1. k-th largest in a static list: heap of size k.
+2. Merge k sorted lists: heap of list heads.
+3. Minimum meeting rooms: min-heap of end times.
+4. Running median: two heaps.
+5. Task scheduler / CPU with arrivals: event heap + ready heap.
+- W1: k smallest pair sums from two arrays (lazy frontier). W2: Dijkstra-lite, cheapest route on weighted roads (after BFS/DFS, which is why the order stays).
+
+Next action: start the BFS / DFS track (check its planned ladder against the weekday dailies `warehouse-route`, `paint-bucket`, `knight-courier` first).
+
+### Weekday bank plan (agreed 2026-11-22) — **done 2026-11-22 (52)**
+
+All 17 written, validated and imported (slugs in "Problems so far"). One swap: the binary-search "slowest reading speed" (Σ⌈pᵢ/v⌉ ≤ h) was the same check as the `tanker-capacity` rung, so it became `lantern-rows` (first day with m groups of k adjacent lit lanterns). The rope problem is "longest piece", not "smallest".
+
+Target 24 = **3 per pattern**: 17 new (3 two pointers, 2 for each other pattern). Easier than the ladder rungs; no idea repeats a written or planned ladder problem (a daily must not give a lesson away), and each uses a different mechanic from that pattern's existing weekday problem. Written with the `daily-problem` skill in batches of 3–4; two pointers first (it has none), then one per pattern in rotation.
+
+| Pattern | Have | New 1 | New 2 | New 3 |
+|---|---|---|---|---|
+| Two pointers | — | Sorted squares of signed sensor offsets (fill from both ends) | Palindrome after deleting at most one letter | Count IDs on both sorted guest lists (two lists at once) |
+| Sliding window | `birdwatch-window` | Shortest stretch whose total reaches a target | Longest run of good days with up to k bad days excused | |
+| Prefix sums | `rainfall-ledger` | Pivot day: total before = total after | Count subarrays with sum exactly k (prefix + hash map) | |
+| Binary search | `trail-days` | Slowest reading speed that finishes the books in h hours | Smallest rope cut length so m pieces fit | |
+| Monotonic stack | `signal-towers` | Stock span: past days at most today | Visible people in a queue | |
+| BFS / DFS | `warehouse-route` | Paint-bucket flood fill: region size | Fewest knight moves between two squares | |
+| 1D DP | `river-crossing` | Tiling a 2×n path with 1×2 slabs (mod p) | Delete-and-earn (taking x removes x−1, x+1) | |
+| Heaps / top-k | `leaderboard-top` | Combine ropes at the lowest cost (merge the two smallest) | k closest delivery points to the depot | |
+
 - **Step 7, go live:** buy the server, setup script + guide, re-run `pnpm dsa validate --all` there, backups.
 - Smaller polish from the open questions below (CSP header).
-- Diagrams for the next patterns as their tracks get written (monotonic stack, BFS / DFS, 1D DP, heaps): one entry each in `DIAGRAMS` in `components/PatternDiagram.tsx`.
+- Diagrams for the next patterns as their tracks get written (BFS / DFS, 1D DP, heaps): one entry each in `DIAGRAMS` in `components/PatternDiagram.tsx` (now a step in the `new-track` skill).
 - ~~Parked Today review (week's pattern and lesson not obvious)~~: **done 2026-11-13**, all three proposed fixes (see the session log). The `build-awwwards-quality-sites` skill was not used here (it's for marketing/landing pages); it may fit the public landing page later.
 
 ## Open questions / for later
@@ -213,9 +341,35 @@ The first milestone (platform + a handful of problems + one track) is reached. C
 - **Schedule preview** is a simulation (the real pick rule in a rolled-back transaction); random tie-breaks on the day can still pick differently. Fine for "likely"; if admins want certainty, make the tie-break deterministic (e.g. hash of day + slug).
 - Dev DB: migrations 006–009 applied (prefs, notes, weekly recap, lesson reads). Spare dev servers started in this session were all stopped; the user's own `pnpm server` on :3000 still runs older code and needs a restart for the new routes.
 - Go live: pick the SMTP provider (Brevo / Zoho / SES), set up SPF + DKIM for the domain so reset mails don't land in spam.
+- **LLM provider and models:** which provider, and which model per feature (smaller for the explainer and review if their eval scores hold, stronger for the coach). Decide from the 8.3 / 8.4 eval results.
+- **LLM budget:** the monthly cap for ~50 members and the daily token budget per user. Estimate from the eval token counts × expected use before 7b.
+- **API key storage:** GitHub environment secret for deploys + root-only `.env` on the server; never in the repo (it's public).
+- **Coach opening rule:** PLAN §14.3 opens it after the first real attempt (like Show solutions). Confirm, or open it from the start on track problems only.
+- **Data kept:** prompts and answers with solver code are kept 30 days for debugging (PLAN §14.1). Confirm, and say so on the Account page.
 
 ## Session log
 
+- **2026-12-22 (58)** — **7a CI/CD, local part.** *Flaky db tests:* the cause of all three (`recap`, `tracks`, `lesson`) is the same: test files share one database and "hide the world" in rolled-back transactions (disable every user, delete the tracks), so files running side by side saw each other's commits or waited on each other's locks. 4 of 5 full runs failed before. `vitest.config.ts` now has two projects: `db` (all `apps/server/test` + cli `lesson`/`track`, `fileParallelism: false`) and `unit` (the rest, parallel); a new file that opens a pool belongs in `DB_FILES`. Suite 31 s → 42 s; 10 of 10 runs clean. *Skips are no longer silent in CI:* `packages/db/test/require-services.ts` (vitest global setup) fails the run when `REQUIRE_SERVICES=1` and the db is down / not fully migrated or go-judge doesn't answer (checked both ways). Still skipped in CI, on purpose: the 24 `templates.test.ts` cases, which need the generated tests in `.data` (838 MB, git-ignored) and time against calibrated limits (only meaningful on the calibration server, PLAN §7). *pgvector:* compose now uses `pgvector/pgvector:pg17-trixie` (same Debian 13 / glibc 2.41 as `postgres:17`, so the volume and collations carry over); dev db switched (backup taken first), 59 problems intact, `CREATE EXTENSION vector` works (1.0.0; dropped again until 8.6). Compose has a fixed `name: dailydsa`. *Server image:* root `Dockerfile` (node 24-slim, pnpm 12.6.0, frozen install, web build, runs `tsx apps/server/src/main.ts`, `DATA_DIR=/data` volume) + `.dockerignore`; smoke-tested against the dev db + judge: `/api/health` ok, `/` serves the app, `/api` 401 signed out (production config refuses to start without `SMTP_URL` and an https `APP_URL`, as it should). 883 MB with dev deps; slimming is for 7b. *Workflows:* `.github/workflows/ci.yml` (push to main + PRs: frozen install; judge image built with the GHA cache and started with compose; `db:migrate`; typecheck; `pnpm test` with `REQUIRE_SERVICES=1`; `web:build`; `dsa track check --all`; service logs on failure). `deploy.yml` runs after CI succeeds on a push to main: builds + pushes `ghcr.io/realksm/dailydsa-{server,judge}` tagged with the SHA and `main`; the SSH deploy job is written but off until 7b (`vars.DEPLOY_ENABLED`, `production` environment secrets, a `deploy.sh` on the server). Typecheck and `track check --all` pass, including with an empty `DATA_DIR` as in CI. Side effect: the smoke container's rollover filled the dev db's daily picks for 2026-12-20..22. **Next:** push (main was 10 commits ahead of origin before this), watch the first CI run, then the "Done when" checks (green PR, a deliberately broken test turns it red, images in GHCR).
+
+- **2026-12-22 (57)** — **Review of the CI/CD + LLM plan** (docs only). PLAN: coach stays within the hints taken (§2 and §14.3 now agree); AI help counts for the coach and for explanations of WA/TLE/MLE/OLE/RE, not CE; a pattern described without its name counts as a leak and is checked by the rubric; per-feature off switch in the database on the admin page; new "Disclosed" rule (notice + Account page); price table per model, budget in money; replay in CI doesn't test prompts; pgvector image from 7a; CI starts db + judge with `docker compose`, not service containers; **migrations stay compatible with the previous release** (add only, drop in a later release, `pg_dump` before a deploy with a migration). PROGRESS: 7a, 8.1, 8.2, 8.4 and 8.6 updated to match; all three flaky DB tests listed with their causes; decided: the explainer works on any failing test the solver can see, including the first failing hidden one (its input is already shown, PLAN §3), and §14.2 now says so.
+
+- **2026-12-21 (56)** — **Planned CI/CD and the LLM layer** (docs only, no code changed). PLAN: AI help in "What it is"; pointers in §2 (coach vs hints), §3 (explainer, coach) and §4 (review); §8 Tech (LLM gateway, pgvector, CI/CD, observability); §9 LLM API cost; §11 step 7 split into 7a CI/CD and 7b server, new step 8 LLM layer; §13 Later (pattern-guess practice, personalised recap); new **§14 LLM features** (rules, gateway, explainer, coach, review, setter assistant, originality check, lesson Q&A, evals, guardrails, usage page, targets) and **§15 CI/CD and operations**. PROGRESS: next milestone, status rows 7 and 8, the "LLM layer plan" under Next up, five new open questions. Next action: 7a, the CI pipeline.
+
+- **2026-11-22 (55)** — **`new-track` skill covers the whole track.** Audited what a track touches against past track commits. Besides the diagram, the skill never mentioned the README (still said four tracks: fixed, now five tracks, 25 ladder + 10 weekend + 24 weekday), the lesson's `[Ladder n]` links, the bold spot-it leads that feed the landing clue / Tracks row / Today band, the PROGRESS "Next tracks plan" entry, the style-lock diagram list, or checking the pattern's existing dailies for repeats. The skill now has a table of every piece and who makes it, where a track shows up on the site, a required diagram step (with the frame-render recipe) and a required on-site look, `pnpm web:build` in the checks, and a "Done when" checklist plus a shell check that prints anything missing (dry-run: clean on monotonic stack, flags bfs-dfs's missing diagram). Both skills now say no Claude attribution in commits (they used to say "the session's attribution line").
+
+- **2026-11-22 (54)** — New sample inputs for the 12 weekday dailies of (52) whose statement example was the same input as sample 1 (`banner-repair` both samples, `pledge-walk`, `streak-passes`, `balance-day`, `exact-tally`, `rope-cuts`, `lantern-rows`, `price-span`, `parade-view`, `gem-sorter`, `reel-splice`, `nearest-drops`); `slab-path` and `knight-courier` only overlap in passing and were left. Every new sample answer was worked out by hand first and matches. Re-validated (only `nearest-drops` Python moved, 600 → 800: the max tests are unchanged, so timing noise), re-imported; 165 tests pass, nothing stale.
+
+- **2026-11-22 (54)** — **Monotonic stack diagram**: the track shipped without its `DIAGRAMS` entry, so its Tracks row, lesson "See it work", solve reveal and landing card had no animation. Added `monotonicStack` to `components/PatternDiagram.tsx`: next greater element on 4 2 1 3 6 5, with the array, an answer row that fills as numbers are popped, and the stack drawn as a bin (new `.pd-stack` rule). 9 frames, computed from the data, two of them multi-pops. Captions are built from each frame. Checked every frame in light and dark (static render + headless Chromium); typecheck passes. The `new-track` skill had no diagram step, which is why it was missed; it now has one ("The pattern diagram") and lists the entry under "Done when".
+
+- **2026-11-22 (53, track)** — **Monotonic stack track** (`new-track` skill): ladder `shop-discounts` → `ring-beacons` → `skyline-poster` → `stretch-minimums` → `smallest-code`, weekend `field-plots` and `weakest-link`, lesson `problems/_tracks/monotonic-stack.md` (three shapes, worked next-greater table, template code in the *Shop Discounts* and *Skyline Poster* templates; both examples run in C++/Java/Python in the judge container). The plan's #1/#2 were swapped out because they repeated weekday dailies (see Next up). Statement examples and samples are original and kept distinct (the first drafts of `skyline-poster`, `smallest-code` and `field-plots` used LeetCode's own example inputs; replaced). Seeds 82_000–88_000. All 7 valid at the 500 ms floor; `pnpm dsa track check` ready; imported (ids 3861–3867). `smallest-code` is the first `string` return: added to `BODIES`. `pnpm test` 165 pass; two DB tests (`recap.test.ts`, `lesson.test.ts`) each failed once in a full parallel run and passed alone and on the rerun: flaky, not looked into. Not scheduled (admin's job). Not done: checking the lesson page in a browser. (The sample-vs-example style debt noted here was fixed in the next entry.)
+
+- **2026-11-22 (53)** — Re-validated the 34 problems that showed "stale": `d8d7187` had only changed their statement punctuation (" — " → ": "). All 34 valid; three Python limits moved by timing noise (`staircase-paint` 600 → 500, `tanker-capacity` 500 → 600, `three-platforms` 900 → 800). Re-imported all 34; `pnpm dsa list` shows nothing stale.
+
+- **2026-11-22 (52)** — **Weekday bank 7 → 24** (3 per pattern): `offset-squares`, `banner-repair`, `guest-lists` (two pointers); `pledge-walk`, `streak-passes` (sliding window); `balance-day`, `exact-tally` (prefix sums); `rope-cuts`, `lantern-rows` (binary search; `lantern-rows` replaces the reading-speed idea, which repeated `tanker-capacity`); `price-span`, `parade-view` (monotonic stack); `paint-bucket`, `knight-courier` (BFS / DFS); `slab-path`, `gem-sorter` (1D DP); `reel-splice`, `nearest-drops` (heaps). Seeds 65_000–81_000. All valid at the 500 ms floor except Python on `nearest-drops` (600); every naive TLEs on ≥ 2 max tests. Samples checked by hand, plus constructed answers (`exact-tally` all zeros = 20000100000, `paint-bucket` snake = 125249, full grid = 250000, checkerboard = 1, `rope-cuts` m = Σr → 1 and Σr + 1 → 0). `banner-repair` is the first `bool` return: added to `BODIES` in `templates.test.ts`. Typecheck + 162 tests pass; all 17 imported into the dev DB. **Found, not fixed:** `pnpm dsa list` shows 34 older problems as "stale — re-validate" (their sources changed after validation in earlier commits, e.g. `d8d7187` touched `rainfall-ledger`); re-run `pnpm dsa validate --all` and commit the new `validation.json` files when convenient.
+
+- **2026-11-22 (51)** — Planned the next 4 tracks and the weekday bank (17 new, 3 per pattern; both under Next up) (ladders + weekend ideas under Next up, PLAN order kept). Renamed the track "Binary search on the answer" to **"Binary search"** (slug `binary-search-answer` unchanged): `STARTING_PATTERNS`, lesson H1, ladder yaml comment, PLAN, README, and migration `010_rename_binary_search.sql` for `patterns.name`; migrated and re-imported the track on the dev DB (both names now "Binary search"). Typecheck passes. The earlier "run track import" note is done.
+
+- **2026-11-17 (50)** — Committed the user's `"dev": "vite --host"` in `apps/web/package.json` (the dev server is reachable from other devices on the LAN, for checking phone mode); How to run updated. Nothing else changed.
 - **2026-11-17 (49)** — **Landing page on Vercel.** The user wants the landing public before the server exists. `VITE_LANDING_ONLY=1` (set in `apps/web/vercel.json`'s build command; flag in `src/site.ts`) makes a landing-only build: every route shows the landing, `/api` is never called, invite codes are ignored, and the Log in / Claim your spot / I have an invite buttons become an "Opening soon" pill (nav), note (hero) and "Opening soon." final card. `noindex` stays (user's choice). `vercel.json`: Vite preset, `pnpm install --frozen-lockfile`, SPA rewrite to `index.html` (not `/assets/*`, so a stale hash 404s), immutable cache on assets, nosniff / DENY / referrer headers. `vite.config.ts` bakes `https://$VERCEL_PROJECT_PRODUCTION_URL` in front of `og:image` (the server does that at runtime; the Vercel build has none). Deploy is the GitHub import: Vercel project from `realksm/dailyDSA`, **Root Directory `apps/web`** (files outside it stay included, the tracks plugin reads `problems/`). Typecheck + build pass; checked the built page in headless Chromium at 1440 light and 390 dark: no `/api` requests, no console errors, no sideways scroll. **When the server goes live:** remove the env var from the build command (or move the app to the server) so the real CTAs come back.
 - **2026-11-13 (48)** — **Today: the week's pattern and its lesson are now obvious** (the review parked on 11-12, all three fixes).
   - **"This week's pattern" band** at the top of the week card (`WeekBand` in `Today.tsx`): the pattern name at 34 px, linked to the track, with up to 3 "How to spot it" leads (`spotIt`). On the right are the week's three steps: **Lesson** (Not opened yet / Opened <day> / Coming soon), **Ladder n/5** (one rung opens each weekday) and **Weekend** (Saturday's and Sunday's dailies use it; on a weekend, whether today's does). Done steps get a green check; the first step not done gets the primary ring used for today's square. Under the steps is one plain button (`trackAction`; the page's one primary stays on the hero), plus "Read the lesson →" / "Open the lesson again →". With no track, the card says "No track this week: the dailies are mixed review".
@@ -294,6 +448,6 @@ The first milestone (platform + a handful of problems + one track) is reached. C
 - **Done from the audit:** one status mark everywhere (lime square = solved, half lime = tried, including a hint taken; hollow = not tried); the week band's ring follows its button ("Today's rung: …" vs "Continue: …"); the ladder step lists unsolved rungs; the streak card sizes to its content, shows the next milestone, and its key lists only states on the grid; the History heatmap starts in the join month with bigger squares for short records, and the "More" swatch has no outline; one Solved tile with the daily/ladder split; the logo outline uses `--edge` (dark mode, favicon too); `og.png` 1200×630 + `summary_large_image` (the server puts APP_URL in front of `/og.png`); the 404 page has a page head and title; rungs are always "Ladder N"; the track is titled "Binary search on the answer" (**run `pnpm dsa track import binary-search-answer`** to update the DB).
 - **Audit, part 2 (same day):** the rest of the list is done. Icons are **Lucide** now (`scripts/icons.mjs` → `src/icons.ts`, ISC notice in the file; Solar and its footer credit are gone). The landing keeps one "Made by" (footer), its cards are flat (shadow on the CTA button only; track cards on hover), section h2s are clamp(36–60px), the habit rules are a plain list without icons, and the final CTA card shows a week of squares on its right. Signed-out pages log no 401s: the app boots from the new `GET /api/session` (200, `{ user: Me | null }`). The admin schedule shows the pin menu only on hover or focus (pinned days keep it). Lesson code folds to `solve()` and its helpers (`solvePart` in `packages/shared/src/lesson.ts`, tested against every lesson in git), with a bar to show the whole program. The em dashes in all 34 statements are gone (63 became colons, three prose ones parentheses or commas); `pnpm dsa import --all` was run. Motion: no box-shadow or width transitions, the tab underline scales with `scaleX` and jumps under reduced motion, the streak pop starts at `scale(0.6)`. The style lock covers all of it.
 - **Left as it was:** the "Four steps" heading column is already sticky (it travels beside the cards as you scroll; a static full-page screenshot just shows the gap). The "Planned next" row already has a 32px top margin.
-- **Known flaky test:** `recap.test.ts` counts every member the parallel test files create in the same week; it passes on its own (`vitest run apps/server/test/recap.test.ts`).
-- **Uncommitted, not from this session:** `apps/web/package.json` has `"dev": "vite --host"`; left as you made it.
+- **Known flaky test:** `recap.test.ts` counts every member the parallel test files create in the same week; it passes on its own (`vitest run apps/server/test/recap.test.ts`). *Fixed 2026-12-22 (58): db test files now run one at a time.*
+- **`apps/web/package.json` `"dev": "vite --host"`** (the user's change) was committed on 2026-11-17.
 - **History tabs no longer jitter (same day):** a tab stays mounted once opened (hidden, not unmounted), so switching back doesn't refetch and regrow from a skeleton; the Problems tab waits for history, tracks and the join date together and paints once; `html:has(main.page) { scrollbar-gutter: stable; }` stops the sideways shift when a page grows past the window (the solve page is left out: it never scrolls). Type-checked; not yet checked in a browser.

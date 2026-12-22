@@ -1,0 +1,14 @@
+title: Guest Lists
+kind: daily
+pool: weekday
+pattern: two-pointers   # hidden until solved
+memory_mb: 256
+samples: 2
+tests: 14
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: m, type: int }
+    - { name: first, type: "int[]", length: n }
+    - { name: second, type: "int[]", length: m }
+  returns: int

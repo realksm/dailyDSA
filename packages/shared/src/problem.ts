@@ -15,7 +15,7 @@ export const STARTING_PATTERNS = [
   { slug: "two-pointers", name: "Two pointers" },
   { slug: "sliding-window", name: "Sliding window" },
   { slug: "prefix-sums", name: "Prefix sums" },
-  { slug: "binary-search-answer", name: "Binary search on the answer" },
+  { slug: "binary-search-answer", name: "Binary search" },
   { slug: "monotonic-stack", name: "Monotonic stack" },
   { slug: "bfs-dfs", name: "BFS / DFS" },
   { slug: "dp-1d", name: "Simple 1D DP" },

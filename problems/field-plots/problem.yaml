@@ -1,0 +1,13 @@
+title: Field Plots
+kind: daily
+pool: weekend
+pattern: monotonic-stack   # hidden until solved
+memory_mb: 256
+samples: 2
+tests: 15
+input:
+  vars:
+    - { name: r, type: int }
+    - { name: c, type: int }
+    - { name: grid, type: "string[]", length: r }
+  returns: int
