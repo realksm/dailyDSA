@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+.git
+.data
+.tmp
+.env
+*.log
+.claude
+.openidea
+.tastemaker
+spike
+docs
+judge

@@ -1,3 +1,6 @@
+# Fixed project name, so the image names (dailydsa-judge) are the same in every checkout, CI included.
+name: dailydsa
+
 services:
   judge:
     build: ./judge
@@ -9,7 +12,9 @@ services:
       - "127.0.0.1:5050:5050"
 
   db:
-    image: postgres:17
+    # Postgres 17 with pgvector (PLAN §8: originality check, lesson Q&A). Same Debian 13 / glibc as
+    # the plain postgres:17 image it replaced, so the existing data volume and its collations carry over.
+    image: pgvector/pgvector:pg17-trixie
     environment:
       POSTGRES_USER: dailydsa
       POSTGRES_PASSWORD: dailydsa   # dev only; production reads it from .env

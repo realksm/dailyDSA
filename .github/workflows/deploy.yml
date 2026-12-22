@@ -1,0 +1,83 @@
+# After CI passes on main (PLAN §15): build the server and judge images, tag them with the commit SHA
+# (and `main`) and push them to GHCR. The SSH deploy job is written but stays off until the server
+# exists (step 7b): set the repository variable DEPLOY_ENABLED=true and the `production` environment's
+# secrets then.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  images:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      sha: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Image names (GHCR wants lowercase)
+        id: names
+        run: echo "prefix=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/dailydsa" >> "$GITHUB_OUTPUT"
+      - name: Server image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ steps.names.outputs.prefix }}-server:${{ github.event.workflow_run.head_sha }}
+            ${{ steps.names.outputs.prefix }}-server:main
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=server
+          cache-to: type=gha,scope=server,mode=max
+      - name: Judge image
+        uses: docker/build-push-action@v6
+        with:
+          context: judge
+          push: true
+          tags: |
+            ${{ steps.names.outputs.prefix }}-judge:${{ github.event.workflow_run.head_sha }}
+            ${{ steps.names.outputs.prefix }}-judge:main
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=judge
+          cache-to: type=gha,scope=judge,mode=max
+
+  # Off until step 7b. What it will do (PLAN §15): SSH to the server; pg_dump first when this release
+  # adds a migration; pull the SHA-tagged images; `docker compose up -d`; wait for /api/health; on
+  # failure go back to the previous tag (safe because migrations stay compatible with the previous
+  # release). The script lives on the server with the production compose file, written in 7b.
+  deploy:
+    needs: images
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    environment: production
+    steps:
+      - name: Deploy over SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_HOST: ${{ secrets.DEPLOY_HOST }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          SHA: ${{ needs.images.outputs.sha }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh "deploy@$SSH_HOST" "/opt/dailydsa/deploy.sh $SHA"
