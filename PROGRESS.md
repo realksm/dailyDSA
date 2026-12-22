@@ -224,6 +224,8 @@ Suggested order (each piece testable on its own):
 
 ## Next up
 
+> **Resume here (2026-12-22):** PR #4 (`explain-failure`, step 8.2 + these doc updates) is open with green CI, waiting for the user to merge. Before starting 8.3: if it is merged, `git checkout main && git pull` and delete the branch locally and on GitHub; if not, ask. Then 8.3 (plan below). Dev setup for AI work: root `.env` already has the Gemini key, `LLM_PROVIDER` and `LLM_MODEL`; `pnpm dsa llm ping` checks the key works. The dev db is migrated to 012. The dev solver `explain-check@dailydsa.local` / `explain-check-123` is for hand checks; it has accepted the AI notice and its theme is Dark. Case files and the Playwright scripts used for the browser check are in the git-ignored `.tmp/explain/`: `drive.mjs` submits through a running server, `browser.mjs` uses `playwright-core` installed there and the Chromium in `%LOCALAPPDATA%/ms-playwright/chromium-1243`. Note: the account theme preference overrides the browser's color scheme.
+
 **The UI/UX backlog in `docs/ui-backlog.md` is done** (all 38 steps, 2026-11-12). Small follow-ups it left are in the open questions below.
 
 The first milestone (platform + a handful of problems + one track) is reached. Choose with the user:
@@ -257,6 +259,7 @@ One step at a time, each checked before the next. Migrations continue from 011. 
 - `prompts/explain/v1.md`, `evals/explain/*.yaml`: ≥ 30 cases from our own problems (every `naive.cpp` = a TLE case; planted bugs in refs = WA/RE cases), plus injection attempts in comments.
 - Deterministic checks + LLM-as-judge rubric (different model), report per case and a total; `--replay` runs in CI without a key.
 - Done when: the explainer's v1 baseline is recorded and the replay runs in CI.
+- **Starting points (from 8.2):** the prompt is built by `explainPrompt(ctx)` in `apps/server/src/explain.ts`, and an eval case can build an `ExplainContext` without a submission row. The deterministic checks already exist as `outputCheck` in `packages/llm/src/guard.ts`. For a case run with no db, use `createGateway` with `MemoryLlmStore`; `FakeAdapter` can serve recorded answers for `--replay`. Ready cases from the 8.2 hand run (code in `.tmp/explain/`): `rainfall-ledger` int prefix (WA), `exact-tally` naive (TLE), a missing `;` (CE), Java n×n `long` table (MLE). The MLE answer's closing nudge ("store much less data") is the kind of thing the rubric's "gives nothing away" should score. The judge model must differ from the one under test; with only a Gemini key, that means another Gemini model (e.g. `gemini-flash-latest` with thinking on), so the user should be asked.
 
 **8.4 Coach + guardrails**
 - `POST /api/problems/:slug/coach` (SSE), `coach_messages` table, opens after the first real attempt; daily coach gets no pattern or ref, track coach gets the pattern + hints taken.
@@ -347,7 +350,7 @@ Target 24 = **3 per pattern**: 17 new (3 two pointers, 2 for each other pattern)
 - **Schedule preview** is a simulation (the real pick rule in a rolled-back transaction); random tie-breaks on the day can still pick differently. Fine for "likely"; if admins want certainty, make the tie-break deterministic (e.g. hash of day + slug).
 - Dev DB: migrations 006–009 applied (prefs, notes, weekly recap, lesson reads). Spare dev servers started in this session were all stopped; the user's own `pnpm server` on :3000 still runs older code and needs a restart for the new routes.
 - Go live: pick the SMTP provider (Brevo / Zoho / SES), set up SPF + DKIM for the domain so reset mails don't land in spam.
-- **LLM provider and models:** which provider, and which model per feature (smaller for the explainer and review if their eval scores hold, stronger for the coach). Decide from the 8.3 / 8.4 eval results. Development uses Gemini for now (the user's key, 2026-12-22); production is still open.
+- **LLM provider and models:** which provider, and which model per feature (smaller for the explainer and review if their eval scores hold, stronger for the coach). Decide from the 8.3 / 8.4 eval results. Development uses Gemini for now (the user's key, 2026-12-22); production is still open. Latency input from 2026-12-22: `gemini-3.5-flash-lite` with thinking off swung between 1.3 s and 8–10 s to the first token within minutes, on tiny and on 4k-token prompts alike, so it can't be counted on to meet the 1.5 s p95 target; measure the candidates in 8.3.
 - **LLM budget:** the monthly cap for ~50 members and the daily token budget per user. Estimate from the eval token counts × expected use before 7b.
 - **API key storage:** GitHub environment secret for deploys + root-only `.env` on the server; never in the repo (it's public).
 - **Coach opening rule:** PLAN §14.3 opens it after the first real attempt (like Show solutions). Confirm, or open it from the start on track problems only.
