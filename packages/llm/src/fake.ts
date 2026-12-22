@@ -41,6 +41,7 @@ export class FakeAdapter implements Adapter {
     for (let i = 0; i < step.text.length; i += size) {
       if (signal.aborted) throw signal.reason;
       onText(step.text.slice(i, i + size));
+      if (signal.aborted) throw signal.reason; // aborted from inside onText (a guardrail), as fetch would
       if (step.delayMs) await wait(step.delayMs);
     }
     return { text: step.text, usage: usage(step.usage) };

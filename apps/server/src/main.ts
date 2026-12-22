@@ -27,7 +27,7 @@ void purgeLlm();
 const purgeTimer = setInterval(purgeLlm, 86_400_000).unref();
 const worker = startJudgeWorker(pool, { gj: new GoJudge(config.judgeUrl), dataDir: config.dataDir, log });
 const mailer = createMailer(config);
-const app = createApp({ config, pool, mailer, onQueued: worker.kick });
+const app = createApp({ config, pool, mailer, onQueued: worker.kick, llm });
 const stopRollover = startDailyRollover(pool, log);
 const stopReminders = startStreakReminders(pool, mailer, config, log);
 const stopRecaps = startWeeklyRecaps(pool, mailer, config, log);

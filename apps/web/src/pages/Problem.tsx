@@ -259,7 +259,7 @@ function Solve({ p, refresh, replace }: { p: ProblemView; refresh: () => void; r
         setDraftStored(store.set(draftKey(p.slug, lang), null)); // the server has it now
         setSub({
           id: q.id, problem: { slug: p.slug, title: p.title, anyValidAnswer: p.anyValidAnswer }, kind, lang, code: src, status: "queued",
-          queuePosition: null, verdict: null, result: null, createdAt: new Date().toISOString(), finishedAt: null,
+          queuePosition: null, verdict: null, result: null, createdAt: new Date().toISOString(), finishedAt: null, explainable: false,
         });
         setTab("result");
         setConsoleOpen(true);

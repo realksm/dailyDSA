@@ -2,7 +2,7 @@
 // server's { error: { code, message, details } } body (packages/shared/src/api.ts).
 import type {
   AdminUser, DailyArchive, DailyEntry, DailyToday, History, InviteCode, Lang, LessonRead, Me, MeSettings, MeStreak, PasswordResetByAdmin,
-  ProblemView, Role, Schedule, Solutions, ScheduleDay, StaffProblem, StaffTrack, SubmissionKind, SubmissionList,
+  ExplainEventName, ProblemView, Role, Schedule, Solutions, ScheduleDay, StaffProblem, StaffTrack, SubmissionKind, SubmissionList,
   SubmissionQueued, SubmissionView, TrackLibrary, TrackView, TrackWeek, WeeklyRecap,
 } from "@dailydsa/shared";
 
@@ -50,6 +50,48 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
     throw err;
   }
   return data as T;
+}
+
+/**
+ * POST /api/submissions/:id/explain: reads the server-sent events as they come (EventSource can't
+ * POST). A non-200 answer (the AI notice, 404, 503 …) throws an ApiErr like call() does.
+ */
+export async function streamExplain(
+  id: number,
+  body: { acceptNotice?: boolean },
+  onEvent: (event: ExplainEventName, data: unknown) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch(`/api/submissions/${id}/explain`, {
+      method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal,
+    });
+  } catch (e) {
+    if (signal.aborted) throw e;
+    throw new ApiErr(0, "network", "Can't reach the server. Check your connection and try again.");
+  }
+  if (!res.ok || !res.body) {
+    const data = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
+    const err = new ApiErr(res.status, data?.error?.code ?? `http_${res.status}`, data?.error?.message ?? `Request failed (${res.status}).`);
+    if (err.code === "unauthorized") onSessionLost?.();
+    throw err;
+  }
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += value;
+    let i: number;
+    while ((i = buf.indexOf("\n\n")) >= 0) {
+      const block = buf.slice(0, i);
+      buf = buf.slice(i + 2);
+      const ev = /^event: (.*)$/m.exec(block)?.[1];
+      const data = /^data: (.*)$/m.exec(block)?.[1];
+      if (ev && data !== undefined) onEvent(ev as ExplainEventName, JSON.parse(data));
+    }
+  }
 }
 
 const q = (params: Record<string, string | number | undefined>) => {
