@@ -134,6 +134,7 @@ apps/server       Express API + the judge worker
 packages/shared   types shared by front and back end
 packages/judge    go-judge client and the compile → run → check pipeline
 packages/db       Postgres pool and SQL migrations
+packages/llm      LLM gateway: providers, budgets, cache, retries, call log
 packages/cli      `pnpm dsa`: new / validate / import problems and tracks, admin and invite commands
 judge/            the go-judge Docker image
 problems/         one folder per problem (statement, generator, reference solutions in 3 languages)

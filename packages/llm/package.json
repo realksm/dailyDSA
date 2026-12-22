@@ -1,0 +1,15 @@
+{
+  "name": "@dailydsa/llm",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@dailydsa/db": "workspace:*",
+    "@types/pg": "^8.23.1"
+  }
+}

@@ -14,6 +14,7 @@ COPY apps/web/package.json apps/web/
 COPY packages/cli/package.json packages/cli/
 COPY packages/db/package.json packages/db/
 COPY packages/judge/package.json packages/judge/
+COPY packages/llm/package.json packages/llm/
 COPY packages/shared/package.json packages/shared/
 RUN pnpm install --frozen-lockfile
 

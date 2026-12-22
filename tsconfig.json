@@ -4,6 +4,7 @@
     { "path": "packages/shared" },
     { "path": "packages/judge" },
     { "path": "packages/db" },
+    { "path": "packages/llm" },
     { "path": "packages/cli" },
     { "path": "apps/server" }
   ]
