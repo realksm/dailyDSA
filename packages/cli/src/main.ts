@@ -6,17 +6,22 @@
 //   pnpm dsa import <slug>|--all      upsert validated problems into the database (--all: every track's ladder + lesson too)
 //   pnpm dsa track new|add|check|import …   tracks: ladder file + lesson in problems/_tracks/ (see track.ts)
 //   pnpm dsa admin create|reset-password …, pnpm dsa invite create …   (see accounts.ts)
+//   pnpm dsa llm ping [--feature <f>] [question…] | llm purge   (see llm.ts)
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
+import { loadDotEnv } from "@dailydsa/llm";
 import { createPool, withJudgeLock } from "@dailydsa/db";
 import { GoJudge } from "@dailydsa/judge";
 import { LANGS, editorTemplate, type InputSpec, type Lang } from "@dailydsa/shared";
 import { parse as parseYaml } from "yaml";
 import { accountsCommand } from "./accounts.js";
+import { llmCommand } from "./llm.js";
 import { importProblem } from "./importer.js";
 import { PROBLEMS_DIR, ProblemError, listProblems, loadProblem } from "./problem.js";
 import { allTracks, checkTrack, createProblemFolder, importTrack, importTrackParts, scaffoldTrack, trackSummary, validationState } from "./track.js";
 import { ValidationError, validate } from "./validate.js";
+
+loadDotEnv(path.join(PROBLEMS_DIR, "..", ".env")); // dev: the LLM key lives in the git-ignored root .env
 
 const [cmd, ...args] = process.argv.slice(2);
 const c = { green: (s: string) => `\x1b[32m${s}\x1b[0m`, red: (s: string) => `\x1b[31m${s}\x1b[0m`, dim: (s: string) => `\x1b[2m${s}\x1b[0m`, bold: (s: string) => `\x1b[1m${s}\x1b[0m` };
@@ -174,8 +179,10 @@ async function main(): Promise<number> {
     case "admin":
     case "invite":
       return accountsCommand(cmd, args, (s) => console.log(c.green(s)));
+    case "llm":
+      return llmCommand(args, (s) => console.log(s));
     default:
-      console.log("usage: pnpm dsa list | new <slug> | template <slug> <lang> | validate <slug>|--all | import <slug>|--all | track new|add|check|import … | admin create|reset-password | invite create");
+      console.log("usage: pnpm dsa list | new <slug> | template <slug> <lang> | validate <slug>|--all | import <slug>|--all | track new|add|check|import … | admin create|reset-password | invite create | llm ping|purge");
       return cmd ? 1 : 0;
   }
 }

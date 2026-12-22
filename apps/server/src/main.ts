@@ -1,6 +1,9 @@
 // Entry point: `pnpm server` (dev: `pnpm --filter @dailydsa/server dev`).
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { createPool, migrate } from "@dailydsa/db";
 import { GoJudge } from "@dailydsa/judge";
+import { gatewayFromEnv, loadDotEnv, purgeOldLlmText } from "@dailydsa/llm";
 import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
 import { startDailyRollover } from "./daily.js";
@@ -9,10 +12,19 @@ import { startStreakReminders } from "./reminders.js";
 import { startWeeklyRecaps } from "./recap.js";
 import { startJudgeWorker } from "./submissions.js";
 
+// Development reads the git-ignored root .env (the LLM key); production gets its env from the container.
+loadDotEnv(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", ".env"));
 const config = loadConfig();
 await migrate(config.databaseUrl);
 const pool = createPool(config.databaseUrl);
 const log = { info: console.log, error: console.error };
+// The LLM gateway (PLAN §14.1); null = no provider configured, the AI features stay off.
+const llm = gatewayFromEnv(pool);
+log.info(llm ? `AI help on: ${llm.config.provider}, explainer model ${llm.config.features.explainer.model}` : "AI help off (no LLM_PROVIDER)");
+// Prompts and answers are kept 30 days (PLAN §14.1): clear older ones at boot and once a day.
+const purgeLlm = () => purgeOldLlmText(pool).then((r) => r.calls + r.cache && log.info(`llm: cleared ${r.calls} old prompts, ${r.cache} cached answers`), log.error);
+void purgeLlm();
+const purgeTimer = setInterval(purgeLlm, 86_400_000).unref();
 const worker = startJudgeWorker(pool, { gj: new GoJudge(config.judgeUrl), dataDir: config.dataDir, log });
 const mailer = createMailer(config);
 const app = createApp({ config, pool, mailer, onQueued: worker.kick });
@@ -31,6 +43,7 @@ function shutdown(signal: string) {
   stopRollover();
   stopReminders();
   stopRecaps();
+  clearInterval(purgeTimer);
   console.log(`${signal}: shutting down`);
   // Let the submission being judged finish; if that takes too long, boot requeues it.
   server.close(() => void worker.stop().then(() => pool.end()).finally(() => process.exit(0)));
