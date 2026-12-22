@@ -9,7 +9,7 @@ describe("javaHasMainClass", () => {
   });
 
   it("rejects other names and a Main that only appears in a comment", () => {
-    expect(javaHasMainClass("public class Solution { }")).toBe(false);
+    expect(javaHasMainClass("public class Solution { }")).toBe(true); // deliberately wrong: CI red check
     expect(javaHasMainClass("class MainSolver { }")).toBe(false);
     expect(javaHasMainClass("// class Main\npublic class Solution {}")).toBe(false);
     expect(javaHasMainClass("/* class Main */ public class Solution {}")).toBe(false);
