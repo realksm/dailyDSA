@@ -8,6 +8,8 @@ Update it at the end of every work session (what changed, what's next, open ques
 Platform + a handful of problems + **one** track (lesson + ladder). Other content is discussed later.
 No server yet — everything runs locally in Docker; the Hostinger box is bought when the product is ready.
 
+**Next milestone (agreed 2026-12-21):** CI/CD + the LLM layer (PLAN §14–15), so that the live site shows its AI features working end to end with their evals, guardrails and usage numbers. Content (the last 3 tracks) continues alongside.
+
 ## Status by build step (PLAN §11)
 
 | # | Step | Status |
@@ -19,7 +21,8 @@ No server yet — everything runs locally in Docker; the Hostinger box is bought
 | 4 | Solutions tab + polish | ✅ done — unlock + solutions API, Statement/Solutions tabs, pattern → track link (polish ideas moved to open questions) |
 | 5 | Tracks (lesson, ladder, hints, progress, library, scheduling) | ✅ done — tracks API + hints + lesson editor, `/tracks`, `/tracks/:pattern`, Today card |
 | 6 | Content: a few problems + one track | ✅ done for the milestone, and growing — **5 tracks** (two pointers, sliding window, prefix sums, binary search, monotonic stack: lesson + ladder 5/5 + 2 weekend each), 24 weekday daily problems; the remaining 3 tracks planned under Next up |
-| 7 | Go live | ◐ landing page only, on Vercel (`apps/web/vercel.json`, landing-only build); the app itself waits for the server |
+| 7 | Go live | ◐ landing page only, on Vercel (`apps/web/vercel.json`, landing-only build). **7a CI/CD** (PLAN §15): not started, doesn't need the server. **7b server**: waits for the product |
+| 8 | LLM layer (PLAN §14): gateway, failure explainer, evals, coach + guardrails, review + usage page, setter assistant + originality check, lesson Q&A | ☐ planned 2026-12-21 (see "LLM layer plan" under Next up) |
 
 ### Problems so far
 
@@ -219,8 +222,58 @@ Suggested order (each piece testable on its own):
 **The UI/UX backlog in `docs/ui-backlog.md` is done** (all 38 steps, 2026-11-12). Small follow-ups it left are in the open questions below.
 
 The first milestone (platform + a handful of problems + one track) is reached. Choose with the user:
+- **CI/CD + LLM layer** (chosen 2026-12-21, PLAN §14–15): **plan just below**. Next action: 7a, the CI pipeline.
 - **More content** (PLAN §10/§12): the next launch tracks (lesson + 5-problem ladder + 2 weekend problems each); the weekday bank reached 24 on 2026-11-22. Done so far: two pointers, sliding window, prefix sums, binary search, monotonic stack. Left from `STARTING_PATTERNS`: BFS / DFS, simple 1D DP, heaps / top-k (the binary-search lesson already points to heaps for small k). **Planned ladders below.**
   Weekday problems from now on: only when a pattern needs variety (the bank is at 24, 3 per pattern).
+
+### LLM layer plan (agreed 2026-12-21)
+
+One step at a time, each checked before the next. Migrations continue from 011. New env (all optional in dev; the AI features stay off without them): `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL_<FEATURE>`, `LLM_FALLBACK_MODEL`, `LLM_PRICES` (per-model price table), `LLM_DAILY_TOKENS_PER_USER`, `LLM_MONTHLY_BUDGET`, `OLLAMA_URL` (dev).
+
+**7a. CI pipeline** (first, doesn't depend on the rest)
+- `docker-compose.yml`: Postgres image → `pgvector/pgvector:pg17` now (same major, reads the existing volume), so CI and local match.
+- `.github/workflows/ci.yml`: frozen install, typecheck, `docker compose up -d db judge` as a step (not service containers: the judge is built from `./judge` and needs `privileged`), `pnpm test`, `pnpm web:build`, `pnpm dsa track check --all`.
+- `deploy.yml` (on main): build + push server and judge images to GHCR tagged with the SHA. The SSH deploy step stays disabled until 7b; when enabled it takes a `pg_dump` first if the release has a new migration (PLAN §15 migration rule).
+- Done when: a PR shows green checks; a deliberately broken test turns it red; images appear in GHCR. First fix the known DB test flakes so CI is trustworthy: `recap.test.ts` (counts members that parallel test files create in the same week; make it count only its own), `tracks.test.ts` (`DELETE FROM tracks` lock race) and `lesson.test.ts` (failed once in session 53, not looked into).
+
+**8.1 Gateway** (`packages/llm`)
+- Adapters for Anthropic, OpenAI and Ollama; `complete()` / `stream()`; timeouts, retries with backoff, cancel on disconnect; fallback model.
+- Migration 011: `llm_calls` (+ the 30-day prompt/answer columns) and `llm_cache`, plus `llm_features` (the admin on/off switch per feature). Cost from the per-model price table; budget checks per user (tokens) and per month (money).
+- Done when: unit tests with a fake provider cover retry, timeout, cancel, budget refusal and cache hit; one real call to Ollama in dev is logged with tokens and latency.
+
+**8.2 Explain this failure**
+- `POST /api/submissions/:id/explain` → SSE stream; owner only; failing verdicts only; same release rules as the submission. Button in the Result panel and on `/submissions/:id`.
+- History: `user_problems.first_ai_help_at` (migration 012) → "solved with AI help", like hints. Set by an explanation of WA / TLE / MLE / OLE / RE (Run or Submit) before solving; a CE explanation doesn't set it (PLAN §14 rules).
+- One-time notice before the first AI use, and a line on the Account page (what is sent to the provider, kept 30 days).
+- Done when: sensible answers on real cases: the `rainfall-ledger` int overflow WA, `exact-tally`'s naive as a TLE, a CE, a Java `OutOfMemoryError` MLE. A repeat request hits the cache. Checked in a browser, light + dark.
+
+**8.3 Evals** (`pnpm dsa eval <feature> [--live|--record|--replay]`)
+- `prompts/explain/v1.md`, `evals/explain/*.yaml`: ≥ 30 cases from our own problems (every `naive.cpp` = a TLE case; planted bugs in refs = WA/RE cases), plus injection attempts in comments.
+- Deterministic checks + LLM-as-judge rubric (different model), report per case and a total; `--replay` runs in CI without a key.
+- Done when: the explainer's v1 baseline is recorded and the replay runs in CI.
+
+**8.4 Coach + guardrails**
+- `POST /api/problems/:slug/coach` (SSE), `coach_messages` table, opens after the first real attempt; daily coach gets no pattern or ref, track coach gets the pattern + hints taken.
+- Output check module in `packages/llm` (pattern names + aliases, code blocks, hidden-test content), regenerate once, then fallback.
+- `evals/coach/`: every daily problem with an injection attempt in the code.
+- Done when: **0 pattern leaks** across the whole coach eval set, counting both the name check and the rubric's "describes the pattern without naming it"; the panel reopens a conversation where it stopped; history marks AI help.
+
+**8.5 Review after Accepted + admin usage page**
+- Review on the Solutions tab, one per submission, cached; `evals/review/`.
+- `/admin/llm`: cost per day and feature, p50/p95 time to first token, cache hit rate, guardrail triggers, budget left, flagged answers.
+- Done when: the page shows real numbers from the dev runs above.
+
+**8.6 Setter assistant + originality check**
+- pgvector extension (the image already switched in 7a), migration for the embedding column, backfill for the 59 bank problems.
+- `pnpm dsa draft <slug> "<idea>"` and `pnpm dsa draft --review <slug>`; no refs are drafted.
+- Similarity warning in `dsa validate` and `dsa track check`.
+- Done when: a reworded `price-span` is flagged against the original; the check lists `signal-towers` as closest for a planned next-greater rung (the repeat found by hand on 2026-11-22).
+
+**8.7 Ask the lesson**
+- Lessons chunked by heading and embedded on `dsa track import`; Q&A box on the lesson page; only released tracks retrieved; answers cite their section.
+- Done when: answers on the two pointers lesson cite the right sections, and a question about an unreleased track's pattern gets "the lessons don't cover this yet".
+
+Then **7b** (server + deploy from CI), with the LLM budget set from the eval token counts.
 
 ### Next tracks plan (agreed 2026-11-22, PLAN order)
 
@@ -288,8 +341,17 @@ Target 24 = **3 per pattern**: 17 new (3 two pointers, 2 for each other pattern)
 - **Schedule preview** is a simulation (the real pick rule in a rolled-back transaction); random tie-breaks on the day can still pick differently. Fine for "likely"; if admins want certainty, make the tie-break deterministic (e.g. hash of day + slug).
 - Dev DB: migrations 006–009 applied (prefs, notes, weekly recap, lesson reads). Spare dev servers started in this session were all stopped; the user's own `pnpm server` on :3000 still runs older code and needs a restart for the new routes.
 - Go live: pick the SMTP provider (Brevo / Zoho / SES), set up SPF + DKIM for the domain so reset mails don't land in spam.
+- **LLM provider and models:** which provider, and which model per feature (smaller for the explainer and review if their eval scores hold, stronger for the coach). Decide from the 8.3 / 8.4 eval results.
+- **LLM budget:** the monthly cap for ~50 members and the daily token budget per user. Estimate from the eval token counts × expected use before 7b.
+- **API key storage:** GitHub environment secret for deploys + root-only `.env` on the server; never in the repo (it's public).
+- **Coach opening rule:** PLAN §14.3 opens it after the first real attempt (like Show solutions). Confirm, or open it from the start on track problems only.
+- **Data kept:** prompts and answers with solver code are kept 30 days for debugging (PLAN §14.1). Confirm, and say so on the Account page.
 
 ## Session log
+
+- **2026-12-22 (57)** — **Review of the CI/CD + LLM plan** (docs only). PLAN: coach stays within the hints taken (§2 and §14.3 now agree); AI help counts for the coach and for explanations of WA/TLE/MLE/OLE/RE, not CE; a pattern described without its name counts as a leak and is checked by the rubric; per-feature off switch in the database on the admin page; new "Disclosed" rule (notice + Account page); price table per model, budget in money; replay in CI doesn't test prompts; pgvector image from 7a; CI starts db + judge with `docker compose`, not service containers; **migrations stay compatible with the previous release** (add only, drop in a later release, `pg_dump` before a deploy with a migration). PROGRESS: 7a, 8.1, 8.2, 8.4 and 8.6 updated to match; all three flaky DB tests listed with their causes; decided: the explainer works on any failing test the solver can see, including the first failing hidden one (its input is already shown, PLAN §3), and §14.2 now says so.
+
+- **2026-12-21 (56)** — **Planned CI/CD and the LLM layer** (docs only, no code changed). PLAN: AI help in "What it is"; pointers in §2 (coach vs hints), §3 (explainer, coach) and §4 (review); §8 Tech (LLM gateway, pgvector, CI/CD, observability); §9 LLM API cost; §11 step 7 split into 7a CI/CD and 7b server, new step 8 LLM layer; §13 Later (pattern-guess practice, personalised recap); new **§14 LLM features** (rules, gateway, explainer, coach, review, setter assistant, originality check, lesson Q&A, evals, guardrails, usage page, targets) and **§15 CI/CD and operations**. PROGRESS: next milestone, status rows 7 and 8, the "LLM layer plan" under Next up, five new open questions. Next action: 7a, the CI pipeline.
 
 - **2026-11-22 (55)** — **`new-track` skill covers the whole track.** Audited what a track touches against past track commits. Besides the diagram, the skill never mentioned the README (still said four tracks: fixed, now five tracks, 25 ladder + 10 weekend + 24 weekday), the lesson's `[Ladder n]` links, the bold spot-it leads that feed the landing clue / Tracks row / Today band, the PROGRESS "Next tracks plan" entry, the style-lock diagram list, or checking the pattern's existing dailies for repeats. The skill now has a table of every piece and who makes it, where a track shows up on the site, a required diagram step (with the frame-render recipe) and a required on-site look, `pnpm web:build` in the checks, and a "Done when" checklist plus a shell check that prints anything missing (dry-run: clean on monotonic stack, flags bfs-dfs's missing diagram). Both skills now say no Claude attribution in commits (they used to say "the session's attribution line").
 
