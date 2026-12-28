@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { VERDICT_LABEL, type SubmissionView, type TestResult } from "@dailydsa/shared";
 import { fmtKb, fmtMs, verdictTone } from "../format";
+import { Explain } from "./Explain";
 import { DiffSummary, OutputDiff } from "./OutputDiff";
 import { CopyButton, Spinner, VerdictBadge } from "./ui";
 
@@ -40,6 +41,8 @@ export function ResultView({ sub, sampleCount }: { sub: SubmissionView; sampleCo
         <span className="muted small">{summary}</span>
         {r.tests.length > 0 && <span className="m">max {fmtMs(r.maxCpuMs)} · {fmtKb(r.maxMemoryKb)}</span>}
       </div>
+
+      <Explain key={sub.id} sub={sub} />
 
       {r.compileLog && (
         <pre className="io compile-log" style={{ maxHeight: 220, marginBottom: 12 }}>{r.compileLog}</pre>

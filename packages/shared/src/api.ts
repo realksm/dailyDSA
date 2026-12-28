@@ -194,7 +194,23 @@ export interface SubmissionView {
   result: JudgeResult | null;
   createdAt: string;
   finishedAt: string | null;
+  /** The viewer may ask the AI to explain this failure (their own, failing, AI on). */
+  explainable: boolean;
 }
+
+/**
+ * POST /api/submissions/:id/explain (body: { acceptNotice?: true }) answers with server-sent events:
+ * `text` (a JSON string to append), `reset` (clear what was shown: a regeneration follows), `done`
+ * ({ cached, fallback }) or `error` ({ code, message }). Before the member's first use it answers
+ * 409 `ai_notice` with AI_NOTICE as the message; send again with acceptNotice: true.
+ */
+export type ExplainEventName = "text" | "reset" | "done" | "error";
+
+/** PLAN §14 rules, "Disclosed": shown once before the first AI use, and on the Account page. */
+export const AI_NOTICE =
+  "AI help sends your code, the failing test and the problem statement to an outside AI provider to write the answer. " +
+  "The request and answer are kept for 30 days to fix problems, then deleted; the token counts are kept. " +
+  "Using AI help on a wrong answer, a time or memory limit or a runtime error marks the problem \"solved with AI help\" in your history, like hints (a compile error doesn't count).";
 
 /** One row of GET /api/submissions (no code; open GET /api/submissions/:id for that). */
 export interface SubmissionSummary {
@@ -270,6 +286,8 @@ export interface HistoryEntry {
   hintsUsed: number;
   /** Solved, and the first hint was taken before that (PLAN §2). */
   solvedWithHints: boolean;
+  /** Solved, and AI help (an explanation of a WA/TLE/MLE/OLE/RE) came before that (PLAN §14). */
+  solvedWithAi: boolean;
   /** Track problems: always. Daily: only after solve/unlock. */
   pattern: { slug: string; name: string } | null;
   /** Track problems: the ladder position. */

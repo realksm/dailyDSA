@@ -2,13 +2,16 @@
 import { Router, type Request } from "express";
 import type pg from "pg";
 import { z } from "zod";
+import type { Gateway } from "@dailydsa/llm";
 import { JAVA_MAIN_CLASS_MESSAGE, LANGS, javaHasMainClass, type SubmissionKind, type SubmissionQueued } from "@dailydsa/shared";
 import { me, requireUser } from "../auth.js";
 import { badRequest, conflict, notFound, parse, tooManyRequests } from "../errors.js";
+import { loadExplainContext } from "../explain.js";
 import { istDate } from "../ist.js";
 import { openToSolvers, seesAllProblems } from "../problems.js";
 import { RateLimiter } from "../rate-limit.js";
 import { enqueue, inFlight, submissionView } from "../submissions.js";
+import { canExplain } from "./explain.js";
 
 const Slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/, "Not a problem slug.");
 const MAX_CODE = 64 * 1024;
@@ -26,7 +29,7 @@ const Id = z.coerce.number().int().positive().max(2 ** 53);
 /** One Run or Submit per user every 5 s (shared limit, PLAN §6). */
 export const SUBMIT_INTERVAL_MS = 5000;
 
-export function submissionRoutes({ pool, now, onQueued }: { pool: pg.Pool; now: () => Date; onQueued: () => void }): Router {
+export function submissionRoutes({ pool, now, onQueued, llm = null }: { pool: pg.Pool; now: () => Date; onQueued: () => void; llm?: Gateway | null }): Router {
   const r = Router();
   const limiter = new RateLimiter(1, SUBMIT_INTERVAL_MS, () => now().getTime());
 
@@ -64,6 +67,7 @@ export function submissionRoutes({ pool, now, onQueued }: { pool: pg.Pool; now: 
     const user = me(req);
     const view = await submissionView(pool, parse(Id, req.params.id), { id: user.id, isAdmin: user.role === "admin" });
     if (!view) throw notFound("No such submission.");
+    if (view.status === "done" && llm) view.explainable = await canExplain(llm, await loadExplainContext(pool, view.id, user.id, istDate(now())));
     res.json(view);
   });
 

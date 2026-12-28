@@ -234,7 +234,7 @@ One validate command runs on the production server. A problem cannot go live unt
 7. **Go live**, in two parts:
    - **7a. CI/CD** (section 15): GitHub Actions running typecheck, tests, web build, track check and an eval smoke test, with images pushed to GHCR. This doesn't need the server, so it can be done now.
    - **7b. Server:** buy the server, re-run validation there, a setup script and a step-by-step guide, deploy from CI, off-server backups.
-8. **LLM layer** (section 14), in this order: gateway + call logging → failure explainer → eval CLI → coach with guardrails → review after Accepted + admin usage page → setter assistant + originality check → lesson Q&A.
+8. **LLM layer** (section 14), in this order: gateway + call logging → failure explainer → eval CLI → coach with guardrails → review after Accepted + admin usage page → setter assistant + originality check → lesson Q&A. Gateway and explainer done 2026-12-22 (the explainer brought the output check of 14.9 forward); next the eval CLI.
 
 Most of the time goes into steps 3 and 6 (content), not the code. In step 8 the hard part is the guardrails and evals, not the API calls.
 
@@ -278,12 +278,14 @@ Most of the time goes into steps 3 and 6 (content), not the code. In step 8 the 
 - Every call writes an `llm_calls` row: user, feature, problem, model, prompt version, tokens in, out and thinking (thinking tokens are billed as output but not counted in it), latency (time to first token and total), cost, cache hit and the guardrail result. The full prompt and answer are kept for 30 days for debugging, then dropped; the numbers are kept. Cost is worked out from a price table per model in config (input, output and cached-input prices per million tokens); `LLM_MONTHLY_BUDGET` is an amount of money, checked against the sum of those costs.
 - Runs in the API process, not in the judge worker. LLM calls wait on the network and must never delay judging or change its timings.
 - **Response cache:** the key is a hash of (feature, prompt version, model, problem, code, verdict, failing test). Asking about the same failure twice makes no second call. The long fixed part of each prompt (rules + statement) comes first so the provider's prompt caching can reuse it.
+- **As built (8.1):** no provider SDK, plain `fetch` with streaming for every call, so time to first token is measured and a stalled answer is cut. Order on each call: admin switch → cache (free, so served even over budget) → budgets → model, retries, fallback. A call is never retried once part of its answer was streamed, since that would repeat text. A cancelled call (browser gone, or a guardrail stopping the stream) is logged as `cancelled` with the reason. Failing answers are never cached. Prompts and answers are cleared after 30 days at server start and once a day. In development the server and CLI read the git-ignored root `.env`; production never does. Production refuses to start with a provider but no key, no budgets, a model without a price, or Ollama. Known gap: tokens a provider bills for a failed attempt are unknown, so they aren't counted.
 
 ### 14.2 Explain this failure
 - One button after a failing Run or Submit (WA, TLE, MLE, OLE, RE, CE). Input: statement, the solver's code, the verdict, the failing test (only what the solver can already see: a sample, the custom input, or the first failing hidden test, whose input is shown per section 3; never any other hidden test), time and memory used, and the limits.
 - The output says what went wrong, grounded in the judge's data. For example: "test 7 has n = 200000, and the nested loop is O(n²)", "the running sum passes 2³¹, so it needs a 64-bit type", or "line 12 reads past the end when the list is empty". It never gives fixed code; at most it points at the line.
 - On a daily problem before it is solved, the answer may state the complexity needed ("this needs O(n log n) or better") but not the pattern. That is a real hint, which is one reason an explanation counts as AI help.
 - Streamed and cached. Owner only, same 404 rules as the submission page.
+- **As built (8.2):** `POST /api/submissions/:id/explain`, server-sent events over a POST (`text`, `reset`, `done`, `error`). Owner only, admins included. The problem must be open to solvers for every role, setters too, so unreleased content never reaches the model. One per member per 5 s. The one-time notice is enforced by the server (409 `ai_notice` until accepted). The prompt is `prompts/explain/v1.md`; solver data is line-numbered and wrapped in tags, with closing tags inside it escaped. History records AI help only after an explanation is actually delivered, not the fallback message.
 
 ### 14.3 AI coach
 - A chat panel on the problem page, beside Statement / Solutions. It opens after the first real attempt (the same rule as the Show solutions button), so it supports thinking rather than replacing it.
@@ -317,6 +319,7 @@ Most of the time goes into steps 3 and 6 (content), not the code. In step 8 the 
 
 ### 14.9 Guardrails
 - **Output check:** on dailies not yet solved or unlocked, pattern names and their aliases (from `STARTING_PATTERNS` plus an alias list); fenced or long code-like blocks; any hidden-test content beyond what the solver was shown.
+- **As built (8.2, `packages/llm/src/guard.ts`):** names and aliases of all 8 starting patterns in any spelling ("priority_queue" = "PriorityQueue"). Words with other common meanings are left out ("heap" as in "Java heap space", "stack", "window"). A term the solver's own code already uses is allowed. Text is held back and released a sentence or line at a time only after the check passed on everything so far, so a failing answer is never on screen. On a failure the browser clears what it showed, the answer is regenerated once with the reason, then the fallback. The hidden-test part isn't needed yet (the explainer is only given the visible test); 8.4 adds it with the coach.
 - **Input:** solver text is length-capped and wrapped as data, and the system prompt states the rules. Known injection phrases are logged (not blocked) so the eval set can grow from them.
 - **Rate limits:** per user, like Run/Submit, plus the token budgets above.
 

@@ -782,6 +782,15 @@ body[data-dragging] .split-x::after, body[data-dragging] .split-y::after { backg
 .hint-k { font-size: 12px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
 .hints .hint .md { font-size: 14px; }
 
+/* Explain this failure (AI): under the verdict, the same left-rule box as a hint */
+.explain { margin: 0 0 14px; }
+.explain .btn .icon { width: 15px; height: 15px; }
+.explain-box { border-left: 3px solid var(--primary); background: var(--sunk); border-radius: 0 var(--r-sm) var(--r-sm) 0; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
+.explain-text { font-size: 14px; line-height: 1.55; }
+.explain-text p { margin: 0 0 8px; }
+.explain-text p:last-child { margin-bottom: 0; }
+.explain-foot { margin: 2px 0 0; }
+
 /* ════════════════ Streak character: ink outlines, hard offset shadows, heavy display type ════════════════ */
 .topbar { background: var(--bg); border-bottom: 2px solid var(--ink); }
 .brand { font: 800 20px/1 var(--display); letter-spacing: -0.03em; }

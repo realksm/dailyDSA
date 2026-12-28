@@ -1,7 +1,7 @@
 // Your account: who you are, preferences (follow you to every browser), the streak-saver email, and
 // changing the password (logs out your other devices).
 import { useState } from "react";
-import { LANG_LABEL, LANGS } from "@dailydsa/shared";
+import { AI_NOTICE, LANG_LABEL, LANGS } from "@dailydsa/shared";
 import { api, ApiErr, errorMessage } from "../api";
 import { DEFAULT_FONT, usePrefs, type Prefs } from "../prefs";
 import { Select } from "../components/Select";
@@ -54,6 +54,12 @@ export function Account() {
       <Preferences />
 
       <div style={{ marginTop: 24 }}><Reminders /></div>
+
+      {/* PLAN §14 rules, "Disclosed": what AI help sends and how long it is kept. */}
+      <section className="card card-pad" style={{ marginTop: 24 }} aria-labelledby="ai-h">
+        <h2 id="ai-h" style={{ marginBottom: 4 }}>AI help</h2>
+        <p className="muted small">{AI_NOTICE}</p>
+      </section>
 
       <section className="card card-pad" style={{ marginTop: 24 }}>
         <h2 style={{ marginBottom: 4 }}>Change password</h2>

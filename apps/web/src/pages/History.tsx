@@ -233,6 +233,7 @@ function ProblemRow({ p }: { p: HistoryEntry }) {
             <span className="row" style={{ gap: 6 }}>
               {p.pattern && <span className="badge badge-primary">{p.pattern.name}</span>}
               {p.solvedAfterSolutions && <span className="badge badge-warn">After solutions</span>}
+              {p.solvedWithAi && <span className="badge badge-warn" title="AI help used before solving">With AI help</span>}
               {p.hintsUsed > 0 && (
                 <span className={p.solvedWithHints ? "badge badge-warn" : "badge"} title={p.solvedWithHints ? "Hints taken before solving" : undefined}>
                   {p.solvedWithHints ? "With " : ""}{p.hintsUsed} hint{p.hintsUsed === 1 ? "" : "s"}

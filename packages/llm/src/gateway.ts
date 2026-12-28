@@ -138,6 +138,12 @@ export function createGateway(deps: GatewayDeps): Gateway {
       throw new LlmError(code, MESSAGES[code], id);
     };
 
+    /** The caller's abort reason, e.g. a guardrail stopping the stream: logged with the cancel. */
+    const why = () => {
+      const r: unknown = req.signal?.reason;
+      const m = r instanceof Error ? r.message : typeof r === "string" ? r : "";
+      return m && !/aborted/i.test(m) ? ` (${m})` : "";
+    };
     if (!(await store.featureEnabled(req.feature))) throw new LlmError("disabled", MESSAGES.disabled);
 
     // 1. Cache: free, so it is served even when a budget has run out.
@@ -183,10 +189,10 @@ export function createGateway(deps: GatewayDeps): Gateway {
           try {
             await sleep(Math.min(8_000, Math.max(wait, after ?? 0)), req.signal);
           } catch {
-            await fail("cancelled", "cancelled", "while waiting to retry", { attempts, model, fallbackUsed: mi > 0 });
+            await fail("cancelled", "cancelled", `while waiting to retry${why()}`, { attempts, model, fallbackUsed: mi > 0 });
           }
         }
-        if (req.signal?.aborted) await fail("cancelled", "cancelled", "before sending", { attempts, model, fallbackUsed: mi > 0 });
+        if (req.signal?.aborted) await fail("cancelled", "cancelled", `before sending${why()}`, { attempts, model, fallbackUsed: mi > 0 });
 
         attempts++;
         const ac = new AbortController();
@@ -217,7 +223,7 @@ export function createGateway(deps: GatewayDeps): Gateway {
           clearTimeout(totalTimer);
           req.signal?.removeEventListener("abort", onAbort);
           if (req.signal?.aborted) {
-            await fail("cancelled", "cancelled", shown ? "during the answer" : "before the answer", { attempts, model, fallbackUsed: mi > 0, firstTokenMs });
+            await fail("cancelled", "cancelled", `${shown ? "during the answer" : "before the answer"}${why()}`, { attempts, model, fallbackUsed: mi > 0, firstTokenMs });
           }
           const err = timedOut ?? e;
           lastRetryAfter = undefined;

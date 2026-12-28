@@ -54,7 +54,8 @@ export async function weeklyRecap(db: Db, userId: number, monday: string): Promi
             count(*) FILTER (WHERE up.solved_at IS NOT NULL)::int AS solved,
             count(*) FILTER (WHERE up.solved_at IS NOT NULL AND (
               (up.solutions_unlocked_at IS NOT NULL AND up.solutions_unlocked_at < up.solved_at) OR
-              (up.first_hint_at IS NOT NULL AND up.first_hint_at < up.solved_at)))::int AS helped
+              (up.first_hint_at IS NOT NULL AND up.first_hint_at < up.solved_at) OR
+              (up.first_ai_help_at IS NOT NULL AND up.first_ai_help_at < up.solved_at)))::int AS helped
        FROM user_problems up
        JOIN problems pr ON pr.id = up.problem_id
        JOIN patterns pt ON pt.slug = pr.pattern_slug
