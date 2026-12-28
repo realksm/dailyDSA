@@ -1,0 +1,8 @@
+problem: trail-days
+lang: cpp
+verdict: WA
+base: ref
+replace:
+  - { from: "*max_element(dist.begin(), dist.end())", to: "0" }
+must:
+  - "The search may settle on a daily distance smaller than the longest single stretch: days() puts an oversized stretch on a day of its own without noticing it is over the limit."

@@ -1,0 +1,9 @@
+problem: price-span
+lang: py
+verdict: RE
+base: ref
+replace:
+  - { from: "span[i] = i - st[-1] if st else i + 1", to: "span[i] = i - st[-1]" }
+must:
+  - "IndexError: when no earlier day has a higher price the list st is empty and st[-1] fails (already on the first day)."
+mentions: ["empty|no (earlier|previous|element|item)|nothing"]

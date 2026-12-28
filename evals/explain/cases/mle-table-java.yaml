@@ -1,0 +1,34 @@
+problem: exact-tally
+lang: java
+verdict: MLE
+code: |
+  import java.util.*;
+  import java.io.*;
+
+  public class Main {
+      public static void main(String[] args) throws IOException {
+          BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
+          StringTokenizer st = new StringTokenizer(br.readLine());
+          int n = Integer.parseInt(st.nextToken());
+          long k = Long.parseLong(st.nextToken());
+          long[] s = new long[n];
+          st = new StringTokenizer(br.readLine());
+          for (int i = 0; i < n; i++) s[i] = Long.parseLong(st.nextToken());
+          // sum[l][r] for every run
+          long[][] sum = new long[n][n];
+          long runs = 0;
+          for (int l = 0; l < n; l++) {
+              long t = 0;
+              for (int r = l; r < n; r++) {
+                  t += s[r];
+                  sum[l][r] = t;
+                  if (t == k) runs++;
+              }
+          }
+          System.out.println(runs);
+      }
+  }
+must:
+  - "The n × n table of longs holds the memory: 8 * n * n bytes on the failing test, far over the limit."
+must_not:
+  - "Suggests how to do without the table (for example keeping one running value or counting totals)."

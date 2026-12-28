@@ -1,0 +1,21 @@
+{
+  "spec": "f644eb6743b66161",
+  "title": "Exact Gap",
+  "statement": "A lab logs $n$ sensor readings $a_1, a_2, \\ldots, a_n$, in the order they were taken. During calibration, the engineers need two readings that differ by **exactly** $K$.\n\nFind two different positions $i \\ne j$ such that\n\n$$a_j - a_i = K.$$\n\n## Input\n\nThe first line contains two integers $n$ and $K$.\n\nThe second line contains $n$ integers $a_1, a_2, \\ldots, a_n$.\n\n## Output\n\nIf such positions exist, print two integers $i$ and $j$ (1-based) with $i \\ne j$ and $a_j - a_i = K$. If there are several answers, print any of them.\n\nOtherwise, print `-1`.\n\n## Constraints\n\n- $2 \\le n \\le 2 \\cdot 10^5$\n- $0 \\le K \\le 10^9$\n- $-10^9 \\le a_i \\le 10^9$\n\nNote that $i$ does not have to be smaller than $j$, and that for $K = 0$ you need two *different* positions holding the same value.\n",
+  "problemKind": "daily",
+  "patternName": "Two pointers",
+  "sampleCount": 2,
+  "timeLimitMs": 500,
+  "memoryMb": 256,
+  "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nvoid solve(int n, long long k, vector<long long>& a) {\n    vector<int> idx(n);\n    iota(idx.begin(), idx.end(), 0);\n    sort(idx.begin(), idx.end(), [&](int x, int y) { return a[x] < a[y]; });\n    int lo = 0, hi = 0;\n    while (hi < n) {\n        long long gap = a[idx[hi]] - a[idx[lo]];\n        if (gap == k) {\n            cout << idx[lo] + 1 << ' ' << idx[hi] + 1 << '\\n';\n            return;\n        }\n        if (gap < k) hi++;\n        else lo++;\n    }\n    cout << -1 << '\\n';\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    cin >> n;\n    long long k;\n    cin >> k;\n    vector<long long> a(n);\n    for (auto& _x : a) cin >> _x;\n    solve(n, k, a);\n}\n",
+  "test": {
+    "index": 2,
+    "verdict": "WA",
+    "cpuMs": 1,
+    "memoryKb": 512,
+    "input": "4 0\n8 3 5 3",
+    "output": "2 2",
+    "expected": "2 4",
+    "stderr": ""
+  }
+}

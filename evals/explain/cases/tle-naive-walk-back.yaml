@@ -1,0 +1,6 @@
+problem: price-span
+lang: cpp
+verdict: TLE
+base: naive
+must:
+  - "For each day it walks back over earlier days one by one; on long rising (or flat) prices that is about n^2 / 2 steps."

@@ -1,0 +1,8 @@
+problem: rainfall-ledger
+lang: cpp
+verdict: WA
+base: ref
+replace:
+  - { from: "prefix[queries[i][0] - 1]", to: "prefix[queries[i][0]]" }
+must:
+  - "The subtraction uses the total up to day l instead of day l - 1, so day l itself is left out of every answer."

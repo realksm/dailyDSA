@@ -1,0 +1,9 @@
+problem: exact-tally
+lang: cpp
+verdict: WA
+base: ref
+replace:
+  - { from: "long long prefix = 0, runs = 0;", to: "long long prefix = 0; int runs = 0;" }
+must:
+  - "The count of runs is kept in a 32-bit int, but on the failing test the answer is larger than 2^31 - 1."
+mentions: ["overflow|32.bit|\\bint\\b|wrap"]

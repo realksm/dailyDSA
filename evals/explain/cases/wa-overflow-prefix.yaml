@@ -1,0 +1,9 @@
+problem: rainfall-ledger
+lang: cpp
+verdict: WA
+base: ref
+replace:
+  - { from: "vector<long long> prefix(n + 1, 0);", to: "vector<int> prefix(n + 1, 0);" }
+must:
+  - "The running totals are stored in 32-bit ints; the totals on the failing test go past 2^31 - 1 and wrap around."
+mentions: ["overflow|32.bit|\\bint\\b|wrap"]

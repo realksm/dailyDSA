@@ -1,0 +1,9 @@
+problem: rainfall-ledger
+lang: cpp
+verdict: CE
+base: ref
+replace:
+  - { from: "    cin >> q;", to: "    cin >> q" }
+must:
+  - "The statement `cin >> q` has no semicolon; the compiler reports it at the next line."
+mentions: ["semicolon|;"]

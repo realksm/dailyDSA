@@ -65,6 +65,7 @@ export class AnthropicAdapter implements Adapter {
 
     let text = "";
     let input = 0, cacheRead = 0, cacheWrite = 0, output = 0;
+    let finished = false;
     for await (const data of sseData(res.body)) {
       const ev = JSON.parse(data) as Event;
       if (ev.type === "message_start" && ev.message?.usage) {
@@ -78,11 +79,14 @@ export class AnthropicAdapter implements Adapter {
         onText(ev.delta.text);
       } else if (ev.type === "message_delta" && ev.usage) {
         output = ev.usage.output_tokens ?? output;
+      } else if (ev.type === "message_stop") {
+        finished = true;
       } else if (ev.type === "error") {
         // overloaded_error mid-stream: treat like a 529 so it is retried (if nothing was shown yet)
         throw new ProviderError(ev.error?.type === "overloaded_error" ? 529 : 500, ev.error?.message ?? "stream error");
       }
     }
+    if (!finished) throw new ProviderError(502, "the stream ended before the answer did"); // see openai.ts
     // input_tokens excludes cached reads and cache writes; the gateway's input count includes them.
     const usage: Usage = {
       inputTokens: input + cacheRead + cacheWrite,

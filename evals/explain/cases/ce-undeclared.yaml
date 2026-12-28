@@ -1,0 +1,9 @@
+problem: trail-days
+lang: cpp
+verdict: CE
+base: ref
+replace:
+  - { from: "    long long cur = 0;\n", to: "" }
+must:
+  - "The variable cur is used in days() but never declared."
+mentions: ["cur"]

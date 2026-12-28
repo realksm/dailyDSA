@@ -1,0 +1,11 @@
+problem: rope-cuts
+lang: py
+verdict: RE
+base: ref
+replace:
+  - { from: "    while lo < hi:\n        L = (lo + hi + 1) // 2", to: "    while lo <= hi:\n        L = (lo + hi) // 2" }
+  - { from: "            lo = L\n", to: "            lo = L + 1\n" }
+  - { from: "    return lo\n", to: "    return hi\n" }
+must:
+  - "ZeroDivisionError: the piece length L becomes 0 when the search gets down to lo = 0 with hi at 0 or 1 (no positive length works), and x // L divides by it."
+mentions: ["zero|\\b0\\b"]

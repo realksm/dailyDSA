@@ -1,0 +1,23 @@
+problem: leaderboard-top
+lang: py
+verdict: TLE
+code: |
+  import sys
+
+
+  def main():
+      data = list(map(int, sys.stdin.read().split()))
+      n, k = data[0], data[1]
+      score = data[2:2 + n]
+      seen = []
+      out = []
+      for x in score:
+          seen.append(x)
+          seen.sort(reverse=True)
+          out.append(sum(seen[:k]))
+      print(*out)
+
+
+  main()
+must:
+  - "After every game it sorts all scores again and adds up the k best, so each game costs at least on the order of n (or k) work and the whole is about quadratic."

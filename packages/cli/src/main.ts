@@ -7,6 +7,7 @@
 //   pnpm dsa track new|add|check|import …   tracks: ladder file + lesson in problems/_tracks/ (see track.ts)
 //   pnpm dsa admin create|reset-password …, pnpm dsa invite create …   (see accounts.ts)
 //   pnpm dsa llm ping [--feature <f>] [question…] | llm purge   (see llm.ts)
+//   pnpm dsa eval explainer [--replay|--live|--record|--capture]   (see eval/command.ts)
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { loadDotEnv } from "@dailydsa/llm";
@@ -15,6 +16,7 @@ import { GoJudge } from "@dailydsa/judge";
 import { LANGS, editorTemplate, type InputSpec, type Lang } from "@dailydsa/shared";
 import { parse as parseYaml } from "yaml";
 import { accountsCommand } from "./accounts.js";
+import { evalCommand } from "./eval/command.js";
 import { llmCommand } from "./llm.js";
 import { importProblem } from "./importer.js";
 import { PROBLEMS_DIR, ProblemError, listProblems, loadProblem } from "./problem.js";
@@ -181,8 +183,10 @@ async function main(): Promise<number> {
       return accountsCommand(cmd, args, (s) => console.log(c.green(s)));
     case "llm":
       return llmCommand(args, (s) => console.log(s));
+    case "eval":
+      return evalCommand(args, (ok, line) => (ok === null ? console.log(line) : logLine(ok, line)));
     default:
-      console.log("usage: pnpm dsa list | new <slug> | template <slug> <lang> | validate <slug>|--all | import <slug>|--all | track new|add|check|import … | admin create|reset-password | invite create | llm ping|purge");
+      console.log("usage: pnpm dsa list | new <slug> | template <slug> <lang> | validate <slug>|--all | import <slug>|--all | track new|add|check|import … | admin create|reset-password | invite create | llm ping|purge | eval explainer");
       return cmd ? 1 : 0;
   }
 }

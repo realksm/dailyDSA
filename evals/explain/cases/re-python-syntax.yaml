@@ -1,0 +1,9 @@
+problem: quiet-stretch
+lang: py
+verdict: RE
+base: ref
+replace:
+  - { from: "        if cur < best:\n            best = cur", to: "        if cur < best\n            best = cur" }
+must:
+  - "The if line has no colon at its end."
+mentions: ["colon|:"]

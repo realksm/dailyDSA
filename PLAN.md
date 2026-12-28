@@ -234,7 +234,7 @@ One validate command runs on the production server. A problem cannot go live unt
 7. **Go live**, in two parts:
    - **7a. CI/CD** (section 15): GitHub Actions running typecheck, tests, web build, track check and an eval smoke test, with images pushed to GHCR. This doesn't need the server, so it can be done now.
    - **7b. Server:** buy the server, re-run validation there, a setup script and a step-by-step guide, deploy from CI, off-server backups.
-8. **LLM layer** (section 14), in this order: gateway + call logging → failure explainer → eval CLI → coach with guardrails → review after Accepted + admin usage page → setter assistant + originality check → lesson Q&A. Gateway and explainer done 2026-12-22 (the explainer brought the output check of 14.9 forward); next the eval CLI.
+8. **LLM layer** (section 14), in this order: gateway + call logging → failure explainer → eval CLI → coach with guardrails → review after Accepted + admin usage page → setter assistant + originality check → lesson Q&A. Gateway and explainer done 2026-12-22 (the explainer brought the output check of 14.9 forward); eval CLI done 2026-12-28.
 
 Most of the time goes into steps 3 and 6 (content), not the code. In step 8 the hard part is the guardrails and evals, not the API calls.
 
@@ -316,6 +316,7 @@ Most of the time goes into steps 3 and 6 (content), not the code. In step 8 the 
 - Golden sets live in `evals/<feature>/*.yaml`: problem slug, code, verdict, failing test, and what a good answer must and must not do. They are built from our own problems: every `naive.cpp` is a ready TLE case, and WA cases come from planting bugs in the refs (overflow, off-by-one, wrong shrink condition). Prompt-injection attempts in code comments are included.
 - Scoring: deterministic checks first (no pattern name on unsolved dailies, no code block, refers to the failing test or line, length), then an LLM-as-judge rubric (right diagnosis, useful, gives nothing away) using a different model from the one under test.
 - A prompt or model change ships only if no deterministic check fails and the rubric score doesn't drop against the current version. CI replays recorded answers on every PR (no API key needed). Replay checks the checks and the scoring code, not the prompts: a green CI doesn't mean a prompt is still good. The full live set is run by hand before changing a prompt or model.
+- **As built (8.3, `packages/cli/src/eval/`):** `pnpm dsa eval explainer [--replay | --live | --record | --capture]`, 38 cases in `evals/explain/`. The judge must be a real step up from the model under test: a lite model gave full marks to an answer that spoiled a hidden daily.
 
 ### 14.9 Guardrails
 - **Output check:** on dailies not yet solved or unlocked, pattern names and their aliases (from `STARTING_PATTERNS` plus an alias list); fenced or long code-like blocks; any hidden-test content beyond what the solver was shown.

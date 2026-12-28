@@ -1,0 +1,21 @@
+{
+  "spec": "060d2b81f09eedae",
+  "title": "Slab Path",
+  "statement": "A garden path is $2$ metres wide and $n$ metres long. It is paved with identical stone slabs of $1 \\times 2$ metres, each laid either **across** the path (filling a $2 \\times 1$ strip of it) or **along** it (two slabs side by side fill a $2 \\times 2$ square). Slabs can't overlap, stick out or be cut, and the whole path must be covered.\n\nFor example, a path of length $3$ can be paved in $3$ ways: three slabs across; one across and then two along; or two along and then one across.\n\nThe landscaper is quoting $t$ paths of different lengths and, for each one, wants to know the number of different pavings. The numbers get huge, so give each one modulo $10^9 + 7$.\n\n## Input\n\nThe first line contains an integer $t$: the number of paths.\n\nThe second line contains $t$ integers $n_1, n_2, \\ldots, n_t$: the lengths of the paths.\n\n## Output\n\nPrint $t$ integers on one line, separated by spaces: for each path, the number of pavings modulo $10^9 + 7$.\n\n## Constraints\n\n- $1 \\le t \\le 10^5$\n- $1 \\le n_k \\le 10^6$\n",
+  "problemKind": "daily",
+  "patternName": "Simple 1D DP",
+  "sampleCount": 2,
+  "timeLimitMs": 500,
+  "memoryMb": 256,
+  "code": "import sys\n\nMOD = 1_000_000_007\nknown = {0: 1, 1: 1}\n\n\ndef ways(n):\n    if n not in known:\n        known[n] = (ways(n - 1) + ways(n - 2)) % MOD\n    return known[n]\n\n\ndata = list(map(int, sys.stdin.read().split()))\nprint(*[ways(n) for n in data[1:]])\n",
+  "test": {
+    "index": 9,
+    "verdict": "RE",
+    "cpuMs": 5,
+    "memoryKb": 3272,
+    "input": "1\n1000000",
+    "output": "",
+    "expected": "534400663",
+    "stderr": "Traceback (most recent call last):\n  File \"/w/main.py\", line 14, in <module>\n    print(*[ways(n) for n in data[1:]])\n            ^^^^^^^\n  File \"/w/main.py\", line 9, in ways\n    known[n] = (ways(n - 1) + ways(n - 2)) % MOD\n                ^^^^^^^^^^^\n  File \"/w/main.py\", line 9, in ways\n    known[n] = (ways(n - 1) + ways(n - 2)) % MOD\n                ^^^^^^^^^^^\n  File \"/w/main.py\", line 9, in ways\n    known[n] = (ways(n - 1) + ways(n - 2)) % MOD\n                ^^^^^^^^^^^\n  [Previous line repeated 996 more times]\nRecursionError: maximum recursion depth exceeded"
+  }
+}

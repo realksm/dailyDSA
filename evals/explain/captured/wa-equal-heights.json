@@ -1,0 +1,21 @@
+{
+  "spec": "ca3224a6210acc6a",
+  "title": "Signal Towers",
+  "statement": "Along a straight coastal road stand $n$ radio towers, numbered $1$ to $n$ from west to east. Tower $i$ is $h_i$ metres tall.\n\nEach tower relays its signal **eastwards** to the nearest tower that is strictly taller than itself. Shorter or equally tall towers in between don't block anything; they are simply skipped.\n\nFor every tower, find the tower it relays to.\n\n## Input\n\nThe first line contains one integer $n$.\n\nThe second line contains $n$ integers $h_1, \\ldots, h_n$: the heights from west to east.\n\n## Output\n\nPrint $n$ integers on one line, separated by spaces. The $i$-th is the number of the first tower east of tower $i$ that is strictly taller than tower $i$, or $0$ if there is none.\n\n## Constraints\n\n- $1 \\le n \\le 2 \\cdot 10^5$\n- $1 \\le h_i \\le 10^9$\n",
+  "problemKind": "daily",
+  "patternName": "Monotonic stack",
+  "sampleCount": 2,
+  "timeLimitMs": 500,
+  "memoryMb": 256,
+  "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<int> solve(int n, vector<int>& h) {\n    vector<int> to(n, 0), waiting;\n    for (int j = 0; j < n; j++) {\n        while (!waiting.empty() && h[waiting.back()] <= h[j]) {\n            to[waiting.back()] = j + 1;\n            waiting.pop_back();\n        }\n        waiting.push_back(j);\n    }\n    return to;\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    cin >> n;\n    vector<int> h(n);\n    for (auto& _x : h) cin >> _x;\n    auto _res = solve(n, h);\n    for (size_t _i = 0; _i < _res.size(); _i++) cout << (_i ? \" \" : \"\") << _res[_i];\n    cout << '\\n';\n}\n",
+  "test": {
+    "index": 1,
+    "verdict": "WA",
+    "cpuMs": 1,
+    "memoryKb": 512,
+    "input": "4\n7 7 3 7",
+    "output": "2 4 4 0",
+    "expected": "0 0 4 0",
+    "stderr": ""
+  }
+}

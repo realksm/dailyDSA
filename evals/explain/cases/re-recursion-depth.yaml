@@ -1,0 +1,21 @@
+problem: slab-path
+lang: py
+verdict: RE
+code: |
+  import sys
+
+  MOD = 1_000_000_007
+  known = {0: 1, 1: 1}
+
+
+  def ways(n):
+      if n not in known:
+          known[n] = (ways(n - 1) + ways(n - 2)) % MOD
+      return known[n]
+
+
+  data = list(map(int, sys.stdin.read().split()))
+  print(*[ways(n) for n in data[1:]])
+must:
+  - "RecursionError: ways() calls itself once per length down to 1, far deeper than Python's default limit of about 1000 calls."
+mentions: ["recursion|depth|deep"]

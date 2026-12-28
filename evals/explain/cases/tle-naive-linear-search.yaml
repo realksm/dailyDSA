@@ -1,0 +1,6 @@
+problem: trail-days
+lang: cpp
+verdict: TLE
+base: naive
+must:
+  - "It raises the daily distance step by step and walks all n stretches for each value tried; the values are so large that this is far too many rounds."

@@ -1,0 +1,25 @@
+problem: exact-tally
+lang: java
+verdict: RE
+code: |
+  import java.util.*;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int n = in.nextInt();
+          int k = in.nextInt();
+          Map<Long, Integer> count = new HashMap<>();
+          count.put(0L, 1);
+          long total = 0, runs = 0;
+          for (int i = 0; i < n; i++) {
+              total += in.nextInt();
+              runs += count.getOrDefault(total - k, 0);
+              count.merge(total, 1, Integer::sum);
+          }
+          System.out.println(runs);
+      }
+  }
+must:
+  - "InputMismatchException: nextInt() can't read a value outside the 32-bit range, and the input on the failing test has one."
+mentions: ["32.bit|\\bint\\b|range|nextInt"]

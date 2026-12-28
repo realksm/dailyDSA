@@ -1,0 +1,6 @@
+problem: rainfall-ledger
+lang: cpp
+verdict: TLE
+base: naive
+must:
+  - "Every query adds up its whole range, about n work for each of q queries: around n * q steps in the worst case, too many for the limit."

@@ -1,0 +1,21 @@
+{
+  "spec": "75423b40262d2c6a",
+  "title": "Rainfall Ledger",
+  "statement": "Mira runs a small weather station and writes the rainfall for every day into a ledger: on day $i$ it rained $a_i$ millimetres.\n\nFarmers from the valley keep asking her the same kind of question: *\"How much rain fell from day $l$ to day $r$, inclusive?\"*\n\nAnswer all of their questions.\n\n## Input\n\nThe first line contains two integers $n$ and $q$: the number of days in the ledger and the number of questions.\n\nThe second line contains $n$ integers $a_1, a_2, \\ldots, a_n$: the rainfall on each day.\n\nEach of the next $q$ lines contains two integers $l$ and $r$: one question.\n\n## Output\n\nPrint $q$ lines. The $k$-th line is the total rainfall from day $l$ to day $r$ for the $k$-th question.\n\n## Constraints\n\n- $1 \\le n, q \\le 2 \\cdot 10^5$\n- $0 \\le a_i \\le 10^9$\n- $1 \\le l \\le r \\le n$\n\nNote that an answer can exceed $2^{31}$.\n",
+  "problemKind": "daily",
+  "patternName": "Prefix sums",
+  "sampleCount": 1,
+  "timeLimitMs": 500,
+  "memoryMb": 256,
+  "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<long long> solve(int n, int q, vector<long long>& rain, vector<vector<int>>& queries) {\n    vector<long long> prefix(n + 1, 0);\n    for (int i = 0; i < n; i++) prefix[i + 1] = prefix[i] + rain[i];\n    vector<long long> res(q);\n    for (int i = 0; i < q; i++) res[i] = prefix[queries[i][1]] - prefix[queries[i][0]];\n    return res;\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    cin >> n;\n    int q;\n    cin >> q;\n    vector<long long> rain(n);\n    for (auto& _x : rain) cin >> _x;\n    vector<vector<int>> queries(q, vector<int>(2));\n    for (auto& _row : queries)\n        for (auto& _x : _row) cin >> _x;\n    for (auto _v : solve(n, q, rain, queries)) cout << _v << '\\n';\n}\n",
+  "test": {
+    "index": 0,
+    "verdict": "WA",
+    "cpuMs": 1,
+    "memoryKb": 512,
+    "input": "5 3\n3 0 7 2 5\n1 3\n2 4\n5 5",
+    "output": "7\n9\n0",
+    "expected": "10\n9\n5",
+    "stderr": ""
+  }
+}

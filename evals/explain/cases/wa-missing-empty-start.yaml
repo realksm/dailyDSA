@@ -1,0 +1,8 @@
+problem: exact-tally
+lang: cpp
+verdict: WA
+base: ref
+replace:
+  - { from: "    seen[0] = 1;\n", to: "" }
+must:
+  - "Runs that start at the first game are never counted: the empty total 0 is not in the map before the loop."

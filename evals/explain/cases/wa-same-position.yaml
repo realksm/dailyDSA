@@ -1,0 +1,9 @@
+problem: exact-gap
+lang: cpp
+verdict: WA
+base: ref
+replace:
+  - { from: "        if (lo == hi) { hi++; continue; }\n", to: "" }
+must:
+  - "The program can compare a position with itself: when k = 0 the gap is 0 and it prints the same position twice, but i and j must be different."
+mentions: ["same|different|itself|equal|distinct"]

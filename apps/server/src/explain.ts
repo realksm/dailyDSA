@@ -10,8 +10,13 @@ import { openToSolvers } from "./problems.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 export const EXPLAIN_PROMPT_VERSION = "v1";
-const PROMPT_FILE = path.join(ROOT, "prompts", "explain", `${EXPLAIN_PROMPT_VERSION}.md`);
-let template: string | undefined;
+const templates = new Map<string, string>();
+/** prompts/explain/<version>.md; the evals also load versions that aren't live yet. */
+function promptTemplate(version: string): string {
+  let t = templates.get(version);
+  if (t === undefined) templates.set(version, (t = readFileSync(path.join(ROOT, "prompts", "explain", `${version}.md`), "utf8").replace(/\r\n/g, "\n")));
+  return t;
+}
 
 /** Verdicts an explanation is for. AC needs none; IE is the judge's fault, not the solver's. */
 export const EXPLAINABLE: readonly Verdict[] = ["WA", "TLE", "MLE", "OLE", "RE", "CE"];
@@ -94,12 +99,11 @@ function testName(t: TestResult, sampleCount: number): string {
   return t.index < sampleCount ? `sample test ${t.index + 1}` : `hidden test ${t.index + 1} (the first failing one; its input is shown to the solver)`;
 }
 
-export function explainPrompt(ctx: ExplainContext): { system: string; messages: Message[] } {
-  template ??= readFileSync(PROMPT_FILE, "utf8");
+export function explainPrompt(ctx: ExplainContext, version = EXPLAIN_PROMPT_VERSION): { system: string; messages: Message[] } {
   const patternRule = ctx.hidePatterns
     ? "This is a daily problem the solver hasn't solved yet, so the technique is part of the puzzle: never name, describe or hint at an algorithm pattern or technique (such as two pointers, sliding window, prefix sums, binary search, monotonic stack, BFS/DFS, dynamic programming or heaps), and don't outline a solution idea. For a TLE you may state the complexity needed, such as \"this needs O(n log n) or better\"."
     : `The solver knows this problem's pattern${ctx.patternName ? ` (${ctx.patternName})` : ""}; you may name it, but don't outline the whole solution.`;
-  const system = template
+  const system = promptTemplate(version)
     .replace("{{pattern_rule}}", patternRule)
     .replace("{{title}}", ctx.title)
     .replace("{{lang}}", LANG_NAME[ctx.lang])
@@ -155,9 +159,12 @@ export async function streamExplanation(o: {
   ctx: ExplainContext;
   signal: AbortSignal;
   send: (e: ExplainEvent) => void;
+  /** Only the evals pass this (to try a prompt before it goes live). */
+  promptVersion?: string;
 }): Promise<{ explained: boolean }> {
   const { ctx } = o;
-  const prompt = explainPrompt(ctx);
+  const promptVersion = o.promptVersion ?? EXPLAIN_PROMPT_VERSION;
+  const prompt = explainPrompt(ctx, promptVersion);
   const check = (text: string) => outputCheck(text, { hidePatterns: ctx.hidePatterns, solverCode: ctx.code });
   let rejected: string | null = null;
 
@@ -172,7 +179,7 @@ export async function streamExplanation(o: {
       : prompt.system;
     try {
       const a = await o.gateway.stream(
-        { feature: "explainer", promptVersion: EXPLAIN_PROMPT_VERSION, system, messages: prompt.messages,
+        { feature: "explainer", promptVersion, system, messages: prompt.messages,
           userId: ctx.userId, problemId: ctx.problemId, cache: true, check, signal: ac.signal },
         (delta) => {
           if (violation) return;

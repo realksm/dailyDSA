@@ -1,0 +1,8 @@
+problem: guest-lists
+lang: py
+verdict: TLE
+base: ref
+replace:
+  - { from: "    i = j = both = 0\n    while i < n and j < m:\n        x, y = first[i], second[j]\n        if x < y:\n            i += 1\n        elif x > y:\n            j += 1\n        else:\n            both += 1\n            i += 1\n            j += 1\n    return both\n", to: "    both = 0\n    for x in first:\n        if x in second:\n            both += 1\n    return both\n" }
+must:
+  - "`x in second` scans the list from the start every time, so the work is about n * m."

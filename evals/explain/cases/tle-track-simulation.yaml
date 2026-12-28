@@ -1,0 +1,6 @@
+problem: widget-factory
+lang: cpp
+verdict: TLE
+base: naive
+must:
+  - "It simulates the widgets one at a time; the goal is far too large for one step per widget."

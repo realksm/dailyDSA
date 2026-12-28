@@ -29,7 +29,7 @@ const signal = new AbortController().signal;
 
 describe("OpenAI-compatible adapter", () => {
   it("sends system first, thinking off as reasoning_effort none, asks for usage in the stream", async () => {
-    const { f, sent } = fakeFetch(sse([{ choices: [{ delta: { content: "hi" } }] }, "[DONE]"]));
+    const { f, sent } = fakeFetch(sse([{ choices: [{ delta: { content: "hi" }, finish_reason: "stop" }] }, "[DONE]"]));
     await new OpenAiCompatibleAdapter({ provider: "gemini", baseUrl: "https://g.test/v1beta/openai/", apiKey: "k", fetch: f }).call(req, signal, () => {});
     expect(sent[0]!.url).toBe("https://g.test/v1beta/openai/chat/completions");
     expect((sent[0]!.init.headers as Record<string, string>).authorization).toBe("Bearer k");
@@ -55,7 +55,7 @@ describe("OpenAI-compatible adapter", () => {
 
   it("reads OpenAI's usage: reasoning inside completion_tokens, cached prompt tokens", async () => {
     const { f, sent } = fakeFetch(sse([
-      { choices: [{ delta: { content: "x" } }] },
+      { choices: [{ delta: { content: "x" }, finish_reason: "stop" }] },
       { choices: [], usage: { prompt_tokens: 1000, completion_tokens: 300, total_tokens: 1300, prompt_tokens_details: { cached_tokens: 800 }, completion_tokens_details: { reasoning_tokens: 250 } } },
     ]));
     const r = await new OpenAiCompatibleAdapter({ provider: "openai", baseUrl: "https://o.test/v1", maxTokensField: "max_completion_tokens", fetch: f })
@@ -71,6 +71,23 @@ describe("OpenAI-compatible adapter", () => {
     expect(e).toBeInstanceOf(ProviderError);
     expect(e).toMatchObject({ status: 429, message: "Resource exhausted", retryAfterMs: 2000, retryable: true });
     expect(new ProviderError(400, "x").retryable).toBe(false);
+  });
+});
+
+describe("a stream that breaks off", () => {
+  const openai = (events: unknown[]) => new OpenAiCompatibleAdapter({ provider: "gemini", baseUrl: "https://x", fetch: fakeFetch(sse(events)).f }).call(req, signal, () => {});
+  const half = { choices: [{ delta: { content: "The loop on line 11 checks each" } }], usage: { completion_tokens: 8, prompt_tokens: 9, total_tokens: 17 } };
+
+  it("is an error, never a finished answer", async () => {
+    await expect(openai([half])).rejects.toMatchObject({ status: 502, retryable: true });
+    await expect(openai([half, "[DONE]"])).rejects.toMatchObject({ status: 502 });
+    const a = new AnthropicAdapter({ apiKey: "k", baseUrl: "https://x", fetch: fakeFetch(sse([{ type: "content_block_delta", delta: { type: "text_delta", text: "half" } }])).f });
+    await expect(a.call(req, signal, () => {})).rejects.toMatchObject({ status: 502 });
+  });
+  it("reports an error event sent in the middle, plain or in Gemini's array", async () => {
+    const error = { error: { code: 503, message: "high demand", status: "UNAVAILABLE" } };
+    await expect(openai([half, error])).rejects.toMatchObject({ status: 503, message: "high demand" });
+    await expect(openai([half, [error]])).rejects.toMatchObject({ status: 503 });
   });
 });
 
