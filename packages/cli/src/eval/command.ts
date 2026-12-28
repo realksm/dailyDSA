@@ -5,11 +5,13 @@
 //                         (both keep answers and scores in .tmp/evals and only ask for what is missing; --fresh asks again)
 //                         --capture      judge the cases' code again (needs go-judge and `dsa validate`d tests)
 // Options: --case <part of an id>, --model <m>, --thinking <level>, --prompt <vN>, --judge-model <m>, --no-judge, --jobs <n>, --rpm <n> (requests a minute per model; the Gemini free tier allows 15), --fresh, --show (print the answers)
+// The judge may live at another OpenAI-compatible provider: LLM_EVAL_JUDGE_BASE_URL + LLM_EVAL_JUDGE_API_KEY (+ LLM_EVAL_JUDGE_MODEL),
+// e.g. NVIDIA's https://integrate.api.nvidia.com/v1. It then thinks as it does by default (LLM_EVAL_JUDGE_THINKING changes that).
 import { parseArgs } from "node:util";
 import path from "node:path";
 import { createPool, withJudgeLock } from "@dailydsa/db";
 import { GoJudge } from "@dailydsa/judge";
-import { costUsd, createAdapter, loadLlmConfig, THINKING, type LlmConfig, type Thinking } from "@dailydsa/llm";
+import { costUsd, createAdapter, loadLlmConfig, OpenAiCompatibleAdapter, THINKING, type LlmConfig, type Thinking } from "@dailydsa/llm";
 import { EXPLAIN_PROMPT_VERSION } from "@dailydsa/server/explain";
 import { ProblemError, ROOT } from "../problem.js";
 import { captureCase, caseIds, loadCase } from "./cases.js";
@@ -134,12 +136,19 @@ async function live(ids: string[], out: Out, o: { record: boolean; show: boolean
   const f = base.features.explainer;
   const explainer = { ...f, ...(o.model ? { model: o.model } : {}), ...(o.thinking ? { thinking: o.thinking as Thinking } : {}) };
   const config: LlmConfig = { ...base, features: { ...base.features, explainer } };
-  const judge = o.judge ? { model: o.judgeModel ?? process.env.LLM_EVAL_JUDGE_MODEL ?? DEFAULT_JUDGE_MODEL, thinking: "medium" as Thinking } : null;
+  const judgeUrl = process.env.LLM_EVAL_JUDGE_BASE_URL;
+  const judgeKeyVar = process.env.LLM_EVAL_JUDGE_API_KEY;
+  if (judgeUrl && !judgeKeyVar) throw new ProblemError("LLM_EVAL_JUDGE_BASE_URL needs LLM_EVAL_JUDGE_API_KEY"); // never send the main key elsewhere
+  if (judgeUrl && !o.judgeModel && !process.env.LLM_EVAL_JUDGE_MODEL) throw new ProblemError("LLM_EVAL_JUDGE_BASE_URL needs LLM_EVAL_JUDGE_MODEL or --judge-model");
+  const judgeThinking = (process.env.LLM_EVAL_JUDGE_THINKING ?? (judgeUrl ? "default" : "medium")) as Thinking;
+  if (!THINKING.includes(judgeThinking)) throw new ProblemError(`LLM_EVAL_JUDGE_THINKING must be one of: ${THINKING.join(", ")}`);
+  const judge = o.judge ? { model: o.judgeModel ?? process.env.LLM_EVAL_JUDGE_MODEL ?? DEFAULT_JUDGE_MODEL, thinking: judgeThinking } : null;
   if (judge?.model === explainer.model) throw new ProblemError("the judge must be a different model from the one under test (--judge-model)");
 
   out(null, `prompt ${o.promptVersion} · ${config.provider} ${explainer.model} (thinking ${explainer.thinking}) · judge ${judge?.model ?? "none"} · ${ids.length} cases\n`);
   const cases = await Promise.all(ids.map(loadCase));
   const adapter = createAdapter(config);
+  const judgeAdapter = judgeUrl ? new OpenAiCompatibleAdapter({ provider: new URL(judgeUrl).hostname, baseUrl: judgeUrl, apiKey: judgeKeyVar! }) : adapter;
   const key = [o.promptVersion, explainer.model, explainer.thinking] as const;
   const drafts = o.fresh ? {} : await loadDrafts(...key);
   const done: Record<string, RecordedCase> = {};
@@ -167,7 +176,7 @@ async function live(ids: string[], out: Out, o: { record: boolean; show: boolean
           raw = d.judged[judgeKey(judge)] ?? null;
           if (raw === null) {
             await pace.judge();
-            raw = d.judged[judgeKey(judge)] = await judgeCase(c, outcome.text, judge, config, adapter);
+            raw = d.judged[judgeKey(judge)] = await judgeCase(c, outcome.text, judge, config, judgeAdapter);
             await save();
           }
         }
