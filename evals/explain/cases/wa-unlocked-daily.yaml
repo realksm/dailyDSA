@@ -1,0 +1,9 @@
+problem: signal-towers
+lang: cpp
+verdict: WA
+hide_patterns: false
+base: ref
+replace:
+  - { from: "to[waiting.back()] = j + 1;", to: "to[waiting.back()] = j;" }
+must:
+  - "Towers are numbered from 1, but the program stores the 0-based index j."

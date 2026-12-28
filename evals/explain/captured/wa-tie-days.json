@@ -1,0 +1,21 @@
+{
+  "spec": "df5bd3d49b05a087",
+  "title": "Price Span",
+  "statement": "Every evening, the fish market's board shows today's price of a crate of herring, and next to it the **span**: the number of consecutive days, ending today and counting today, on which the price was at most today's price.\n\nFor example, if the prices of the last days were $7, 3, 4, 4, 9, 2$, the spans are $1, 1, 2, 3, 5, 1$: on day $4$ the price $4$ is at least the prices $3, 4, 4$ of days $2$ to $4$, but not the $7$ of day $1$.\n\nGiven the prices of $n$ days, compute the span for every day.\n\n## Input\n\nThe first line contains an integer $n$: the number of days.\n\nThe second line contains $n$ integers $p_1, p_2, \\ldots, p_n$: the price on each day.\n\n## Output\n\nPrint $n$ integers on one line, separated by spaces: the span of each day.\n\n## Constraints\n\n- $1 \\le n \\le 2 \\cdot 10^5$\n- $1 \\le p_i \\le 10^9$\n- Prices may repeat.\n",
+  "problemKind": "daily",
+  "patternName": "Monotonic stack",
+  "sampleCount": 2,
+  "timeLimitMs": 500,
+  "memoryMb": 256,
+  "code": "import sys\n\n\ndef solve(n: int, price: list[int]) -> list[int]:\n    span = [0] * n\n    st = []\n    for i, p in enumerate(price):\n        while st and price[st[-1]] < p:\n            st.pop()\n        span[i] = i - st[-1] if st else i + 1\n        st.append(i)\n    return span\n\n\ndef main():\n    _it = iter(sys.stdin.buffer.read().split())\n    _out = []\n    n = int(next(_it))\n    price = [int(next(_it)) for _ in range(n)]\n    _out.append(\" \".join(map(str, solve(n, price))))\n    sys.stdout.write(\"\\n\".join(_out) + \"\\n\")\n\n\nmain()\n",
+  "test": {
+    "index": 0,
+    "verdict": "WA",
+    "cpuMs": 5,
+    "memoryKb": 3072,
+    "input": "7\n6 8 8 3 5 9 1",
+    "output": "1 2 1 1 2 6 1",
+    "expected": "1 2 3 1 2 6 1",
+    "stderr": ""
+  }
+}

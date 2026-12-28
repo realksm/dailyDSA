@@ -1,0 +1,21 @@
+{
+  "spec": "4cc9287e3b42dbc0",
+  "title": "Quiet Stretch",
+  "statement": "The reading room of the city library has a noise sensor that logs one reading per minute: during minute $i$ the level was $a_i$.\n\nThe librarian wants to book a study session of exactly $k$ **consecutive** minutes from the log's period for next week, at the time of day that was quietest. The noise of a session is the sum of its readings.\n\nFind the smallest total noise of any $k$ consecutive minutes.\n\n## Input\n\nThe first line contains two integers $n$ and $k$: the number of readings and the session length.\n\nThe second line contains $n$ integers $a_1, a_2, \\ldots, a_n$: the readings in order.\n\n## Output\n\nPrint one integer: the smallest sum of $k$ consecutive readings.\n\n## Constraints\n\n- $1 \\le k \\le n \\le 2 \\cdot 10^5$\n- $0 \\le a_i \\le 10^9$\n\nThe answer can exceed $2^{31}$.\n",
+  "problemKind": "track",
+  "patternName": "Sliding window",
+  "sampleCount": 2,
+  "timeLimitMs": 500,
+  "memoryMb": 256,
+  "code": "import sys\n\n\ndef solve(n: int, k: int, noise: list[int]) -> int:\n    cur = sum(noise[:k])\n    best = cur\n    for i in range(k, n):\n        cur += noise[i] - noise[i - k]\n        if cur < best\n            best = cur\n    return best\n\n\ndef main():\n    _it = iter(sys.stdin.buffer.read().split())\n    _out = []\n    n = int(next(_it))\n    k = int(next(_it))\n    noise = [int(next(_it)) for _ in range(n)]\n    _out.append(str(solve(n, k, noise)))\n    sys.stdout.write(\"\\n\".join(_out) + \"\\n\")\n\n\nmain()\n",
+  "test": {
+    "index": 0,
+    "verdict": "RE",
+    "cpuMs": 5,
+    "memoryKb": 3072,
+    "input": "7 3\n4 9 2 1 6 8 3",
+    "output": "",
+    "expected": "9",
+    "stderr": "  File \"/w/main.py\", line 9\n    if cur < best\n                 ^\nSyntaxError: expected ':'"
+  }
+}

@@ -1,0 +1,9 @@
+problem: rainfall-ledger
+lang: cpp
+verdict: OLE
+base: ref
+replace:
+  - { from: "    for (auto _v : solve(n, q, rain, queries)) cout << _v << '\\n';", to: "    vector<long long> res = solve(n, q, rain, queries);\n    int i = 0;\n    while (i < q) {\n        cout << \"query \" << i + 1 << \" of \" << q << \" gives the total \" << res[i] << '\\n';\n    }" }
+must:
+  - "The printing loop never ends: i is never increased, so the first answer is printed again and again until the output limit."
+mentions: ["never|forever|infinite|doesn't (stop|end|change)|endless|not (increase|change|advance|update)"]

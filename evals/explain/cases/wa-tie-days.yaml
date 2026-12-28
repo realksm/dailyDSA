@@ -1,0 +1,9 @@
+problem: price-span
+lang: py
+verdict: WA
+base: ref
+replace:
+  - { from: "price[st[-1]] <= p", to: "price[st[-1]] < p" }
+must:
+  - "Days with a price equal to today's should be part of the span, but the comparison is strict, so the span stops at an equal price."
+mentions: ["equal|same price|strict"]

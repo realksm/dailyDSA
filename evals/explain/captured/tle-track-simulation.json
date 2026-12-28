@@ -1,0 +1,21 @@
+{
+  "spec": "6c6d494545acde05",
+  "title": "Widget Factory",
+  "statement": "A small factory has $m$ machines that all make the same widget. Machine $i$ needs exactly $s_i$ seconds per widget, and it makes them one after another without pause, so after $T$ seconds it has finished $\\lfloor T / s_i \\rfloor$ widgets. All machines start at time $0$ and work at the same time.\n\nA customer has ordered $G$ widgets. What is the earliest whole number of seconds $T$ after which the machines have finished at least $G$ widgets together?\n\n## Input\n\nThe first line contains two integers $m$ and $G$.\n\nThe second line contains $m$ integers $s_1, s_2, \\ldots, s_m$.\n\n## Output\n\nPrint one integer: the smallest $T$ with $\\lfloor T/s_1 \\rfloor + \\ldots + \\lfloor T/s_m \\rfloor \\ge G$.\n\n## Constraints\n\n- $1 \\le m \\le 2 \\cdot 10^5$\n- $1 \\le G \\le 10^9$\n- $1 \\le s_i \\le 10^9$\n\nThe answer can be as large as $10^{18}$.\n",
+  "problemKind": "track",
+  "patternName": "Binary search",
+  "sampleCount": 2,
+  "timeLimitMs": 500,
+  "memoryMb": 256,
+  "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int m;\n    long long goal;\n    scanf(\"%d %lld\", &m, &goal);\n    priority_queue<pair<long long, long long>, vector<pair<long long, long long>>, greater<>> pq;\n    for (int i = 0; i < m; i++) {\n        long long s;\n        scanf(\"%lld\", &s);\n        pq.push({s, s});\n    }\n    long long t = 0;\n    for (long long made = 0; made < goal; made++) {\n        auto [at, s] = pq.top();\n        pq.pop();\n        t = at;\n        pq.push({at + s, s});\n    }\n    printf(\"%lld\\n\", t);\n}\n",
+  "test": {
+    "index": 2,
+    "verdict": "TLE",
+    "cpuMs": 602,
+    "memoryKb": 512,
+    "input": "1 1000000000\n1000000000",
+    "output": "",
+    "expected": "1000000000000000000",
+    "stderr": ""
+  }
+}

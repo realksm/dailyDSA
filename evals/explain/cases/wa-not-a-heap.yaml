@@ -1,0 +1,8 @@
+problem: leaderboard-top
+lang: py
+verdict: WA
+base: ref
+replace:
+  - { from: "    heapq.heapify(board)\n", to: "" }
+must:
+  - "board is a plain list slice that was never turned into a heap, so board[0] isn't the smallest of the first k scores, and the comparison and the replacement use the wrong score."

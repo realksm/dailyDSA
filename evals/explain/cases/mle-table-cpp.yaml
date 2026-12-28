@@ -1,0 +1,26 @@
+problem: price-span
+lang: cpp
+verdict: MLE
+code: |
+  #include <bits/stdc++.h>
+  using namespace std;
+
+  int main() {
+      int n;
+      cin >> n;
+      vector<int> price(n);
+      for (auto& p : price) cin >> p;
+      // hi[i][j] = highest price on days i..j
+      vector<vector<int>> hi(n, vector<int>(n, 0));
+      for (int i = 0; i < n; i++) {
+          int best = 0;
+          for (int j = i; j < n; j++) hi[i][j] = best = max(best, price[j]);
+      }
+      for (int j = 0; j < n; j++) {
+          int span = 1;
+          for (int i = j - 1; i >= 0 && hi[i][j] <= price[j]; i--) span++;
+          cout << span << (j + 1 < n ? ' ' : '\n');
+      }
+  }
+must:
+  - "The n × n table hi of ints holds the memory: 4 * n * n bytes on the failing test, far over the limit."

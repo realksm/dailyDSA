@@ -1,0 +1,21 @@
+{
+  "spec": "0f46dc3adcb35dec",
+  "title": "Leaderboard Top",
+  "statement": "A pinball machine keeps a leaderboard that only ever shows the **$k$ best scores** played on it so far. The games of the day finish one after another, and the $i$-th game ends with score $a_i$.\n\nAfter each game the screen also shows the **total** of the scores on the leaderboard: the sum of the $k$ highest scores among the games so far. While fewer than $k$ games have been played, every score is on the board.\n\nFor example, with $k = 2$ and the scores $4, 9, 1, 6$, the totals are $4$, $13$, $13$ and $15$.\n\nPrint the total shown after every game.\n\n## Input\n\nThe first line contains two integers $n$ and $k$: the number of games and the size of the leaderboard.\n\nThe second line contains $n$ integers $a_1, \\ldots, a_n$: the scores, in the order the games end.\n\n## Output\n\nPrint $n$ integers on one line, separated by spaces. The $i$-th is the total shown after game $i$. Totals can exceed $2^{31}$, so use 64-bit integers.\n\n## Constraints\n\n- $1 \\le k \\le n \\le 2 \\cdot 10^5$\n- $0 \\le a_i \\le 10^9$; scores may repeat (equal scores are separate entries on the board)\n",
+  "problemKind": "daily",
+  "patternName": "Heaps / top-k",
+  "sampleCount": 2,
+  "timeLimitMs": 500,
+  "memoryMb": 256,
+  "code": "import heapq\nimport sys\nfrom itertools import accumulate\n\n\ndef solve(n: int, k: int, score: list[int]) -> list[int]:\n    board = score[:k]\n    shown = list(accumulate(score[:k]))\n    total = shown[-1]\n    for x in score[k:]:\n        if x > board[0]:\n            total += x - heapq.heapreplace(board, x)\n        shown.append(total)\n    return shown\n\n\ndef main():\n    _it = iter(sys.stdin.buffer.read().split())\n    _out = []\n    n = int(next(_it))\n    k = int(next(_it))\n    score = [int(next(_it)) for _ in range(n)]\n    _out.append(\" \".join(map(str, solve(n, k, score))))\n    sys.stdout.write(\"\\n\".join(_out) + \"\\n\")\n\n\nmain()\n",
+  "test": {
+    "index": 0,
+    "verdict": "WA",
+    "cpuMs": 6,
+    "memoryKb": 3072,
+    "input": "6 3\n5 1 9 3 9 2",
+    "output": "5 6 15 15 19 20",
+    "expected": "5 6 15 17 23 23",
+    "stderr": ""
+  }
+}

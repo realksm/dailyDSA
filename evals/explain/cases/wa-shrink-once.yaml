@@ -1,0 +1,8 @@
+problem: badge-scans
+lang: cpp
+verdict: WA
+base: ref
+replace:
+  - { from: "while (c > k)", to: "if (c > k)" }
+must:
+  - "When a badge goes over k the code drops only one scan from the left, which may be a different badge, so the stretch it then measures can still hold a badge more than k times."

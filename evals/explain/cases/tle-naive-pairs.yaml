@@ -1,0 +1,7 @@
+problem: exact-tally
+lang: cpp
+verdict: TLE
+base: naive
+must:
+  - "The two nested loops try every start and end, about n^2 / 2 steps on the failing test."
+mentions: ["n\\^2|n²|quadratic|n \\* n|every (pair|start|possible)|billion|nested"]

@@ -1,0 +1,9 @@
+problem: signal-towers
+lang: cpp
+verdict: WA
+base: ref
+replace:
+  - { from: "h[waiting.back()] < h[j]", to: "h[waiting.back()] <= h[j]" }
+must:
+  - "The comparison is <=, so a tower of equal height counts as taller; the problem asks for a strictly taller one."
+mentions: ["equal|same height|strict"]

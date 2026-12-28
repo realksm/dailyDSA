@@ -1,5 +1,5 @@
 # Every push and PR (PLAN §15): typecheck, the full test suite against real Postgres and go-judge,
-# the web build and the track check. Not here: `dsa validate` (limits are calibrated on the production
+# the web build, the track check and the eval replay. Not here: `dsa validate` (limits are calibrated on the production
 # server, PLAN §7).
 name: CI
 
@@ -60,6 +60,9 @@ jobs:
           REQUIRE_SERVICES: "1"
       - run: pnpm web:build
       - run: pnpm dsa track check --all
+      # Recorded answers through the output check, the eval checks and the scoring (PLAN §14.8): no API
+      # key. It proves the scoring still works, not that a prompt is good; that is a --live run.
+      - run: pnpm dsa eval explainer --replay
 
       - name: Service logs on failure
         if: failure()

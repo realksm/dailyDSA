@@ -13,7 +13,8 @@ export interface OpenAiOptions {
 }
 
 interface Chunk {
-  choices?: { delta?: { content?: string | null } }[];
+  choices?: { delta?: { content?: string | null }; finish_reason?: string | null }[];
+  error?: { code?: number | string | null; message?: string };
   usage?: {
     prompt_tokens?: number;
     completion_tokens?: number;
@@ -75,8 +76,15 @@ export class OpenAiCompatibleAdapter implements Adapter {
 
     let text = "";
     let usage: Usage | undefined;
+    let finished = false;
     for await (const data of sseData(res.body)) {
-      const chunk = JSON.parse(data) as Chunk;
+      const parsed = JSON.parse(data) as Chunk | Chunk[]; // Gemini wraps its errors in an array
+      const chunk = (Array.isArray(parsed) ? parsed[0] : parsed) ?? {};
+      if (chunk.error) {
+        const status = Number(chunk.error.code);
+        throw new ProviderError(status >= 400 ? status : 500, chunk.error.message ?? "stream error");
+      }
+      if (chunk.choices?.[0]?.finish_reason) finished = true;
       const delta = chunk.choices?.[0]?.delta?.content;
       if (delta) {
         text += delta;
@@ -84,6 +92,9 @@ export class OpenAiCompatibleAdapter implements Adapter {
       }
       if (chunk.usage) usage = openAiUsage(chunk.usage); // cumulative on Gemini, last chunk only on OpenAI
     }
+    // Every whole answer names its finish reason. Without one the connection ended early, and half an
+    // answer must not be shown as done, or cached (seen on Gemini, 2026-12-28).
+    if (!finished) throw new ProviderError(502, "the stream ended before the answer did");
     // No usage (an old Ollama): count nothing rather than guess.
     return { text, usage: usage ?? { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0, thinkingTokens: 0 } };
   }

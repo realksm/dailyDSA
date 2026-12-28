@@ -1,0 +1,10 @@
+problem: exact-tally
+lang: java
+verdict: CE
+base: ref
+replace:
+  - { from: "long prefix = 0, runs = 0;", to: "int prefix = 0; long runs = 0;" }
+  - { from: "            prefix += x;", to: "            prefix = prefix + x;" }
+must:
+  - "x is a long, so prefix + x is a long, and Java won't store it in the int prefix without a cast."
+mentions: ["long"]

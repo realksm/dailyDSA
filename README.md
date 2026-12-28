@@ -153,6 +153,7 @@ pnpm db:migrate
 pnpm dsa validate --all               # generate tests and check every problem in the sandbox
 pnpm dsa import --all                 # load problems + tracks into the database
 
+pnpm dsa eval explainer               # replay the AI evals (no API key needed)
 pnpm dsa admin create you@example.com "Your Name"   # prints a generated password
 pnpm server                           # API on http://127.0.0.1:3000
 pnpm web                              # app on http://127.0.0.1:5173

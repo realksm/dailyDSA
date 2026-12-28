@@ -1,0 +1,7 @@
+problem: slab-path
+lang: cpp
+verdict: TLE
+base: naive
+must:
+  - "The plain recursion computes the same lengths again and again, so the number of calls grows exponentially with n."
+mentions: ["exponential|again and again|repeat|same (value|length|call|sub|result|work)|recomput|over and over"]

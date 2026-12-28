@@ -1,0 +1,21 @@
+{
+  "spec": "6839224028dfb2c3",
+  "title": "Rope Cuts",
+  "statement": "A theatre's rigging crew has $n$ coils of rope; coil $i$ is $r_i$ centimetres long. For the new show they need $m$ pieces of rope that are all **the same length** $L$, a whole number of centimetres.\n\nPieces are cut from the coils; a piece can't be spliced together from two coils, and leftovers are thrown away. A coil of length $r$ therefore gives $\\lfloor r / L \\rfloor$ pieces. For example, coils of $10$ and $7$ cm give three pieces of $L = 5$ cm (two from the first coil, one from the second), but only two of $L = 6$ cm.\n\nWhat is the largest $L$ that still gives at least $m$ pieces?\n\n## Input\n\nThe first line contains two integers $n$ and $m$: the number of coils and the number of pieces needed.\n\nThe second line contains $n$ integers $r_1, r_2, \\ldots, r_n$: the coil lengths.\n\n## Output\n\nPrint the largest whole length $L \\ge 1$ such that the coils give at least $m$ pieces of length $L$, or `0` if even $L = 1$ doesn't give enough.\n\n## Constraints\n\n- $1 \\le n \\le 2 \\cdot 10^5$\n- $1 \\le m \\le 10^{15}$\n- $1 \\le r_i \\le 10^9$\n\nNote that $m$ and the number of pieces can exceed $2^{31}$.\n",
+  "problemKind": "daily",
+  "patternName": "Binary search",
+  "sampleCount": 2,
+  "timeLimitMs": 500,
+  "memoryMb": 256,
+  "code": "import sys\n\n\ndef solve(n: int, m: int, rope: list[int]) -> int:\n    lo, hi = 0, max(rope)\n    while lo <= hi:\n        L = (lo + hi) // 2\n        if sum(x // L for x in rope) >= m:\n            lo = L + 1\n        else:\n            hi = L - 1\n    return hi\n\n\ndef main():\n    _it = iter(sys.stdin.buffer.read().split())\n    _out = []\n    n = int(next(_it))\n    m = int(next(_it))\n    rope = [int(next(_it)) for _ in range(n)]\n    _out.append(str(solve(n, m, rope)))\n    sys.stdout.write(\"\\n\".join(_out) + \"\\n\")\n\n\nmain()\n",
+  "test": {
+    "index": 1,
+    "verdict": "RE",
+    "cpuMs": 5,
+    "memoryKb": 3072,
+    "input": "3 15\n4 3 6",
+    "output": "",
+    "expected": "0",
+    "stderr": "Traceback (most recent call last):\n  File \"/w/main.py\", line 25, in <module>\n    main()\n  File \"/w/main.py\", line 21, in main\n    _out.append(str(solve(n, m, rope)))\n                    ^^^^^^^^^^^^^^^^^\n  File \"/w/main.py\", line 8, in solve\n    if sum(x // L for x in rope) >= m:\n       ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/w/main.py\", line 8, in <genexpr>\n    if sum(x // L for x in rope) >= m:\n           ~~^^~~\nZeroDivisionError: integer division or modulo by zero"
+  }
+}

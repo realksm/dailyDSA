@@ -1,0 +1,8 @@
+problem: balance-day
+lang: cpp
+verdict: WA
+base: ref
+replace:
+  - { from: "before == total - before - profit[i]", to: "before == total - before" }
+must:
+  - "The day being tested is counted with the days after it: total - before still includes profit[i]."

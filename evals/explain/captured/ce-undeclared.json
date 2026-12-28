@@ -1,0 +1,12 @@
+{
+  "spec": "5e0ac221520b14b6",
+  "title": "Trail Days",
+  "statement": "Kavya is planning a trek along a mountain trail with $n$ stretches between huts. Stretch $i$ is $\\ell_i$ metres long, and the stretches must be walked in order.\n\nShe has $d$ days. Every day she walks one or more **consecutive** stretches and sleeps at the hut where she stops, so the trek splits the stretches into at most $d$ consecutive groups. (She may finish early and use fewer days.)\n\nShe wants the hardest day to be as easy as possible. What is the smallest possible length of the longest day?\n\n## Input\n\nThe first line contains two integers $n$ and $d$.\n\nThe second line contains $n$ integers $\\ell_1, \\ldots, \\ell_n$: the lengths of the stretches in order.\n\n## Output\n\nPrint one integer: the smallest possible length of the longest day, in metres.\n\n## Constraints\n\n- $1 \\le d \\le n \\le 2 \\cdot 10^5$\n- $1 \\le \\ell_i \\le 10^9$\n\nThe answer can exceed $2^{31}$.\n",
+  "problemKind": "daily",
+  "patternName": "Binary search",
+  "sampleCount": 2,
+  "timeLimitMs": 500,
+  "memoryMb": 256,
+  "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint days(vector<long long>& dist, long long x) {\n    int used = 1;\n    for (long long v : dist) {\n        if (cur + v > x) { used++; cur = 0; }\n        cur += v;\n    }\n    return used;\n}\n\nlong long solve(int n, int d, vector<long long>& dist) {\n    long long lo = *max_element(dist.begin(), dist.end()), hi = accumulate(dist.begin(), dist.end(), 0LL);\n    while (lo < hi) {\n        long long mid = lo + (hi - lo) / 2;\n        if (days(dist, mid) <= d) hi = mid;\n        else lo = mid + 1;\n    }\n    return lo;\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    cin >> n;\n    int d;\n    cin >> d;\n    vector<long long> dist(n);\n    for (auto& _x : dist) cin >> _x;\n    cout << solve(n, d, dist) << '\\n';\n}\n",
+  "compileLog": "main.cpp: In function ‘int days(std::vector<long long int>&, long long int)’:\nmain.cpp:7:13: error: ‘cur’ was not declared in this scope\n    7 |         if (cur + v > x) { used++; cur = 0; }\n      |             ^~~\nmain.cpp:8:9: error: ‘cur’ was not declared in this scope\n    8 |         cur += v;\n      |         ^~~"
+}

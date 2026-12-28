@@ -1,0 +1,21 @@
+{
+  "spec": "70e2126ed0b32032",
+  "title": "Rainfall Ledger",
+  "statement": "Mira runs a small weather station and writes the rainfall for every day into a ledger: on day $i$ it rained $a_i$ millimetres.\n\nFarmers from the valley keep asking her the same kind of question: *\"How much rain fell from day $l$ to day $r$, inclusive?\"*\n\nAnswer all of their questions.\n\n## Input\n\nThe first line contains two integers $n$ and $q$: the number of days in the ledger and the number of questions.\n\nThe second line contains $n$ integers $a_1, a_2, \\ldots, a_n$: the rainfall on each day.\n\nEach of the next $q$ lines contains two integers $l$ and $r$: one question.\n\n## Output\n\nPrint $q$ lines. The $k$-th line is the total rainfall from day $l$ to day $r$ for the $k$-th question.\n\n## Constraints\n\n- $1 \\le n, q \\le 2 \\cdot 10^5$\n- $0 \\le a_i \\le 10^9$\n- $1 \\le l \\le r \\le n$\n\nNote that an answer can exceed $2^{31}$.\n",
+  "problemKind": "daily",
+  "patternName": "Prefix sums",
+  "sampleCount": 1,
+  "timeLimitMs": 500,
+  "memoryMb": 256,
+  "code": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    static long[] solve(int n, int q, long[] rain, int[][] queries) {\n        long[] prefix = new long[n];\n        for (int i = 0; i < n; i++) prefix[i + 1] = prefix[i] + rain[i];\n        long[] res = new long[q];\n        for (int i = 0; i < q; i++) res[i] = prefix[queries[i][1]] - prefix[queries[i][0] - 1];\n        return res;\n    }\n\n    public static void main(String[] args) throws IOException {\n        FastReader in = new FastReader(System.in);\n        int n = in.nextInt();\n        int q = in.nextInt();\n        long[] rain = new long[n];\n        for (int _i = 0; _i < rain.length; _i++) rain[_i] = in.nextLong();\n        int[][] queries = new int[q][2];\n        for (int[] _row : queries)\n            for (int _j = 0; _j < _row.length; _j++) _row[_j] = in.nextInt();\n        for (long _v : solve(n, q, rain, queries)) out.println(_v);\n        out.flush();\n    }\n\n    static final PrintWriter out = new PrintWriter(new BufferedWriter(new OutputStreamWriter(System.out), 1 << 16));\n\n    /** Fast whitespace-separated token reader. */\n    static final class FastReader {\n        private final InputStream in;\n        private final byte[] buf = new byte[1 << 16];\n        private int len = 0, ptr = 0;\n\n        FastReader(InputStream in) { this.in = in; }\n\n        private int read() throws IOException {\n            if (ptr == len) { len = in.read(buf, 0, buf.length); ptr = 0; if (len <= 0) return -1; }\n            return buf[ptr++] & 0xff;\n        }\n\n        private int skip() throws IOException {\n            int c = read();\n            while (c != -1 && c <= ' ') c = read();\n            return c;\n        }\n\n        String next() throws IOException {\n            StringBuilder sb = new StringBuilder();\n            for (int c = skip(); c > ' '; c = read()) sb.append((char) c);\n            return sb.toString();\n        }\n\n        long nextLong() throws IOException {\n            int c = skip();\n            boolean neg = c == '-';\n            if (neg) c = read();\n            long r = 0;\n            while (c >= '0' && c <= '9') { r = r * 10 + (c - '0'); c = read(); }\n            return neg ? -r : r;\n        }\n\n        int nextInt() throws IOException { return (int) nextLong(); }\n    }\n}\n",
+  "test": {
+    "index": 0,
+    "verdict": "RE",
+    "cpuMs": 20,
+    "memoryKb": 17984,
+    "input": "5 3\n3 0 7 2 5\n1 3\n2 4\n5 5",
+    "output": "",
+    "expected": "10\n9\n5",
+    "stderr": "Exception in thread \"main\" java.lang.ArrayIndexOutOfBoundsException: Index 5 out of bounds for length 5\n\tat Main.solve(Main.java:7)\n\tat Main.main(Main.java:22)"
+  }
+}

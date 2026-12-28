@@ -1,0 +1,10 @@
+problem: quiet-stretch
+lang: py
+verdict: WA
+kind: run
+base: ref
+replace:
+  - { from: "best = cur\n    for", to: "best = 0\n    for" }
+must:
+  - "The best value starts at 0, and noise totals are never below 0, so the answer always stays 0 instead of a real block's total."
+hide_patterns: false

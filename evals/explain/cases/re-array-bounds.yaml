@@ -1,0 +1,9 @@
+problem: rainfall-ledger
+lang: java
+verdict: RE
+base: ref
+replace:
+  - { from: "long[] prefix = new long[n + 1];", to: "long[] prefix = new long[n];" }
+must:
+  - "ArrayIndexOutOfBoundsException: prefix has n entries, indexes 0 to n - 1, but the loop writes prefix[i + 1] up to index n."
+mentions: ["bound|index|length|size"]
