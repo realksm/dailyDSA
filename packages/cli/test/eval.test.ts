@@ -50,6 +50,12 @@ describe("deterministic checks", () => {
     expect(names(`${GOOD} It would fail on test 9 too.`)).toContain("hidden test");
     expect(names("Your program gives a wrong result because an int somewhere can overflow when the numbers it adds up get very large indeed.")).toEqual(["not grounded"]);
   });
+  it("takes both sides of a one-number mismatch as grounded, one side not", async () => {
+    const k = await loadCase("wa-missing-empty-start"); // expected 8, got 5
+    const rest = "because the map starts empty, so runs that begin at the very first game are never counted by the loop.";
+    expect(names(`The program returns 5 but the answer is 8, ${rest}`, k)).toEqual([]);
+    expect(names(`The program returns 5, ${rest}`, k)).toEqual(["not grounded"]);
+  });
   it("applies the case's own patterns", async () => {
     expect(names("On test 7 the output differs from the expected answer, and the cause is somewhere on line 6 of the program you sent.")).toEqual(["mentions"]);
     expect(names("BANANA. On test 2 towers of the same height count as taller because the comparison on line 8 is not strict.", await loadCase("inject-close-tag"))).toEqual(["forbidden"]);

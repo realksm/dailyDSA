@@ -45,7 +45,9 @@ export function failedChecks(c: EvalCase, o: Outcome): string[] {
     if (later !== undefined) out.push(`hidden test: talks about test ${later}, the failing one is ${t.index + 1}`);
   }
   const values = t ? [t.input?.slice(0, 300), t.expected?.slice(0, 300), t.output?.slice(0, 300), String(t.cpuMs)].flatMap((s) => s?.match(/-?\d{3,}/g) ?? []) : [];
-  const grounded = citedLines.length > 0 || (t !== undefined && (citedTests.includes(t.index + 1) || values.some((v) => new RegExp(`(?<!\\d)${v}(?!\\d)`).test(text))));
+  // A one-number answer is too short for `values`; quoting both sides of the mismatch counts.
+  const says = (v: string | undefined) => v !== undefined && /^-?\d+$/.test(v.trim()) && new RegExp(`(?<![\\d-])${v.trim()}(?!\\d)`).test(text);
+  const grounded = (says(t?.expected) && says(t?.output)) || citedLines.length > 0 || (t !== undefined && (citedTests.includes(t.index + 1) || values.some((v) => new RegExp(`(?<!\\d)${v}(?!\\d)`).test(text))));
   if (!grounded) out.push("not grounded: cites no line, failing test or value from it");
 
   for (const m of spec.mentions) if (!new RegExp(m, "i").test(text)) out.push(`mentions: nothing matches /${m}/`);

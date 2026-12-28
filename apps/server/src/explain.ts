@@ -9,7 +9,7 @@ import { VERDICT_LABEL, type JudgeResult, type Lang, type SubmissionKind, type T
 import { openToSolvers } from "./problems.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-export const EXPLAIN_PROMPT_VERSION = "v1";
+export const EXPLAIN_PROMPT_VERSION = "v2";
 const templates = new Map<string, string>();
 /** prompts/explain/<version>.md; the evals also load versions that aren't live yet. */
 function promptTemplate(version: string): string {
@@ -152,7 +152,7 @@ export type ExplainEvent =
 /**
  * Streams the explanation through the output check. On a failed check the stream stops, the browser
  * is told to clear what it showed (only text that had passed), and the answer is regenerated once
- * with the reason; a second failure shows FALLBACK. Returns whether a real explanation was given.
+ * with the reason; a second failure shows FALLBACK. An answer the provider breaks off is also cleared and asked for once more. Returns whether a real explanation was given.
  */
 export async function streamExplanation(o: {
   gateway: Gateway;
@@ -195,13 +195,21 @@ export async function streamExplanation(o: {
     } catch (e) {
       if (!(e instanceof LlmError)) throw e;
       if (!(violation && e.code === "cancelled" && !o.signal.aborted)) {
+        // The provider broke off mid-answer (Gemini does now and then): the gateway can't repeat text
+        // that is already out, but here the browser can be told to clear it, so ask once more.
+        if (e.code === "unavailable" && guard.text && attempt === 0 && !o.signal.aborted) {
+          o.send({ event: "reset", data: {} });
+          continue;
+        }
         if (!o.signal.aborted) o.send({ event: "error", data: { code: e.code, message: e.message } });
         return { explained: false };
       }
     } finally {
       o.signal.removeEventListener("abort", onAbort);
     }
-    rejected = violation.startsWith("names a pattern") ? "the name of an algorithm pattern" : "code";
+    // Name the exact words: told only "a pattern", the model repeats them (evals 2026-12-28: a variable called `prefix`).
+    const term = /^names a pattern \("(.+)"\)$/.exec(violation)?.[1];
+    rejected = term ? `the words "${term}", the name of an algorithm pattern (don't use them in any form, nor another pattern's name)` : "code";
     o.send({ event: "reset", data: {} });
   }
   o.send({ event: "text", data: FALLBACK });

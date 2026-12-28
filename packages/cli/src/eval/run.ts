@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
-import { createGateway, FakeAdapter, MemoryLlmStore, type Adapter, type LlmConfig, type Thinking, type Usage } from "@dailydsa/llm";
+import { createGateway, FakeAdapter, MemoryLlmStore, ProviderError, type Adapter, type LlmConfig, type Thinking, type Usage } from "@dailydsa/llm";
 import { explainPrompt, streamExplanation } from "@dailydsa/server/explain";
 import { ROOT } from "../problem.js";
 import { EVALS_DIR, type EvalCase } from "./cases.js";
@@ -40,7 +40,7 @@ export type Recording = z.infer<typeof recordingJson>;
 
 export const promptHash = (c: EvalCase, version: string) => createHash("sha256").update(JSON.stringify(explainPrompt(c.ctx, version))).digest("hex").slice(0, 16);
 
-/** Keeps the raw text and the timing of every answered call (an HTTP error that is retried isn't a try). */
+/** Keeps the raw text and the timing of every answered call (one the provider failed or broke off isn't a try: only the output check's stops are). */
 class Tap implements Adapter {
   tries: RecordedCase["tries"] = [];
   readonly provider: string;
@@ -58,6 +58,9 @@ class Tap implements Adapter {
         text += d;
         onText(d);
       });
+    } catch (e) {
+      if (e instanceof ProviderError) text = "";
+      throw e;
     } finally {
       if (text) this.tries.push({ text, firstTokenMs: first, totalMs: since() });
     }
@@ -77,7 +80,7 @@ async function explain(c: EvalCase, config: LlmConfig, adapter: Adapter, promptV
     promptVersion,
     send: (e) => {
       if (e.event === "text") o.text += e.data;
-      else if (e.event === "reset") { o.text = ""; o.rejected++; }
+      else if (e.event === "reset") o.text = "";
       else if (e.event === "done") o.fallback = e.data.fallback;
       else error = `${e.data.code}: ${store.calls.at(-1)?.error ?? e.data.message}`;
     },
@@ -87,6 +90,7 @@ async function explain(c: EvalCase, config: LlmConfig, adapter: Adapter, promptV
     inputTokens: u.inputTokens + x.usage.inputTokens, cachedInputTokens: u.cachedInputTokens + x.usage.cachedInputTokens,
     outputTokens: u.outputTokens + x.usage.outputTokens, thinkingTokens: u.thinkingTokens + x.usage.thinkingTokens,
   }), { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0, thinkingTokens: 0 });
+  o.rejected = o.fallback ? tap.tries.length : tap.tries.length - 1;
   return { outcome: o, tries: tap.tries, usage };
 }
 
@@ -157,7 +161,7 @@ export const judgeKey = (j: JudgeModel) => `${j.model}/${j.thinking}/${JUDGE_PRO
 
 /** The judge's raw answer; parses, or it throws. */
 export async function judgeCase(c: EvalCase, answer: string, j: JudgeModel, config: LlmConfig, adapter: Adapter): Promise<string> {
-  return (await askJudge(c, answer, evalConfig(config, { retries: 1, backoffMs: 2000, timeoutMs: 50_000 }, { ...j, maxTokens: 8000 }), adapter)).raw;
+  return (await askJudge(c, answer, evalConfig(config, { retries: 1, backoffMs: 2000, timeoutMs: 120_000 }, { ...j, maxTokens: 8000 }), adapter)).raw;
 }
 
 /** The raw tries through the output check once more: what the solver sees. */
