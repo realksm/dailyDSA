@@ -1,0 +1,15 @@
+title: Set Menus
+kind: daily
+pool: weekend
+pattern: heaps-top-k  # hidden until solved
+memory_mb: 256
+samples: 2
+tests: 14
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: m, type: int }
+    - { name: k, type: int }
+    - { name: a, type: "long[]", length: n }
+    - { name: b, type: "long[]", length: m }
+  returns: long

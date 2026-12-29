@@ -1,0 +1,23 @@
+title: Bell Towers
+kind: track
+memory_mb: 256
+samples: 2
+tests: 14
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: k, type: int }
+    - { name: a, type: "long[]", length: n }
+    - { name: d, type: "long[]", length: n }
+  returns: int
+hints:
+  - >-
+    Each bell gives a list of times that is already in order. You want the $k$-th entry when all
+    these lists are merged into one, and only the next ring of each bell can come next.
+  - >-
+    Keep one entry per bell in a min-heap: the time of its next ring and its number. Compare by
+    time first, and by number when the times are equal.
+  - >-
+    Take the smallest entry out: that is the next ring. Then put the same bell back with its time
+    plus $d_i$. The bell you take out in round $k$ is the answer. The times can pass $2^{31}$, so
+    use 64-bit numbers.

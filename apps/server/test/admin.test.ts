@@ -312,6 +312,7 @@ describe.skipIf(!dbUp)("admin API", () => {
       const NEXT = addDays(MON, 7);
       const week = (d: string, pattern: string) => admin.agent.put(`/api/admin/schedule/weeks/${d}`).send({ pattern });
 
+      await db.query("DELETE FROM tracks WHERE pattern_slug = 'heaps-top-k'"); // as if never imported (rolled back)
       expect((await week(NEXT, "heaps-top-k")).body.error.code).toBe("no_track"); // nothing imported for it
       const tp = await trackProblem(db, "heaps-top-k", 1);
       expect((await week(addDays(NEXT, 1), "heaps-top-k")).body.error.code).toBe("invalid_request"); // a Tuesday

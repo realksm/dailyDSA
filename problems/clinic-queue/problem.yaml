@@ -1,0 +1,27 @@
+title: Clinic Queue
+kind: track
+memory_mb: 256
+samples: 2
+tests: 15
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: k, type: int }
+    - { name: arrive, type: "int[]", length: n }
+    - { name: urgency, type: "int[]", length: n }
+    - { name: need, type: "int[]", length: n }
+  returns: long[]
+  join: spaces
+hints:
+  - >-
+    Two questions come up again and again: when is the next doctor free, and who is the most urgent
+    patient in the waiting room? Each one gets its own heap.
+  - >-
+    Keep a min-heap with the time each doctor is free, and a max-heap with the patients who have
+    arrived but not started. A patient may only enter the second heap once the clock has reached
+    their arrival.
+  - >-
+    Each round starts one patient. The clock moves to the time the first doctor is free, but never
+    backwards. If the waiting room is empty, it also has to move on to the next arrival. **First**
+    let in everyone who has arrived by now, **then** choose the most urgent one, and put the doctor
+    back with the clock plus the time needed. Use 64-bit times.

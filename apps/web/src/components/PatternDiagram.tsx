@@ -305,10 +305,10 @@ const DP = (() => {
   for (let left = DP_N; left > 0; greedy++) left -= Math.max(...DP_COINS.filter((c) => c <= left));
   return { need, frames, paid, greedy };
 })();
-const dpList = (v: number[]) => (v.length > 1 ? `${v.slice(0, -1).join(", ")} and ${v.at(-1)}` : `${v[0]}`);
+const listAnd = (v: number[]) => (v.length > 1 ? `${v.slice(0, -1).join(", ")} and ${v.at(-1)}` : `${v[0]}`);
 const dpCoins = (n: number) => `${n} coin${n === 1 ? "" : "s"}`;
 const oneDimDp: Diagram<DpFrame> = {
-  summary: `Dynamic programming with coins of ${dpList(DP_COINS)}: the fewest coins for each amount from 0 to ${DP_N}, each found from the smaller amounts one coin away. ${DP_N} needs ${dpCoins(DP.need[DP_N]!)}.`,
+  summary: `Dynamic programming with coins of ${listAnd(DP_COINS)}: the fewest coins for each amount from 0 to ${DP_N}, each found from the smaller amounts one coin away. ${DP_N} needs ${dpCoins(DP.need[DP_N]!)}.`,
   w: 310, h: 80,
   frames: DP.frames,
   draw: ({ x, from, best, done }) => (
@@ -325,10 +325,59 @@ const oneDimDp: Diagram<DpFrame> = {
   ),
   caption: ({ x, from, done }) => {
     if (done) return `${DP_N} = ${DP.paid.join(" + ")}: ${dpCoins(DP.paid.length)}. Taking the biggest coin first would need ${DP.greedy}.`;
-    if (x === 0) return `Coins of ${dpList(DP_COINS)}. Amount 0 needs no coins.`;
+    if (x === 0) return `Coins of ${listAnd(DP_COINS)}. Amount 0 needs no coins.`;
     const need = DP.need[x]!;
     if (from.length === 1) return `The last coin for ${x} must be a ${x - from[0]!}: one more than amount ${from[0]} needs. That makes ${need}.`;
-    return `One coin away from ${x} are the amounts ${dpList([...from].reverse())}. The best of them needs ${need - 1}, so ${x} needs ${need}.`;
+    return `One coin away from ${x} are the amounts ${listAnd([...from].reverse())}. The best of them needs ${need - 1}, so ${x} needs ${need}.`;
+  },
+};
+
+// ── heap of size k: the 3 largest numbers of a stream ──
+const HP_A = [5, 2, 8, 1, 6, 9, 4];
+const HP_K = 3;
+interface HpFrame { i: number; kept: number[]; out?: number; done?: boolean }
+/** One frame per arrival: the kept numbers with the smallest (the top of the min-heap) first, and what went out. */
+const HP_FRAMES: HpFrame[] = (() => {
+  const frames: HpFrame[] = [];
+  let kept: number[] = [];
+  HP_A.forEach((v, i) => {
+    kept = [...kept, v].sort((a, b) => a - b);
+    const out = kept.length > HP_K ? kept[0] : undefined;
+    if (out !== undefined) kept = kept.slice(1);
+    frames.push({ i, kept, out });
+  });
+  frames.push({ i: HP_A.length, kept, done: true });
+  return frames;
+})();
+const heapTopK: Diagram<HpFrame> = {
+  summary: `A min-heap that keeps the ${HP_K} largest of the numbers ${HP_A.join(", ")}: each new number goes in, and when there are more than ${HP_K}, the smallest one, on top, goes out.`,
+  w: 310, h: 84,
+  frames: HP_FRAMES,
+  draw: ({ i, kept, out, done }) => (
+    <>
+      {HP_A.map((v, j) => (
+        <Cell key={`a${j}`} x={5 + j * 43} y={3} w={40} h={30} v={v}
+          tone={done ? (kept.includes(v) ? "found" : "dead") : j === i ? "on" : j > i ? "idle" : kept.includes(v) ? "soft" : "dead"} />
+      ))}
+      <text className="pd-label" x={5} y={69}>top</text>
+      {Array.from({ length: HP_K }, (_, j) => (
+        <Cell key={`k${j}`} x={48 + j * 43} y={50} w={40} h={30} v={kept[j] ?? ""}
+          tone={kept[j] === undefined ? "blank" : done ? "found" : kept[j] === HP_A[i] ? "on" : "soft"} />
+      ))}
+      {out !== undefined && (
+        <>
+          <text className="pd-label" x={225} y={69}>out</text>
+          <Cell x={263} y={50} w={40} h={30} v={out} tone="dead" />
+        </>
+      )}
+    </>
+  ),
+  caption: ({ i, kept, out, done }) => {
+    if (done) return `The ${HP_K} largest are ${listAnd(kept)}. The heap never held more than ${HP_K + 1} numbers.`;
+    const v = HP_A[i]!;
+    if (out === undefined) return kept.length < HP_K ? `${v} comes in. There is still room.` : `${v} comes in. The heap is full, with its smallest number, ${kept[0]}, on top.`;
+    if (out === v) return `${v} comes in and is the smallest of the ${HP_K + 1}: it goes straight out.`;
+    return `${v} comes in. Now ${out} is the smallest of the ${HP_K + 1}: out it goes.`;
   },
 };
 
@@ -341,6 +390,7 @@ const DIAGRAMS: Record<string, Diagram<any>> = {
   "monotonic-stack": monotonicStack,
   "bfs-dfs": breadthFirst,
   "dp-1d": oneDimDp,
+  "heaps-top-k": heapTopK,
 };
 
 export const hasDiagram = (pattern: string) => pattern in DIAGRAMS;

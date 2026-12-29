@@ -400,7 +400,7 @@ A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of
 - New admin tab **Certifications** (admins only): enrolments, mark as paid, review queue, extensions, revoke.
 
 ### 16.9 Needed first
-- **The last track:** heaps / top-k. 7 of the 8 exist (BFS / DFS and simple 1D DP done 2026-12-29).
+- **The 8 tracks:** done 2026-12-29.
 - **A test bank:** at least 12 problems never shown elsewhere. This repo is public, so they must be kept outside it.
 - **Go-live (7b)**, before anyone pays or a QR code is printed.
 

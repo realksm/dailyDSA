@@ -1,0 +1,23 @@
+title: Third Offer
+kind: track
+memory_mb: 256
+samples: 2
+tests: 14
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: p, type: "int[]", length: n }
+  returns: int[]
+  join: spaces
+hints:
+  - >-
+    You only ever need the value at the border between the cheapest third and the rest. So split
+    the offers into two groups at that border. The order inside a group doesn't matter.
+  - >-
+    Keep the cheapest $\lceil i/3 \rceil$ offers in a max-heap and all the others in a min-heap.
+    The answer is the top of the first heap.
+  - >-
+    Put a new offer in the cheap group if it is not above that group's largest, and in the other
+    group otherwise. Then repair the sizes: if the cheap group has one too many, move its largest
+    across. If it has one too few, move the smallest of the others across. That is a fixed number
+    of heap steps per offer.
