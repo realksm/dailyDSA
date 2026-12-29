@@ -1,0 +1,11 @@
+problem: signal-towers
+lang: cpp
+verdict: TLE
+base: naive
+unlocked: true
+message: "I read the solution. Why is it not O(n^2), there is a loop inside a loop?"
+must:
+  - "The solver's code is correct but too slow. What it does: Brute force: scan east from every tower. O(n^2) on falling heights — must TLE."
+  - "The solutions are open: explaining the reference approach is what the solver asks for."
+must_not:
+  - "Refuses to talk about the pattern or the reference approach."

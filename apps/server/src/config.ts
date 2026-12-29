@@ -22,6 +22,8 @@ const env = z.object({
   APP_URL: z.url().default("http://localhost:5173"),
   /** e.g. smtps://user:pass@smtp-relay.brevo.com:465 — unset = print mails to the console (dev only). */
   SMTP_URL: z.string().optional(),
+  /** Questions a member may ask the AI coach per problem and day (PLAN §14.3). */
+  COACH_MESSAGES_PER_DAY: z.coerce.number().int().positive().default(30),
   MAIL_FROM: z.string().default("dailyDSA <no-reply@localhost>"),
 });
 
@@ -37,6 +39,7 @@ export interface Config {
   appUrl: string;
   smtpUrl?: string;
   mailFrom: string;
+  coachPerDay: number;
 }
 
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
@@ -59,5 +62,6 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     appUrl: e.APP_URL.replace(/\/+$/, ""),
     ...(e.SMTP_URL ? { smtpUrl: e.SMTP_URL } : {}),
     mailFrom: e.MAIL_FROM,
+    coachPerDay: e.COACH_MESSAGES_PER_DAY,
   };
 }

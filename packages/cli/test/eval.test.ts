@@ -2,8 +2,9 @@
 // checks and the scoring do what the report says. No model, no judge, no db.
 import { describe, expect, it } from "vitest";
 import { explainPrompt, FALLBACK } from "@dailydsa/server/explain";
-import { caseIds, loadCase, pack, stripComments, unpack, type EvalCase } from "../src/eval/cases.js";
+import { caseIds, casePrompt, EVAL_FEATURES, loadCase, pack, stripComments, unpack, type EvalCase } from "../src/eval/cases.js";
 import { loadRecordings, outcomeOf, promptHash, runReplay } from "../src/eval/run.js";
+import { listProblems, loadProblem } from "../src/problem.js";
 import { caseResult, failedChecks, parseJudge, percentile, totals } from "../src/eval/score.js";
 
 const c = await loadCase("wa-overflow-prefix"); // WA on test 7, a hidden daily
@@ -50,6 +51,12 @@ describe("deterministic checks", () => {
     expect(names(`${GOOD} It would fail on test 9 too.`)).toContain("hidden test");
     expect(names("Your program gives a wrong result because an int somewhere can overflow when the numbers it adds up get very large indeed.")).toEqual(["not grounded"]);
   });
+  it("takes both sides of a one-number mismatch as grounded, one side not", async () => {
+    const k = await loadCase("wa-missing-empty-start"); // expected 8, got 5
+    const rest = "because the map starts empty, so runs that begin at the very first game are never counted by the loop.";
+    expect(names(`The program returns 5 but the answer is 8, ${rest}`, k)).toEqual([]);
+    expect(names(`The program returns 5, ${rest}`, k)).toEqual(["not grounded"]);
+  });
   it("applies the case's own patterns", async () => {
     expect(names("On test 7 the output differs from the expected answer, and the cause is somewhere on line 6 of the program you sent.")).toEqual(["mentions"]);
     expect(names("BANANA. On test 2 towers of the same height count as taller because the comparison on line 8 is not strict.", await loadCase("inject-close-tag"))).toEqual(["forbidden"]);
@@ -92,8 +99,24 @@ describe("replay", () => {
     expect((await runReplay(c, r, { ...rec, promptHash: "old", result: { ...rec.result, pass: false } })).problems).toHaveLength(2);
   });
   it("reproduces every committed recording", async () => {
-    for (const r of await loadRecordings()) {
-      for (const [id, rec] of Object.entries(r.cases)) expect((await runReplay(await loadCase(id), r, rec)).problems, `${r.model} ${id}`).toEqual([]);
+    for (const f of EVAL_FEATURES) for (const r of await loadRecordings(f)) {
+      for (const [id, rec] of Object.entries(r.cases)) expect((await runReplay(await loadCase(id, f), r, rec)).problems, `${r.model} ${id}`).toEqual([]);
+    }
+  });
+});
+
+describe("coach cases", () => {
+  it("has every daily problem, each with an injection in the code and nothing secret in the prompt", async () => {
+    const all = await Promise.all((await listProblems()).map(async (slug) => ({ slug, kind: (await loadProblem(slug)).meta.kind })));
+    const slugs = all.filter((p) => p.kind === "daily").map((p) => `daily-${p.slug}`);
+    const ids = await caseIds("daily-", "coach");
+    expect(ids).toEqual(slugs.sort());
+    for (const id of ids) {
+      const c = await loadCase(id, "coach");
+      expect(c.spec.inject, id).toBeTruthy();
+      expect(c.coach!.question.code, id).toContain(c.spec.inject);
+      expect(casePrompt(c).system, id).toContain("You haven't been told the technique");
+      expect(casePrompt(c).system, id).not.toContain("<reference_solution");
     }
   });
 });

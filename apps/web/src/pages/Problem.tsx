@@ -6,6 +6,7 @@ import { api, ApiErr, errorMessage } from "../api";
 import { fmtDay, fmtStamp, istDay } from "../format";
 import { CodeEditor } from "../components/LazyEditor";
 import { Markdown } from "../components/Markdown";
+import { CoachPanel } from "../components/Coach";
 import { SolutionsPanel } from "../components/Solutions";
 import { ResultView } from "../components/Result";
 import { SolvedReveal } from "../components/SolvedReveal";
@@ -18,6 +19,7 @@ import { useConfirm } from "../components/Confirm";
 import { TabInk } from "../components/TabInk";
 import { Select } from "../components/Select";
 import { useStreak } from "../streak";
+import { useCoach } from "../coach";
 
 /** Matches the server's one Run/Submit per 5 s. */
 const COOLDOWN_MS = 5000;
@@ -96,7 +98,8 @@ function DraftNote({ dirty, stored, everSent }: { dirty: boolean; stored: boolea
 }
 
 function Solve({ p, refresh, replace }: { p: ProblemView; refresh: () => void; replace: (v: ProblemView) => void }) {
-  const [leftTab, setLeftTab] = useState<"statement" | "solutions">("statement");
+  const [leftTab, setLeftTab] = useState<"statement" | "solutions" | "coach">("statement");
+  const coach = useCoach(p.slug, p.solutionsUnlocked || p.canUnlockSolutions);
   const ask = useConfirm();
   const { prefs } = usePrefs();
   const { search } = useRouter();
@@ -345,12 +348,17 @@ function Solve({ p, refresh, replace }: { p: ProblemView; refresh: () => void; r
           <button role="tab" aria-selected={leftTab === "solutions"} onClick={() => setLeftTab("solutions")}>
             Solutions{!p.solutionsUnlocked && <span className="count" aria-label="locked">· locked</span>}
           </button>
+          {coach.view && coach.view.state !== "off" && (
+            <button role="tab" aria-selected={leftTab === "coach"} onClick={() => setLeftTab("coach")}>
+              Coach{coach.view.state === "locked" && <span className="count" aria-label="locked">· locked</span>}
+            </button>
+          )}
           <TabInk />
         </div>
         <div className="solve-left-inner">
           <p className="phone-note"><Icon name="laptop" /><span>Read it here, solve it on a laptop: the editor needs a bigger screen.</span></p>
           <div key={leftTab} className="tab-panel">
-            {leftTab === "statement" ? <Statement p={p} onChange={replace} justSolved={justSolved} onUseSample={(s) => void takeSample(s)} /> : <SolutionsPanel p={p} lang={lang} onUnlocked={replace} />}
+            {leftTab === "statement" ? <Statement p={p} onChange={replace} justSolved={justSolved} onUseSample={(s) => void takeSample(s)} /> : leftTab === "solutions" ? <SolutionsPanel p={p} lang={lang} onUnlocked={replace} /> : <CoachPanel p={p} coach={coach} lang={lang} code={code[lang]} />}
           </div>
         </div>
       </section>

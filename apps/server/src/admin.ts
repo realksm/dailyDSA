@@ -1,8 +1,9 @@
 // Admin page data (PLAN §1, §2, §5): users, invite codes, the problem bank, the daily schedule
 // with pins, and which track runs which week. Routes and guards are in routes/admin.ts.
 import type pg from "pg";
+import type { Feature } from "@dailydsa/llm";
 import type {
-  AdminUser, BankDepth, InviteCode, InviteState, Pool, ProblemKind, Role, ScheduleDay, StaffProblem, StaffTrack, TrackWeek,
+  AdminUser, BankDepth, FeatureFlag, InviteCode, InviteState, Pool, ProblemKind, Role, ScheduleDay, StaffProblem, StaffTrack, TrackWeek,
 } from "@dailydsa/shared";
 import { chooseDailyProblem } from "./daily.js";
 import { addDays, isWeekend } from "./ist.js";
@@ -43,6 +44,27 @@ export async function updateUser(db: Db, id: number, o: { role?: Role; disabled?
 // ───────────── invite codes ─────────────
 
 /** Expiry is judged by the database clock, the same one signup uses. */
+/** Switches for the features that exist; the other rows of llm_features get one when they are built. */
+export const FLAGS = {
+  coach: { name: "AI coach", description: "The Coach tab on problem pages. When off, the tab is hidden; past conversations are kept as usual." },
+  explainer: { name: "Explain this failure", description: "The Explain button on failing Runs and Submits. When off, the button is hidden." },
+} satisfies Partial<Record<Feature, { name: string; description: string }>>;
+export type FlagKey = keyof typeof FLAGS;
+export const FLAG_KEYS = Object.keys(FLAGS) as FlagKey[];
+
+export async function featureFlags(db: Db): Promise<FeatureFlag[]> {
+  const r = await db.query<{ feature: FlagKey; enabled: boolean; updated_at: Date; by_id: number | null; by_name: string | null }>(
+    `SELECT f.feature, f.enabled, f.updated_at, u.id AS by_id, u.name AS by_name
+       FROM llm_features f LEFT JOIN users u ON u.id = f.updated_by
+      WHERE f.feature = ANY($1) ORDER BY f.feature`,
+    [FLAG_KEYS],
+  );
+  return r.rows.map((f) => ({
+    key: f.feature, ...FLAGS[f.feature], enabled: f.enabled, updatedAt: f.updated_at.toISOString(),
+    updatedBy: f.by_id === null ? null : { id: f.by_id, name: f.by_name! },
+  }));
+}
+
 export async function invites(db: Db, code?: string): Promise<InviteCode[]> {
   const r = await db.query<{
     code: string; role: Role; max_uses: number; uses: number; expires_at: Date | null; disabled: boolean; expired: boolean;

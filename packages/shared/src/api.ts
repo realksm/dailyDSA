@@ -208,9 +208,61 @@ export type ExplainEventName = "text" | "reset" | "done" | "error";
 
 /** PLAN §14 rules, "Disclosed": shown once before the first AI use, and on the Account page. */
 export const AI_NOTICE =
-  "AI help sends your code, the failing test and the problem statement to an outside AI provider to write the answer. " +
+  "AI help sends your code, the failing test, the problem statement and what you write to the coach to an outside AI provider to write the answer. " +
   "The request and answer are kept for 30 days to fix problems, then deleted; the token counts are kept. " +
-  "Using AI help on a wrong answer, a time or memory limit or a runtime error marks the problem \"solved with AI help\" in your history, like hints (a compile error doesn't count).";
+  "Asking the coach, or using AI help on a wrong answer, a time or memory limit or a runtime error, marks the problem \"solved with AI help\" in your history, like hints (a compile error doesn't count).";
+
+export interface CoachMessage {
+  role: "user" | "assistant";
+  text: string;
+  at: string;
+}
+
+/**
+ * GET /api/problems/:slug/coach (PLAN §14.3). "off": no AI provider, or switched off by an admin.
+ * "locked": opens after the first real attempt (a Submit that compiles), like Show solutions.
+ */
+export interface CoachView {
+  state: "off" | "locked" | "open";
+  /** The conversation so far, oldest first (kept 30 days). */
+  messages: CoachMessage[];
+  /** Questions left today on this problem, of `perDay`. */
+  left: number;
+  perDay: number;
+}
+
+/**
+ * POST /api/problems/:slug/coach, answered with the same events as Explain; `done` carries
+ * CoachDone. The first use needs acceptNotice: true (409 `ai_notice`, like Explain).
+ */
+export interface CoachRequest {
+  message: string;
+  lang: Lang;
+  /** What is in the editor now. */
+  code: string;
+  acceptNotice?: boolean;
+}
+export interface CoachDone {
+  fallback: boolean;
+  left: number;
+}
+export const COACH_MAX_MESSAGE = 1000;
+
+/** One switch on GET /api/admin/features (admin); PATCH /api/admin/features/:key {enabled} flips it. */
+export interface FeatureFlag {
+  key: string;
+  name: string;
+  /** What solvers lose when it is off. */
+  description: string;
+  enabled: boolean;
+  updatedAt: string;
+  updatedBy: { id: number; name: string } | null;
+}
+export interface FeatureFlags {
+  /** False when the server has no AI provider: AI features stay off whatever their switch says. */
+  aiConfigured: boolean;
+  features: FeatureFlag[];
+}
 
 /** One row of GET /api/submissions (no code; open GET /api/submissions/:id for that). */
 export interface SubmissionSummary {

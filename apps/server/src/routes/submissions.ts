@@ -16,7 +16,7 @@ import { canExplain } from "./explain.js";
 const Slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/, "Not a problem slug.");
 const MAX_CODE = 64 * 1024;
 const MAX_INPUT = 64 * 1024;
-const Code = z.string().min(1, "Write some code first.").max(MAX_CODE, `Code is limited to ${MAX_CODE / 1024} KB.`);
+export const Code = z.string().min(1, "Write some code first.").max(MAX_CODE, `Code is limited to ${MAX_CODE / 1024} KB.`);
 const Lang = z.enum(LANGS);
 const RunBody = z.object({
   lang: Lang,

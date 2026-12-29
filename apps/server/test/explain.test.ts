@@ -10,7 +10,7 @@ import { createGateway, FakeAdapter, FEATURES, MemoryLlmStore, type FakeStep, ty
 import { AI_NOTICE, type HistoryEntry, type JudgeResult, type Role } from "@dailydsa/shared";
 import { createApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
-import { explainPrompt, FALLBACK, loadExplainContext } from "../src/explain.js";
+import { EXPLAIN_PROMPT_VERSION, explainPrompt, FALLBACK, loadExplainContext } from "../src/explain.js";
 import { memoryMailer } from "../src/mailer.js";
 import { createUser } from "../src/users.js";
 
@@ -124,7 +124,7 @@ describe.skipIf(!dbUp)("explain this failure (needs db + migrations 011–012)",
       const evs = events(res.body as string);
       expect(shownText(evs)).toBe("Test 7 has n = 200000 and the sum reaches 2·10¹⁰. Line 2 keeps it in an int, which overflows past 2³¹.");
       expect(evs.at(-1)).toEqual(["done", { cached: false, fallback: false }]);
-      expect(store.calls[0]).toMatchObject({ feature: "explainer", promptVersion: "v1", userId: user.id, problemId: p.id, guardrail: "pass" });
+      expect(store.calls[0]).toMatchObject({ feature: "explainer", promptVersion: EXPLAIN_PROMPT_VERSION, userId: user.id, problemId: p.id, guardrail: "pass" });
 
       const up = await db.query("SELECT first_ai_help_at, last_ai_help_at FROM user_problems WHERE user_id = $1 AND problem_id = $2", [user.id, p.id]);
       expect(up.rows[0].first_ai_help_at).not.toBeNull();
@@ -192,7 +192,7 @@ describe.skipIf(!dbUp)("explain this failure (needs db + migrations 011–012)",
       expect(evs.map((e) => e[0])).toContain("reset");
       expect(JSON.stringify(evs)).not.toMatch(/prefix sum/i);
       expect(shownText(evs)).toBe("The int on line 2 overflows past 2³¹.");
-      expect(adapter.requests[1]!.system).toMatch(/rejected because it contained the name of an algorithm pattern/);
+      expect(adapter.requests[1]!.system).toMatch(/rejected because it contained the words "[^"]+", the name of an algorithm pattern/);
       expect(store.calls[0]).toMatchObject({ status: "cancelled", error: expect.stringContaining("guardrail: names a pattern") });
 
       const two = gateway([{ text: "Sliding window." }, { text: "```cpp\nlong long s;\n```" }]);
@@ -202,6 +202,25 @@ describe.skipIf(!dbUp)("explain this failure (needs db + migrations 011–012)",
       expect(evs2.at(-1)).toEqual(["done", { cached: false, fallback: true }]);
       expect(two.store.cache.size).toBe(0);
       expect((await db.query("SELECT 1 FROM user_problems WHERE user_id = $1 AND first_ai_help_at IS NOT NULL", [s2.user.id])).rowCount).toBe(0);
+    }));
+
+  it("clears an answer the provider breaks off and asks once more, then reports the error", () =>
+    sandbox(async (db) => {
+      const cut = { partial: "The loop on line 2 adds. It then checks each", status: 502 };
+      const { llm, adapter, store } = gateway([cut, { text: "The int on line 2 overflows past 2³¹." }]);
+      const { agent, user } = await signIn(db, llm);
+      const p = await problem(db);
+      const evs = events((await explain(agent, await submission(db, user.id, p.id))).body as string);
+      expect(shownText(evs)).toBe("The int on line 2 overflows past 2³¹.");
+      expect(evs.at(-1)![0]).toBe("done");
+      expect(adapter.requests[1]!.system).toBe(adapter.requests[0]!.system); // nothing was rejected
+      expect(store.cache.size).toBe(1);
+
+      const two = gateway([cut, cut]);
+      const s2 = await signIn(db, two.llm);
+      const evs2 = events((await explain(s2.agent, await submission(db, s2.user.id, p.id))).body as string);
+      expect(evs2.at(-1)).toEqual(["error", expect.objectContaining({ code: "unavailable" })]);
+      expect([two.adapter.calls, two.store.cache.size]).toEqual([2, 0]);
     }));
 
   it("passes on a budget refusal as an error event", () =>

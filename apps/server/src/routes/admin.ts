@@ -1,12 +1,13 @@
-// The admin page API under /api/admin. Admins: users, invite codes, track weeks.
+// The admin page API under /api/admin. Admins: users, invite codes, feature switches, track weeks.
 // Admins and setters: the problem bank, the schedule view, day pins (PLAN §1). Lessons come from git (dsa track import).
 // Only the future can be changed: today's problem and started weeks are already out.
 import { Router } from "express";
 import type pg from "pg";
 import { z } from "zod";
-import { ROLES, type PasswordResetByAdmin, type Schedule } from "@dailydsa/shared";
+import { setFeatureEnabled } from "@dailydsa/llm";
+import { ROLES, type FeatureFlags, type PasswordResetByAdmin, type Schedule } from "@dailydsa/shared";
 import {
-  adminUsers, bankDepth, deleteInvite, invites, pinDay, previewPicks, scheduleDays, scheduleWeek, staffProblems, staffTracks, trackWeeks,
+  adminUsers, bankDepth, deleteInvite, featureFlags, FLAG_KEYS, invites, pinDay, previewPicks, scheduleDays, scheduleWeek, staffProblems, staffTracks, trackWeeks,
   unpinDay, unscheduleWeek, updateInvite, updateUser,
 } from "../admin.js";
 import { me, requireRole } from "../auth.js";
@@ -30,6 +31,8 @@ const InviteCreate = z.object({ maxUses: MaxUses.default(1), role: Role.default(
 const InvitePatch = z
   .object({ disabled: z.boolean().optional(), maxUses: MaxUses.optional(), expiresAt: ExpiresAt.nullable().optional() })
   .refine((o) => Object.values(o).some((v) => v !== undefined), "Nothing to change.");
+const FlagKeyParam = z.enum(FLAG_KEYS);
+const FlagPatch = z.object({ enabled: z.boolean() });
 const PinBody = z.object({ slug: Slug });
 const WeekBody = z.object({ pattern: Slug });
 const ScheduleQuery = z.object({ from: Day.optional(), to: Day.optional() });
@@ -39,7 +42,7 @@ export const MAX_SCHEDULE_DAYS = 400;
 
 const notFuture = (what: string) => badRequest(`${what} is already out; only future days can be changed.`, "not_future");
 
-export function adminRoutes({ pool, now }: { pool: pg.Pool; now: () => Date }): Router {
+export function adminRoutes({ pool, now, aiConfigured }: { pool: pg.Pool; now: () => Date; aiConfigured: boolean }): Router {
   const r = Router();
   const admin = requireRole("admin");
   const staff = requireRole("admin", "setter");
@@ -102,6 +105,22 @@ export function adminRoutes({ pool, now }: { pool: pg.Pool; now: () => Date }): 
     if (result === "missing") throw notFound("No such invite code.");
     if (result === "used") throw conflict("This code has been used; disable it instead.", "invite_used");
     res.status(204).end();
+  });
+
+  // ───────────── feature switches (admin) ─────────────
+
+  const flags = async (): Promise<FeatureFlags> => ({ aiConfigured, features: await featureFlags(pool) });
+
+  r.get("/admin/features", admin, async (_req, res) => {
+    res.json(await flags());
+  });
+
+  /** Takes effect on the next request; an answer already streaming finishes. */
+  r.patch("/admin/features/:key", admin, async (req, res) => {
+    const key = parse(FlagKeyParam, req.params.key);
+    const { enabled } = parse(FlagPatch, req.body);
+    await setFeatureEnabled(pool, key, enabled, me(req).id);
+    res.json(await flags());
   });
 
   // ───────────── problems, schedule, pins (admin + setter) ─────────────

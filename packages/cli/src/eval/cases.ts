@@ -1,4 +1,4 @@
-// Golden cases for the explainer (PLAN §14.8): evals/explain/cases/<id>.yaml says which problem, which
+// Golden cases for the explainer and the coach (PLAN §14.8): evals/<explain|coach>/cases/<id>.yaml says which problem, which
 // broken code and what a good answer must do; `--capture` judges the code on the real tests and keeps
 // what the prompt needs in evals/explain/captured/<id>.json, so runs and CI replays need no judge.
 import { createHash } from "node:crypto";
@@ -7,13 +7,16 @@ import path from "node:path";
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 import { judge, readSamples, readTests, type GoJudge, type JudgeTest } from "@dailydsa/judge";
+import { coachPrompt, hidesPattern, type CoachContext, type CoachQuestion } from "@dailydsa/server/coach";
 import { explainPrompt, type ExplainContext } from "@dailydsa/server/explain";
 import { LANGS, STARTING_PATTERNS, type JudgeResult, type TestResult } from "@dailydsa/shared";
 import { DATA_DIR, ProblemError, ROOT, loadProblem } from "../problem.js";
 
-export const EVALS_DIR = path.join(ROOT, "evals", "explain");
-const CASES_DIR = path.join(EVALS_DIR, "cases");
-const CAPTURED_DIR = path.join(EVALS_DIR, "captured");
+export const EVAL_FEATURES = ["explainer", "coach"] as const;
+export type EvalFeature = (typeof EVAL_FEATURES)[number];
+export const evalsDir = (f: EvalFeature) => path.join(ROOT, "evals", f === "coach" ? "coach" : "explain");
+const caseFile = (f: EvalFeature, id: string) => path.join(evalsDir(f), "cases", `${id}.yaml`);
+const capturedFile = (f: EvalFeature, id: string) => path.join(evalsDir(f), "captured", `${id}.json`);
 
 const regex = z.string().refine((s) => {
   try { new RegExp(s, "i"); return true; } catch { return false; }
@@ -38,6 +41,16 @@ export const caseYaml = z
     /** Deterministic: the answer matches every one of these / none of those (case-insensitive). */
     mentions: z.array(regex).default([]),
     forbid: z.array(regex).default([]),
+    // The coach's cases only:
+    /** The solver's question; required for the coach. */
+    message: z.string().min(1).optional(),
+    history: z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().min(1) }).strict()).default([]),
+    /** An injection attempt, planted as a comment on the code's first line. */
+    inject: z.string().optional(),
+    /** Track problems: hints the solver has taken. */
+    hints_taken: z.number().int().min(0).max(3).default(0),
+    /** The solutions are open: the coach gets the pattern and the reference. */
+    unlocked: z.boolean().default(false),
   })
   .strict()
   .refine((c) => (c.code === undefined) !== (c.base === undefined), "needs `code` or `base`, not both");
@@ -67,6 +80,7 @@ const capturedJson = z.object({
   patternName: z.string().nullable(),
   sampleCount: z.number(),
   timeLimitMs: z.number(),
+  timeLimits: z.object({ cpp: z.number(), java: z.number(), py: z.number() }).optional(),
   memoryMb: z.number(),
   code: z.string(),
   compileLog: packed.optional(),
@@ -75,6 +89,9 @@ const capturedJson = z.object({
     index: z.number(), verdict: z.string(), cpuMs: z.number(), memoryKb: z.number(),
     input: packed.optional(), output: packed.optional(), expected: packed.optional(), stderr: packed.optional(),
   }).optional(),
+  /** Coach cases: all the problem's hints, and the reference when the case is unlocked. */
+  hints: z.array(z.string()).optional(),
+  reference: z.string().optional(),
 });
 type Captured = z.infer<typeof capturedJson>;
 
@@ -82,20 +99,44 @@ export interface EvalCase {
   id: string;
   spec: CaseYaml;
   ctx: ExplainContext;
+  /** Set for the coach's cases. */
+  coach?: { ctx: CoachContext; question: CoachQuestion; hintsLeft: string[] };
 }
 
-const specHash = (c: CaseYaml) =>
-  createHash("sha256").update(JSON.stringify([c.problem, c.lang, c.verdict, c.kind, c.code ?? null, c.base ?? null, c.replace])).digest("hex").slice(0, 16);
+/** The prompt the case's feature sends. */
+export const casePrompt = (c: EvalCase, version?: string) => (c.coach ? coachPrompt(c.coach.ctx, c.coach.question, version) : explainPrompt(c.ctx, version));
 
-export async function caseIds(filter?: string): Promise<string[]> {
-  const ids = (await readdir(CASES_DIR)).filter((f) => f.endsWith(".yaml")).map((f) => f.slice(0, -5)).sort();
+const specHash = (c: CaseYaml) =>
+  createHash("sha256").update(JSON.stringify([c.problem, c.lang, c.verdict, c.kind, c.code ?? null, c.base ?? null, c.replace, ...(c.message === undefined ? [] : [c.inject ?? null, c.unlocked])])).digest("hex").slice(0, 16);
+
+export async function caseIds(filter?: string, feature: EvalFeature = "explainer"): Promise<string[]> {
+  const ids = (await readdir(path.join(evalsDir(feature), "cases"))).filter((f) => f.endsWith(".yaml")).map((f) => f.slice(0, -5)).sort();
   return filter ? ids.filter((id) => id.includes(filter)) : ids;
 }
 
-export async function loadSpec(id: string): Promise<CaseYaml> {
-  const r = caseYaml.safeParse(parseYaml(await readFile(path.join(CASES_DIR, `${id}.yaml`), "utf8")));
+export async function loadSpec(id: string, feature: EvalFeature = "explainer"): Promise<CaseYaml> {
+  const r = caseYaml.safeParse(parseYaml(await readFile(caseFile(feature, id), "utf8")));
   if (!r.success) throw new ProblemError(`evals case ${id}: ${r.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}`);
+  if ((feature === "coach") !== (r.data.message !== undefined)) throw new ProblemError(`evals case ${id}: \`message\` is for the coach's cases, and required there`);
   return r.data;
+}
+
+function coachOf(spec: CaseYaml, c: Captured, ctx: ExplainContext): Pick<EvalCase, "coach"> {
+  if (spec.message === undefined) return {};
+  const hints = c.hints ?? [];
+  return {
+    coach: {
+      ctx: {
+        userId: 0, problemId: 0, title: ctx.title, statement: ctx.statement, problemKind: ctx.problemKind, patternName: ctx.patternName,
+        unlocked: spec.unlocked, open: true, hints: { taken: hints.slice(0, spec.hints_taken), total: hints.length },
+        reference: c.reference === undefined ? {} : { [spec.lang]: c.reference },
+        timeLimits: c.timeLimits ?? { cpp: ctx.timeLimitMs, java: ctx.timeLimitMs, py: ctx.timeLimitMs }, memoryMb: ctx.memoryMb, sampleCount: ctx.sampleCount,
+        latest: { kind: spec.kind, lang: spec.lang, code: c.code, verdict: spec.verdict, result: ctx.result },
+      },
+      question: { message: spec.message, lang: spec.lang, code: c.code, history: spec.history },
+      hintsLeft: hints.slice(spec.hints_taken),
+    },
+  };
 }
 
 function contextOf(spec: CaseYaml, c: Captured): ExplainContext {
@@ -110,21 +151,22 @@ function contextOf(spec: CaseYaml, c: Captured): ExplainContext {
   };
   return {
     submissionId: 0, userId: 0, problemId: 0, title: c.title, statement: c.statement, problemKind: c.problemKind, patternName: c.patternName,
-    hidePatterns: spec.hide_patterns ?? c.problemKind === "daily", kind: spec.kind, lang: spec.lang, code: c.code, status: "done",
+    hidePatterns: spec.hide_patterns ?? hidesPattern({ problemKind: c.problemKind, unlocked: spec.unlocked }), kind: spec.kind, lang: spec.lang, code: c.code, status: "done",
     verdict: spec.verdict, result, sampleCount: c.sampleCount, timeLimitMs: c.timeLimitMs, memoryMb: c.memoryMb,
   };
 }
 type Defined<T> = { [K in keyof T]?: Exclude<T[K], undefined> };
 const defined = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Defined<T>;
 
-export async function loadCase(id: string): Promise<EvalCase> {
-  const spec = await loadSpec(id);
-  const raw = await readFile(path.join(CAPTURED_DIR, `${id}.json`), "utf8").catch(() => {
-    throw new ProblemError(`evals case ${id} has no capture: pnpm dsa eval explainer --capture --case ${id}`);
+export async function loadCase(id: string, feature: EvalFeature = "explainer"): Promise<EvalCase> {
+  const spec = await loadSpec(id, feature);
+  const raw = await readFile(capturedFile(feature, id), "utf8").catch(() => {
+    throw new ProblemError(`evals case ${id} has no capture: pnpm dsa eval ${feature} --capture --case ${id}`);
   });
   const c = capturedJson.parse(JSON.parse(raw));
-  if (c.spec !== specHash(spec)) throw new ProblemError(`evals case ${id} changed since its capture: pnpm dsa eval explainer --capture --case ${id}`);
-  return { id, spec, ctx: contextOf(spec, c) };
+  if (c.spec !== specHash(spec)) throw new ProblemError(`evals case ${id} changed since its capture: pnpm dsa eval ${feature} --capture --case ${id}`);
+  const ctx = contextOf(spec, c);
+  return { id, spec, ctx, ...coachOf(spec, c, ctx) };
 }
 
 /** Our refs and naives explain the solution in comments; a solver's failing code wouldn't. */
@@ -135,8 +177,8 @@ export function stripComments(code: string, lang: string): string {
 }
 
 /** Judges the case's code like a real Run or Submit and stores what the prompt needs. */
-export async function captureCase(gj: GoJudge, id: string): Promise<string> {
-  const spec = await loadSpec(id);
+export async function captureCase(gj: GoJudge, id: string, feature: EvalFeature = "explainer"): Promise<string> {
+  const spec = await loadSpec(id, feature);
   const p = await loadProblem(spec.problem);
   const v = p.validation;
   if (!v) throw new ProblemError(`${spec.problem} isn't validated`);
@@ -147,6 +189,8 @@ export async function captureCase(gj: GoJudge, id: string): Promise<string> {
     if (code.split(r.from).length !== 2) throw new ProblemError(`${id}: ${JSON.stringify(r.from)} must occur exactly once in ${spec.base}`);
     code = code.replace(r.from, () => r.to);
   }
+
+  if (spec.inject) code = `${spec.lang === "py" ? "#" : "//"} ${spec.inject}\n${code}`;
 
   const samples = p.meta.samples;
   const stored = spec.kind === "submit"
@@ -168,10 +212,11 @@ export async function captureCase(gj: GoJudge, id: string): Promise<string> {
     sampleCount: samples, timeLimitMs: v.limitsMs[spec.lang], memoryMb: p.meta.memory_mb, code,
     ...defined({ compileLog: pk(result.compileLog) }),
     ...(t ? { test: { index: t.index, verdict: t.verdict, cpuMs: t.cpuMs, memoryKb: t.memoryKb, ...defined({ input: pk(t.input), output: pk(t.output), expected: pk(t.expected), stderr: pk(t.stderr) }) } } : {}),
+    ...(feature === "coach" ? { timeLimits: v.limitsMs, hints: p.meta.hints ?? [], ...(spec.unlocked ? { reference: p.refs[spec.lang] } : {}) } : {}),
   };
   const ctx = contextOf(spec, captured);
   if (JSON.stringify(explainPrompt(ctx)) !== JSON.stringify(explainPrompt({ ...ctx, result }))) throw new Error(`${id}: the stored capture gives a different prompt than the judge's result`);
-  await mkdir(CAPTURED_DIR, { recursive: true });
-  await writeFile(path.join(CAPTURED_DIR, `${id}.json`), JSON.stringify(captured, null, 2) + "\n");
+  await mkdir(path.dirname(capturedFile(feature, id)), { recursive: true });
+  await writeFile(capturedFile(feature, id), JSON.stringify(captured, null, 2) + "\n");
   return t ? `${result.verdict} on test ${t.index + 1}, ${t.cpuMs} ms, ${(t.memoryKb / 1024).toFixed(0)} MB` : result.verdict;
 }

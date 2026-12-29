@@ -5,6 +5,7 @@ import { createPool, migrate } from "@dailydsa/db";
 import { GoJudge } from "@dailydsa/judge";
 import { gatewayFromEnv, loadDotEnv, purgeOldLlmText } from "@dailydsa/llm";
 import { createApp } from "./app.js";
+import { purgeOldCoachMessages } from "./coach.js";
 import { loadConfig } from "./config.js";
 import { startDailyRollover } from "./daily.js";
 import { createMailer } from "./mailer.js";
@@ -20,9 +21,13 @@ const pool = createPool(config.databaseUrl);
 const log = { info: console.log, error: console.error };
 // The LLM gateway (PLAN §14.1); null = no provider configured, the AI features stay off.
 const llm = gatewayFromEnv(pool);
-log.info(llm ? `AI help on: ${llm.config.provider}, explainer model ${llm.config.features.explainer.model}` : "AI help off (no LLM_PROVIDER)");
+log.info(llm ? `AI help on: ${llm.config.provider}, explainer model ${llm.config.features.explainer.model}, coach model ${llm.config.features.coach.model}` : "AI help off (no LLM_PROVIDER)");
 // Prompts and answers are kept 30 days (PLAN §14.1): clear older ones at boot and once a day.
-const purgeLlm = () => purgeOldLlmText(pool).then((r) => r.calls + r.cache && log.info(`llm: cleared ${r.calls} old prompts, ${r.cache} cached answers`), log.error);
+const purgeLlm = () =>
+  Promise.all([purgeOldLlmText(pool), purgeOldCoachMessages(pool)]).then(
+    ([r, coach]) => r.calls + r.cache + coach && log.info(`llm: cleared ${r.calls} old prompts, ${r.cache} cached answers, ${coach} coach messages`),
+    log.error,
+  );
 void purgeLlm();
 const purgeTimer = setInterval(purgeLlm, 86_400_000).unref();
 const worker = startJudgeWorker(pool, { gj: new GoJudge(config.judgeUrl), dataDir: config.dataDir, log });

@@ -1,5 +1,5 @@
 // The admin page. Setters: schedule (day pins), the problem bank and track lessons. Admins also: track weeks,
-// users and invite codes. Only the future can be changed (the server enforces it too).
+// users, invite codes and feature switches. Only the future can be changed (the server enforces it too).
 import { useState } from "react";
 import { ROLES, type AdminUser, type InviteCode, type Role, type ScheduleDay, type StaffProblem, type StaffTrack } from "@dailydsa/shared";
 import { api, errorMessage } from "../../api";
@@ -13,20 +13,20 @@ import { Icon } from "../../components/Icon";
 import { Link, useRouter } from "../../router";
 import { TracksTab } from "./Lessons";
 
-type Tab = "schedule" | "problems" | "tracks" | "users" | "invites";
+type Tab = "schedule" | "problems" | "tracks" | "users" | "invites" | "features";
 
 export function Admin() {
   const me = useMe();
   const { path, navigate } = useRouter();
   const isAdmin = me.role === "admin";
-  const tabs: [Tab, string][] = [["schedule", "Schedule"], ["problems", "Problems"], ["tracks", "Tracks"], ...(isAdmin ? ([["users", "Users"], ["invites", "Invite codes"]] as [Tab, string][]) : [])];
+  const tabs: [Tab, string][] = [["schedule", "Schedule"], ["problems", "Problems"], ["tracks", "Tracks"], ...(isAdmin ? ([["users", "Users"], ["invites", "Invite codes"], ["features", "Features"]] as [Tab, string][]) : [])];
   const want = path.split("/")[2] as Tab | undefined;
   const tab: Tab = tabs.some(([t]) => t === want) ? want! : "schedule";
   useTitle(`Admin · ${tabs.find(([t]) => t === tab)![1]}`);
 
   return (
     <main className="page">
-      <div className="page-head"><div><h1>Admin</h1><p>{isAdmin ? "Schedule, problems, lessons, users and invites." : "Schedule, problem bank and lessons."}</p></div></div>
+      <div className="page-head"><div><h1>Admin</h1><p>{isAdmin ? "Schedule, problems, lessons, users, invites and features." : "Schedule, problem bank and lessons."}</p></div></div>
       <div className="tabs admin-tabs" role="tablist">
         {tabs.map(([t, label]) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => navigate(`/admin/${t}`, { replace: true })}>{label}</button>
@@ -38,6 +38,7 @@ export function Admin() {
       {tab === "tracks" && <TracksTab />}
       {tab === "users" && isAdmin && <UsersTab />}
       {tab === "invites" && isAdmin && <InvitesTab />}
+      {tab === "features" && isAdmin && <FeaturesTab />}
     </main>
   );
 }
@@ -476,6 +477,40 @@ function InvitesTab() {
           </table>
         </div>
       )}
+    </div>
+  );
+}
+
+/** On/off switches for site features; they apply from the next request, no restart. */
+function FeaturesTab() {
+  const flags = useLoad(() => api.admin.features(), []);
+  const a = useAction(flags.reload);
+  if (flags.error) return <LoadError error={flags.error} retry={flags.reload} />;
+  if (!flags.data) return <SkeletonRows n={2} />;
+  return (
+    <div className="stack">
+      {a.error && <Notice tone="bad">{a.error}</Notice>}
+      {!flags.data.aiConfigured && <Notice tone="warn">This server has no AI provider set up, so AI features stay off whatever their switch says.</Notice>}
+      <div className="card table-wrap">
+        <table className="table">
+          <thead><tr><th>Feature</th><th>State</th><th>Last changed</th><th /></tr></thead>
+          <tbody>
+            {flags.data.features.map((f) => (
+              <tr key={f.key}>
+                <td><strong>{f.name}</strong><div className="small muted">{f.description}</div></td>
+                <td><span className={`badge ${f.enabled ? "badge-ok" : "badge-bad"}`}>{f.enabled ? "On" : "Off"}</span></td>
+                <td className="small muted nowrap">{fmtStamp(f.updatedAt)}{f.updatedBy && ` · ${f.updatedBy.name}`}</td>
+                <td className="r nowrap">
+                  <button className="btn btn-sm btn-ghost" disabled={a.busy !== null} aria-label={`Turn ${f.enabled ? "off" : "on"} ${f.name}`}
+                    onClick={() => void a.act(f.key, () => api.admin.setFeature(f.key, !f.enabled))}>
+                    {f.enabled ? "Turn off" : "Turn on"}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

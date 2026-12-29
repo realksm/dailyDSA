@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./coach": "./src/coach.ts",
     "./explain": "./src/explain.ts",
     "./users": "./src/users.ts",
     "./password": "./src/password.ts"

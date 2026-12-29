@@ -791,6 +791,20 @@ body[data-dragging] .split-x::after, body[data-dragging] .split-y::after { backg
 .explain-text p:last-child { margin-bottom: 0; }
 .explain-foot { margin: 2px 0 0; }
 
+/* the AI coach: a conversation in the left pane; its answers use the hint's left-rule box */
+.coach { display: flex; flex-direction: column; gap: 12px; }
+.coach h2 { font-size: 16px; }
+.coach > p { margin: 0; }
+.coach-starters { display: flex; flex-wrap: wrap; gap: 8px; }
+.coach-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.coach-log:empty { display: none; }
+.coach-msg { padding: 10px 14px; min-width: 0; overflow-wrap: anywhere; }
+.coach-assistant { border-left: 3px solid var(--primary); background: var(--sunk); border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+.coach-user { border: 1px solid var(--line); border-radius: var(--r-sm); margin-left: 32px; }
+.coach-q { margin: 0; font-size: 14px; line-height: 1.55; white-space: pre-wrap; }
+.coach-form { display: flex; gap: 8px; align-items: flex-end; }
+.coach-form textarea { flex: 1; min-width: 0; font-family: inherit; font-size: 14px; }
+
 /* ════════════════ Streak character: ink outlines, hard offset shadows, heavy display type ════════════════ */
 .topbar { background: var(--bg); border-bottom: 2px solid var(--ink); }
 .brand { font: 800 20px/1 var(--display); letter-spacing: -0.03em; }
