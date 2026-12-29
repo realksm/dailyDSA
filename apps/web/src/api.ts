@@ -151,6 +151,9 @@ export const api = {
   programme: () => call<ProgrammeView>("GET", "/programme"),
   claimReferral: (code: string) => call<void>("POST", "/programme/referral", { code }),
 
+  startTest: () => call<ProgrammeView>("POST", "/programme/test/start", {}),
+  finishTest: () => call<void>("POST", "/programme/test/finish", {}),
+
   // tracks
   tracks: () => call<TrackLibrary>("GET", "/tracks"),
   track: (pattern: string) => call<TrackView>("GET", `/tracks/${enc(pattern)}`),

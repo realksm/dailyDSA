@@ -110,6 +110,10 @@ Pin a problem to a future day, choose which track runs each week, and manage pro
 - Custom checkers for problems that accept more than one correct answer
 - Limits calibrated from each language's reference solution
 
+**Certification programme** (behind a feature switch)
+- 12 weeks at the member's own pace, a free first week, progress on every requirement, referral links
+- A timed final test: 4 unseen problems in 3 hours, picked from a private bank, with hints, solutions and AI help switched off while it runs
+
 **Accounts and admin**
 - Invite-only signup, password reset by email, rate-limited logins
 - Roles: solver, setter, admin

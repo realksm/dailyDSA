@@ -3,6 +3,7 @@
 import type pg from "pg";
 import { PROGRAMME, PROGRAMME_PRICE_INR, REFERRAL_SIGNUPS, type ProgrammeView } from "@dailydsa/shared";
 import { enrolments } from "./enrolments.js";
+import { finalTest } from "./final-test.js";
 import { addDays } from "./ist.js";
 import { createInvite } from "./users.js";
 
@@ -26,7 +27,7 @@ export async function certificationsOn(db: Db): Promise<boolean> {
   return r.rows[0]?.enabled ?? false;
 }
 
-export async function programmeView(db: Db, o: { userId: number; today: string; contact: string | null }): Promise<ProgrammeView> {
+export async function programmeView(db: Db, o: { userId: number; today: string; now: Date; contact: string | null }): Promise<ProgrammeView> {
   const e = await db.query<{ starts_on: string }>("SELECT starts_on FROM enrolments WHERE user_id = $1 AND cancelled_at IS NULL", [o.userId]);
   const startsOn = e.rows[0]?.starts_on ?? null;
 
@@ -62,6 +63,7 @@ export async function programmeView(db: Db, o: { userId: number; today: string; 
       practice: p.rows[0]!.practice,
       activeWeeks: p.rows[0]!.active,
     },
+    test: startsOn ? await finalTest(db, { userId: o.userId, startsOn, today: o.today, now: o.now }) : null,
     referral: { ...(await referralCode(db, o.userId)), rewards: await rewards(db, o.userId, o.today) },
   };
 }

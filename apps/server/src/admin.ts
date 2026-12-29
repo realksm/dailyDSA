@@ -140,6 +140,7 @@ export async function staffProblems(db: Db, today: string): Promise<StaffProblem
        FROM problems p
        LEFT JOIN patterns pt ON pt.slug = p.pattern_slug
        LEFT JOIN track_problems tp ON tp.problem_id = p.id
+      WHERE p.kind <> 'test'
       ORDER BY p.kind, p.pool NULLS LAST, pt.sort_order NULLS FIRST, tp.position NULLS FIRST, p.slug`,
     [today],
   );

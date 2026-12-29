@@ -25,7 +25,7 @@ export function problemRoutes({ pool, now, dataDir }: { pool: pg.Pool; now: () =
   r.use("/problems", requireUser);
 
   const view = async (req: Request, slug: string) => {
-    const v = await problemView(pool, { slug, user: me(req), today: istDate(now()), dataDir });
+    const v = await problemView(pool, { slug, user: me(req), today: istDate(now()), now: now(), dataDir });
     if (!v) throw notFound("No such problem.");
     return v;
   };

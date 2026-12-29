@@ -1,6 +1,6 @@
 // Enrolments in the certification programme (PLAN §16): recorded by an admin once a member has paid.
 import type pg from "pg";
-import { REFERRAL_HOLD_DAYS, referralReward, type Enrolment, type EnrolRequest } from "@dailydsa/shared";
+import { FINAL_TEST, REFERRAL_HOLD_DAYS, referralReward, type Enrolment, type EnrolRequest } from "@dailydsa/shared";
 import { addDays } from "./ist.js";
 
 type Db = pg.Pool | pg.PoolClient;
@@ -12,11 +12,17 @@ export async function enrolments(db: Db, today: string, only: { id?: number; ref
     id: number; user_id: number; name: string; email: string; starts_on: string; amount_inr: number; tax_inr: number; paid_on: string; reference: string;
     created_at: Date; by_id: number | null; by_name: string | null; cancelled_at: Date | null; cancel_reason: string | null;
     ref_id: number | null; ref_name: string; ref_email: string; referral_inr: number; referral_paid_at: Date | null; referral_reference: string | null;
+    test_attempts: number; test_best: number;
   }>(
     `SELECT e.id, e.user_id, u.name, u.email::text AS email, e.starts_on, e.amount_inr, e.tax_inr, e.paid_on, e.reference, e.created_at,
             b.id AS by_id, b.name AS by_name, e.cancelled_at, e.cancel_reason,
-            f.id AS ref_id, f.name AS ref_name, f.email::text AS ref_email, e.referral_inr, e.referral_paid_at, e.referral_reference
+            f.id AS ref_id, f.name AS ref_name, f.email::text AS ref_email, e.referral_inr, e.referral_paid_at, e.referral_reference,
+            t.attempts AS test_attempts, t.best AS test_best
        FROM enrolments e JOIN users u ON u.id = e.user_id LEFT JOIN users b ON b.id = e.created_by LEFT JOIN users f ON f.id = e.referred_by
+       CROSS JOIN LATERAL (
+         SELECT count(*)::int AS attempts, coalesce(max(solved), 0)::int AS best FROM (
+           SELECT (SELECT count(DISTINCT s.problem_id) FROM submissions s WHERE s.test_attempt_id = a.id AND s.kind = 'submit' AND s.verdict = 'AC') AS solved
+             FROM test_attempts a WHERE a.enrolment_id = e.id) x) t
       WHERE ($1::int IS NULL OR e.id = $1) AND ($2::int IS NULL OR e.referred_by = $2)
       ORDER BY e.cancelled_at IS NOT NULL, e.starts_on DESC, e.id DESC`,
     [only.id ?? null, only.referrer ?? null],
@@ -27,6 +33,7 @@ export async function enrolments(db: Db, today: string, only: { id?: number; ref
       id: e.id, user: { id: e.user_id, name: e.name, email: e.email }, startsOn: e.starts_on, amountInr: e.amount_inr, taxInr: e.tax_inr, paidOn: e.paid_on,
       reference: e.reference, createdAt: e.created_at.toISOString(), createdBy: e.by_id === null ? null : { id: e.by_id, name: e.by_name! },
       cancelled: e.cancelled_at ? { at: e.cancelled_at.toISOString(), reason: e.cancel_reason! } : null,
+      test: { attempts: e.test_attempts, best: e.test_best, passed: e.test_best >= FINAL_TEST.toPass },
       referral: e.ref_id === null ? null : {
         by: { id: e.ref_id, name: e.ref_name, email: e.ref_email }, amountInr: e.referral_inr, payableFrom,
         state: e.referral_paid_at ? "paid" : e.cancelled_at ? "void" : today < payableFrom ? "waiting" : "due",

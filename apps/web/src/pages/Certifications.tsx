@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { PROGRAMME, REFERRAL_PERCENT, type ProgrammeView, type SiteFeatures } from "@dailydsa/shared";
 import { api } from "../api";
+import { FinalTestCard } from "../components/FinalTest";
 import { CopyButton, LoadError, SkeletonRows, useLoad, useTitle } from "../components/ui";
 import { fmtDay, fmtNum } from "../format";
 import { Link, useRouter } from "../router";
@@ -36,18 +37,23 @@ export function CertificationsPage() {
           <p>A {PROGRAMME.weeks}-week internship in data structures and algorithms, on dailyDSA.</p>
         </div>
       </div>
-      {p.error ? <LoadError error={p.error} retry={p.reload} /> : !p.data ? <SkeletonRows n={5} /> : <Programme v={p.data} />}
+      {p.error ? <LoadError error={p.error} retry={p.reload} /> : !p.data ? <SkeletonRows n={5} /> : <Programme v={p.data} onView={(v) => p.setData(() => v)} reload={p.reload} />}
     </main>
   );
 }
 
-function Programme({ v }: { v: ProgrammeView }) {
+function Programme({ v, onView, reload }: { v: ProgrammeView; onView: (v: ProgrammeView) => void; reload: () => void }) {
+  // From the moment it can be started, the test is what the member came for: it goes first.
+  const testFirst = v.test && v.test.state !== "locked";
+  const test = v.test && <div className="cert-grid"><FinalTestCard t={v.test} onView={onView} reload={reload} /></div>;
   return (
     <div className="stack" style={{ gap: 32 }}>
+      {testFirst && test}
       <div className="cert-grid">
         {v.enrolment ? <Progress v={v} /> : <Offer v={v} />}
         <Weeks v={v} />
       </div>
+      {!testFirst && test}
       <div className="cert-grid">
         <Sample />
         <Referral v={v} />
@@ -77,6 +83,8 @@ function Offer({ v }: { v: ProgrammeView }) {
   );
 }
 
+const TEST_STATE = { locked: "Not open yet", preparing: "Being prepared", ready: "Ready to start", running: "Running", failed: "Not passed" };
+
 function Progress({ v }: { v: ProgrammeView }) {
   const rows: [string, number, number][] = [
     ["Track problems", v.progress.ladder, PROGRAMME.ladder],
@@ -94,7 +102,7 @@ function Progress({ v }: { v: ProgrammeView }) {
             <progress value={Math.min(n, of)} max={of} aria-label={label} />
           </div>
         ))}
-        <div className="row"><span>Final test</span><span className="badge">Not open yet</span></div>
+        <div className="row"><span>Final test</span>{v.test?.state === "passed" ? <span className="badge badge-ok">Passed</span> : <span className="badge">{v.test ? TEST_STATE[v.test.state] : "Not open yet"}</span>}</div>
         <div className="row"><span>Admin review</span><span className="badge">After the test</span></div>
       </div>
       <p className="muted small" style={{ marginTop: 16 }}>Problems solved after opening their solution don't count. Practise on dailies from the <Link to="/archive">Archive</Link>.</p>

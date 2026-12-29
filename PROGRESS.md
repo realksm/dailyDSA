@@ -322,7 +322,7 @@ Built with the `new-track` skill, one track at a time: lesson (`problems/_tracks
 
 **8. Heaps / top-k** (`heaps-top-k`): **done 2026-12-29**. 1 `tank-relief` (replaces the k-th largest, too close to the dailies `leaderboard-top` and `nearest-drops`; the size-k heap is the lesson's first template and the diagram), 2 `bell-towers` (endless lists instead of k given ones), 3 `boat-hire`, 4 `third-offer` (a one-third rank instead of the median), 5 `clinic-queue` (k servers, urgency); weekend `set-menus` (sum of the k cheapest pairs) and `gate-towns` (Dijkstra with gates that open every wᵢ minutes).
 
-Next action: the final test, PLAN §16.10 step 3. Its problems need a place outside this public repo (user to choose).
+Next action: PLAN §16.10 step 4 (admin review, certificate page, PDF). It needs the registered business name and who signs (the user shares them later).
 
 ### Weekday bank plan (agreed 2026-11-22) — **done 2026-11-22 (52)**
 
@@ -364,6 +364,13 @@ Target 24 = **3 per pattern**: 17 new (3 two pointers, 2 for each other pattern)
 - **Data kept:** prompts and answers with solver code are kept 30 days for debugging (PLAN §14.1). Confirm, and say so on the Account page.
 
 ## Session log
+
+- **2026-12-29 (67)** — **Final test** (PLAN §16.10 step 3), migration 020. The user approved a private repo for its problems, normal verdicts, unlimited submissions and a clock that can't be paused.
+  - **Server** (`final-test.ts`): opens on the first day of week 12; picks 4 random problems the member hasn't had, from different patterns as far as possible; 3 hours by the server's clock; 2 attempts 7 days apart. A submission belongs to the attempt it was sent in (`submissions.test_attempt_id`), so late judging still counts, and it never touches `user_problems` (streaks, history, practice count). `testLockdown` answers hints, solutions, coach and explainer with 403 `test_running` on every problem while a test runs. A failing hidden test shows its verdict but not its data.
+  - **Web:** `FinalTest.tsx` (card on the Certifications tab, clock and problem links on the problem page). Starting needs a laptop. Admin → Certifications shows attempts and the best result.
+  - **Bank:** private repo `dailyDSA-tests`, next to this one or at `TEST_BANK_DIR`; `--bank` on the CLI; `kind: test` is refused here and eval captures of it are refused. 12 problems, all validated, compared with a separate brute force on 1,500 random cases each, and imported into the dev DB.
+  - **Not covered:** lessons, a member's own old code and other websites stay reachable during a test. The bank is not part of the Docker images: on the live server (7b) it has to be imported from a checkout of the private repo.
+  - **Flaky `ETIMEDOUT` in db tests:** the connection to the test's own server on 127.0.0.1 fails after ~300 ms in short bursts. It hits any db test file and passes on a rerun; the cause on this computer is not known.
 
 - **2026-12-29 (66)** — **Heaps / top-k track** (`new-track` skill), the last of the 8: 5 ladder + 2 weekend problems, lesson, `heapTopK` diagram (the 3 largest of a stream). Seeds 103_000–109_000. Limits at the 500 ms floor except Python: 700 `bell-towers`, 800 `set-menus`, 1100 `clinic-queue` and `gate-towns`. Every reference also compared with a separate brute force on 1,500 small random cases; samples checked by hand; both lesson examples run in C++/Java/Python. Coach eval cases for the two weekend problems added and captured (no AI calls). The landing page hides "Planned next" now that no pattern is left. `admin.test.ts` counted on heaps never having been imported; it now removes that track inside its own transaction. Full run: 256 of 256. Browser check: `.tmp/explain/track-user.mts` (one temporary admin per theme, `rm` deletes them) and `track.mjs`.
 - **2026-12-29 (65)** — **Simple 1D DP track** (`new-track` skill): 5 ladder + 2 weekend problems, lesson, `oneDimDp` diagram (fewest coins; new `.pd-axis` label style). Seeds 96_000–102_000. Limits at the 500 ms floor except Python 600 on `bolt-packs`; every naive TLEs on 5 tests. Every reference also compared with a separate brute force on 1,500 small random cases; samples checked by hand; both lesson examples run in C++/Java/Python. Coach eval cases for the two weekend problems added and captured (local judge only, no AI calls). Tests: 253 of 256 in the full run; the other 3 (`problems.test.ts`, `solutions.test.ts`) hit the known `ETIMEDOUT` and passed when rerun. For browser checks: use one account per theme, since the theme is saved to the account.

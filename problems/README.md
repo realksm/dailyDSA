@@ -17,6 +17,20 @@ pnpm dsa list                     # state of every problem and track
 
 New folders get `ref.cpp/java/py` already written as the editor template of `_template`'s example `input:`. Once you change `input:`, regenerate them with `pnpm dsa template` (the folder won't load until they match).
 
+## Final test problems
+
+The certification programme's final test (PLAN §16.3) uses problems nobody has seen, and this repo is public. They live in the private repo `dailyDSA-tests`, checked out next to this one (or anywhere, with `TEST_BANK_DIR` set to it), in the same format with `kind: test` and a `pattern` (needed, never shown).
+
+```sh
+pnpm dsa new my-problem --bank        # creates it in the private repo
+pnpm dsa validate my-problem          # template, validate and import find a slug in either place
+pnpm dsa import --all --bank          # --all and list look at one place at a time
+```
+
+A `kind: test` problem in this repo, or any other kind in the bank, is refused. Never mention a test problem's name or idea in this repo, its commits or its evals. To retire one that got out, set `active = false` in the database. A member never gets the same problem twice, so two attempts need at least 8 active ones.
+
+## Committing
+
 Commit `validation.json` with the problem. Editing any source file makes it stale, and `import` refuses until you re-validate.
 Generated tests are **not** committed; they go to `.data/tests/<slug>/<hash>/` and can be regenerated from `gen.py`.
 

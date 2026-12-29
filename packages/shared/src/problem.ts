@@ -1,7 +1,10 @@
 import type { Lang } from "./lang.js";
 
-/** daily = the bank (weekday/weekend pools); track = a ladder problem, never picked as daily (PLAN §2). */
-export const PROBLEM_KINDS = ["daily", "track"] as const;
+/**
+ * daily = the bank (weekday/weekend pools); track = a ladder problem, never picked as daily (PLAN §2);
+ * test = a final-test problem from the private repo, only seen inside a running test (PLAN §16.3).
+ */
+export const PROBLEM_KINDS = ["daily", "track", "test"] as const;
 export type ProblemKind = (typeof PROBLEM_KINDS)[number];
 
 export const POOLS = ["weekday", "weekend"] as const;

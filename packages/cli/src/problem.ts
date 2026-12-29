@@ -9,6 +9,10 @@
 //   wrong.cpp        required with a checker: a wrong solution the checker must reject
 //   validation.json  written by `dsa validate` only — never edit by hand
 //
+// Final-test problems (`kind: test`, PLAN §16.3) have the same format but live in the private repo
+// (BANK_DIR), because this one is public. loadProblem finds a slug in either place, and refuses a test
+// problem here or any other kind there.
+//
 // Track problems (`kind: track`) have no `pattern` or `position`: both come from their track's
 // ladder file, problems/_tracks/<pattern>.yaml, which lists the ladder in order. The order lives
 // in one place, and changing it needs no re-validation.
@@ -23,6 +27,8 @@ export const ROOT = path.resolve(process.env.DSA_ROOT ?? process.cwd());
 export const PROBLEMS_DIR = path.join(ROOT, "problems");
 export const DATA_DIR = path.resolve(process.env.DATA_DIR ?? path.join(ROOT, ".data"));
 export const TRACKS_DIR = path.join(PROBLEMS_DIR, "_tracks");
+/** The private repo with the final test's problems: a checkout next to this one, or TEST_BANK_DIR. */
+export const BANK_DIR = path.join(path.resolve(process.env.TEST_BANK_DIR ?? path.join(ROOT, "..", "dailyDSA-tests")), "problems");
 export const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 
 const ident = z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/, "must be an identifier");
@@ -58,6 +64,8 @@ export const problemYaml = z
   .superRefine((p, ctx) => {
     const issue = (message: string) => ctx.addIssue({ code: "custom", message });
     if (p.kind === "daily" && !p.pool) issue("daily problems need `pool: weekday | weekend`");
+    if (p.kind === "test" && p.pool) issue("test problems have no pool");
+    if (p.kind === "test" && !p.pattern) issue("test problems need `pattern` (a test mixes patterns; members never see it)");
     if (p.kind === "track" && p.pool) issue("track problems have no pool");
     if (p.pool === "weekend" && !p.pattern) issue("weekend problems need `pattern`");
     if (p.kind === "track" && p.pattern) issue("track problems get their pattern from the ladder in problems/_tracks/<pattern>.yaml: remove `pattern`");
@@ -118,10 +126,18 @@ const read = (p: string) => readFile(p, "utf8").then((s) => s.replace(/\r\n/g, "
 
 export class ProblemError extends Error {}
 
+/** The problem's folder, here or in the test bank. A slug in both would be ambiguous, so it is refused. */
+export async function problemDir(slug: string): Promise<string | undefined> {
+  const found = [];
+  for (const root of [PROBLEMS_DIR, BANK_DIR]) if (await exists(path.join(root, slug))) found.push(path.join(root, slug));
+  if (found.length > 1) throw new ProblemError(`${slug} exists both in problems/ and in the test bank: rename one`);
+  return found[0];
+}
+
 export async function loadProblem(slug: string): Promise<ProblemFolder> {
   if (!SLUG.test(slug)) throw new ProblemError(`bad slug "${slug}" (lowercase letters, digits, dashes)`);
-  const dir = path.join(PROBLEMS_DIR, slug);
-  if (!(await exists(dir))) throw new ProblemError(`no folder ${path.relative(ROOT, dir)}`);
+  const dir = await problemDir(slug);
+  if (!dir) throw new ProblemError(`no folder problems/${slug}, here or in ${BANK_DIR}`);
   const f = (name: string) => path.join(dir, name);
 
   const missing = [];
@@ -135,6 +151,9 @@ export async function loadProblem(slug: string): Promise<ProblemFolder> {
     throw new ProblemError(`${slug}/problem.yaml:\n${parsed.error.issues.map((i) => `  - ${i.path.join(".") || "(root)"}: ${i.message}`).join("\n")}`);
   }
   const meta = parsed.data;
+  const inBank = path.dirname(dir) === BANK_DIR;
+  if (meta.kind === "test" && !inBank) throw new ProblemError(`${slug}: this repo is public. Test problems belong in ${BANK_DIR}`);
+  if (meta.kind !== "test" && inBank) throw new ProblemError(`${slug}: only \`kind: test\` problems belong in the test bank`);
   const track = await ladderSpot(slug, meta.kind === "track");
   const pattern = track?.pattern ?? meta.pattern;
   const hasChecker = await exists(f("checker.py"));
@@ -168,9 +187,9 @@ export async function loadProblem(slug: string): Promise<ProblemFolder> {
   };
 }
 
-export async function listProblems(): Promise<string[]> {
-  if (!(await exists(PROBLEMS_DIR))) return [];
-  const entries = await readdir(PROBLEMS_DIR, { withFileTypes: true });
+export async function listProblems(dir = PROBLEMS_DIR): Promise<string[]> {
+  if (!(await exists(dir))) return [];
+  const entries = await readdir(dir, { withFileTypes: true });
   return entries.filter((e) => e.isDirectory() && !e.name.startsWith("_")).map((e) => e.name).sort();
 }
 

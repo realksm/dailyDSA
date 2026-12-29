@@ -7,6 +7,7 @@ import type pg from "pg";
 import type { Gateway } from "@dailydsa/llm";
 import { loadUser } from "./auth.js";
 import type { Config } from "./config.js";
+import { testLockdown } from "./final-test.js";
 import { errorHandler, HttpError, notFoundHandler } from "./errors.js";
 import { createMailer, type Mailer } from "./mailer.js";
 import { adminRoutes } from "./routes/admin.js";
@@ -68,6 +69,7 @@ export function createApp(deps: AppDeps): express.Express {
   api.use(healthRoutes(pool));
   api.use(authRoutes({ pool, config, mailer: deps.mailer ?? createMailer(config), logError }));
   const now = deps.now ?? (() => new Date());
+  api.use(testLockdown(pool, now)); // before the routes it closes
   api.use(dailyRoutes({ pool, now }));
   api.use(problemRoutes({ pool, now, dataDir: config.dataDir }));
   api.use(submissionRoutes({ pool, now, onQueued: deps.onQueued ?? (() => {}), llm: deps.llm ?? null }));

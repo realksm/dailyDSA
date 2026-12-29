@@ -10,6 +10,7 @@ import { CoachPanel } from "../components/Coach";
 import { SolutionsPanel } from "../components/Solutions";
 import { ResultView } from "../components/Result";
 import { SolvedReveal } from "../components/SolvedReveal";
+import { TestBar } from "../components/FinalTest";
 import { Icon } from "../components/Icon";
 import { CopyButton, LoadError, Notice, Skeleton, StatusBadge, useLoad, useTitle, VerdictBadge } from "../components/ui";
 import { Link, useRouter } from "../router";
@@ -100,6 +101,7 @@ function DraftNote({ dirty, stored, everSent }: { dirty: boolean; stored: boolea
 function Solve({ p, refresh, replace }: { p: ProblemView; refresh: () => void; replace: (v: ProblemView) => void }) {
   const [leftTab, setLeftTab] = useState<"statement" | "solutions" | "coach">("statement");
   const coach = useCoach(p.slug, p.solutionsUnlocked || p.canUnlockSolutions);
+  const inTest = p.test !== null; // the final test: no solutions, hints, coach, notes or pattern
   const ask = useConfirm();
   const { prefs } = usePrefs();
   const { search } = useRouter();
@@ -220,9 +222,9 @@ function Solve({ p, refresh, replace }: { p: ProblemView; refresh: () => void; r
         setSub(v);
         if (v.status === "done") {
           if (v.kind === "submit") {
-            if (v.verdict === "AC" && p.status !== "solved") setJustSolved(true);
+            if (v.verdict === "AC" && p.status !== "solved" && !inTest) setJustSolved(true);
             refresh(); // status, solved time, pattern reveal
-            if (v.verdict === "AC") refreshStreak(); // the top-bar chip
+            if (v.verdict === "AC" && !inTest) refreshStreak(); // the top-bar chip
           }
           return;
         }
@@ -237,7 +239,7 @@ function Solve({ p, refresh, replace }: { p: ProblemView; refresh: () => void; r
       stop = true;
       clearTimeout(timer);
     };
-  }, [subId, subDone, p.status, refresh, refreshStreak]);
+  }, [subId, subDone, p.status, inTest, refresh, refreshStreak]);
 
   const pending = sending !== null || (sub !== null && sub.status !== "done");
   const coolLeftMs = Math.max(0, cooldownUntil - Date.now());
@@ -343,7 +345,7 @@ function Solve({ p, refresh, replace }: { p: ProblemView; refresh: () => void; r
   return (
     <div className="solve fluid" ref={solveRef} style={{ gridTemplateColumns: `${leftPct}% 1fr` }}>
       <section className="solve-left" aria-label="Problem">
-        <div className="tabs left-tabs" role="tablist">
+        {p.test ? <TestBar slug={p.slug} test={p.test} /> : <div className="tabs left-tabs" role="tablist">
           <button role="tab" aria-selected={leftTab === "statement"} onClick={() => setLeftTab("statement")}>Statement</button>
           <button role="tab" aria-selected={leftTab === "solutions"} onClick={() => setLeftTab("solutions")}>
             Solutions{!p.solutionsUnlocked && <span className="count" aria-label="locked">· locked</span>}
@@ -354,7 +356,7 @@ function Solve({ p, refresh, replace }: { p: ProblemView; refresh: () => void; r
             </button>
           )}
           <TabInk />
-        </div>
+        </div>}
         <div className="solve-left-inner">
           <p className="phone-note"><Icon name="laptop" /><span>Read it here, solve it on a laptop: the editor needs a bigger screen.</span></p>
           <div key={leftTab} className="tab-panel">
@@ -542,7 +544,7 @@ function Statement({ p, onChange, justSolved, onUseSample }: {
       <div className="prob-meta">
         <StatusBadge status={p.status} />
         {p.track && <span className="badge">Ladder {p.track.position}</span>}
-        {p.pattern ? <span className={`badge badge-primary${justSolved && !p.track ? " badge-reveal" : ""}`}>{p.pattern.name}</span> : <span className="badge">Pattern hidden until solved</span>}
+        {p.pattern ? <span className={`badge badge-primary${justSolved && !p.track ? " badge-reveal" : ""}`}>{p.pattern.name}</span> : p.kind !== "test" && <span className="badge">Pattern hidden until solved</span>}
         {p.dailyDays.length > 0 && <DailyDays days={p.dailyDays} />}
         {p.track && p.track.hints > 0 && (
           <button className="badge badge-btn" onClick={jumpToHints} aria-label={`Hints: ${p.track.hintsUsed} of ${p.track.hints} used. Go to hints`}>
@@ -557,7 +559,7 @@ function Statement({ p, onChange, justSolved, onUseSample }: {
         <span>Memory <b>{lim.memoryMb} MB</b></span>
       </div>
 
-      {p.status === "solved" && p.note !== undefined && <NoteBox p={p} onChange={onChange} />}
+      {p.status === "solved" && p.kind !== "test" && p.note !== undefined && <NoteBox p={p} onChange={onChange} />}
 
       <Markdown>{p.statementMd}</Markdown>
 
@@ -601,7 +603,7 @@ function Statement({ p, onChange, justSolved, onUseSample }: {
           )}
         </p>
       )}
-      {p.status !== "new" && (
+      {p.status !== "new" && p.kind !== "test" && (
         <p className="small" style={{ marginTop: 28 }}>
           <Link to={`/history?problem=${encodeURIComponent(p.slug)}`}>Your submissions for this problem</Link>
         </p>

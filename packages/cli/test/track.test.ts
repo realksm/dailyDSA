@@ -12,7 +12,8 @@ const scratch = await mkdtemp(path.join(tmpdir(), "dsa-track-"));
 await cp(path.resolve("problems/_template"), path.join(scratch, "problems/_template"), { recursive: true });
 process.env.DSA_ROOT = scratch;
 process.env.DATA_DIR = path.join(scratch, ".data");
-const { ladderYaml, loadProblem, readLadder } = await import("../src/problem.js");
+process.env.TEST_BANK_DIR = path.join(scratch, "private");
+const { BANK_DIR, ladderYaml, listProblems, loadProblem, PROBLEMS_DIR, readLadder } = await import("../src/problem.js");
 const { checkTrack, createProblemFolder, scaffoldTrack } = await import("../src/track.js");
 const { syncLadder } = await import("../src/importer.js");
 afterAll(() => rm(scratch, { recursive: true, force: true }));
@@ -32,6 +33,25 @@ describe("ladder file schema", () => {
     expect(errors({ ladder: ["a", "a"] })).toContain("only be in the ladder once");
     expect(errors({ ladder: ["Not A Slug"] })).toContain("must be a problem slug");
     expect(errors({ ladder: ["a"], title: "x" })).not.toBe("");
+  });
+});
+
+describe("the final test's bank", () => {
+  const yaml = async (kind: string) =>
+    (await readFile(path.join(PROBLEMS_DIR, "_template/problem.yaml"), "utf8")).replace(/^kind:.*$/m, `kind: ${kind}`).replace(/^pool:.*\n/m, kind === "test" ? "" : "pool: weekday\n");
+  it("takes test problems in the private repo only, and nothing else there", async () => {
+    await createProblemFolder("bank-ok", await yaml("test"), BANK_DIR);
+    expect((await loadProblem("bank-ok")).meta.kind).toBe("test");
+    expect(await listProblems(BANK_DIR)).toEqual(["bank-ok"]);
+    expect(await listProblems()).not.toContain("bank-ok");
+
+    await createProblemFolder("bank-leak", await yaml("test"));
+    expect(await message(loadProblem("bank-leak"))).toContain("this repo is public");
+    await createProblemFolder("bank-daily", await yaml("daily"), BANK_DIR);
+    expect(await message(loadProblem("bank-daily"))).toContain("only `kind: test`");
+    await createProblemFolder("bank-leak", await yaml("test"), BANK_DIR);
+    expect(await message(loadProblem("bank-leak"))).toContain("both");
+    for (const dir of [path.join(PROBLEMS_DIR, "bank-leak"), BANK_DIR]) await rm(dir, { recursive: true });
   });
 });
 

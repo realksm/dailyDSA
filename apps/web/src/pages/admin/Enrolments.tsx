@@ -1,6 +1,6 @@
 // Admin → Certifications (PLAN §16): record a payment made outside the site, which enrols the member.
 import { useState } from "react";
-import { PROGRAMME_PRICE_INR, REFERRAL_PERCENT } from "@dailydsa/shared";
+import { FINAL_TEST, PROGRAMME_PRICE_INR, REFERRAL_PERCENT } from "@dailydsa/shared";
 import { api } from "../../api";
 import { fmtDay, fmtNum, fmtStamp } from "../../format";
 import { LoadError, Notice, SkeletonRows, useLoad } from "../../components/ui";
@@ -50,7 +50,7 @@ export function EnrolmentsTab() {
       ) : (
         <div className="card table-wrap">
           <table className="table">
-            <thead><tr><th>Member</th><th>State</th><th>Starts</th><th className="r">Paid</th><th>Reference</th><th>Referral</th><th>Recorded</th><th /></tr></thead>
+            <thead><tr><th>Member</th><th>State</th><th>Starts</th><th className="r">Paid</th><th>Reference</th><th>Final test</th><th>Referral</th><th>Recorded</th><th /></tr></thead>
             <tbody>
               {list.data.map((e) => (
                 <tr key={e.id} className={e.cancelled ? "past" : undefined}>
@@ -62,6 +62,11 @@ export function EnrolmentsTab() {
                   <td className="small nowrap">{fmtDay(e.startsOn)}</td>
                   <td className="r num nowrap">₹{fmtNum(e.amountInr)}<div className="small muted">{e.taxInr > 0 && `tax ₹${fmtNum(e.taxInr)} · `}{fmtDay(e.paidOn)}</div></td>
                   <td className="small">{e.reference}</td>
+                  <td className="small nowrap">
+                    {e.test.attempts === 0 ? <span className="muted">Not taken</span> : (
+                      <>{e.test.passed ? <span className="badge badge-ok">Passed</span> : "Not passed"}<div className="muted">best {e.test.best} of {FINAL_TEST.problems}, {e.test.attempts} {e.test.attempts === 1 ? "attempt" : "attempts"}</div></>
+                    )}
+                  </td>
                   <td className="small">
                     {!e.referral ? <span className="muted">None</span> : (
                       <>

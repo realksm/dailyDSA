@@ -368,6 +368,9 @@ A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of
 1. **Problems:** all 40 ladder problems solved, plus 15 mixed-practice problems. One solved after opening its solution doesn't count; hints and AI help are allowed but shown to the reviewer.
 2. **Duration:** at least 12 weeks since enrolment, with a solve in at least 10 of them.
 3. **Final test:** 4 unseen problems in 3 hours, pass = 3 Accepted. Hints, solutions, coach and explainer are off, and the server keeps the time. Two attempts at least 7 days apart, with different problems.
+   - Opens on the first day of week 12, whatever the other progress is. Members see each verdict and can submit without limit; a failing hidden test shows its verdict but not its data.
+   - The clock can't be paused. A submission sent before the end counts, even if it is judged later. Ending early is allowed. Cancelling the enrolment ends a running test.
+   - Test submissions stay out of history, streaks and the 15 practice problems.
 4. **Admin review:** opens once 1–3 are met. The admin sees the solves, dates, hints, AI help, the test code and close copies of other submissions, then approves, or sends it back with a reason.
 
 ### 16.4 Part 2: extension
@@ -396,18 +399,18 @@ A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of
 - The name is confirmed by the member before issue and fixed after it; an admin can correct it. An admin can revoke with a reason.
 
 ### 16.8 Data and admin
-- New tables, each added in the step that uses it: `enrolments` (member, start, payment, cancelled; done), `test_attempts` (start, end, problems, result), `certificates` (public ID, name, status, parts, who approved).
+- New tables, each added in the step that uses it: `enrolments` (member, start, payment, cancelled; done), `test_attempts` + `test_attempt_problems` (start, end, problems; the result comes from `submissions.test_attempt_id`; done), `certificates` (public ID, name, status, parts, who approved).
 - New admin tab **Certifications** (admins only): enrolments, mark as paid, review queue, extensions, revoke.
 
 ### 16.9 Needed first
 - **The 8 tracks:** done 2026-12-29.
-- **A test bank:** at least 12 problems never shown elsewhere. This repo is public, so they must be kept outside it.
+- **A test bank:** at least 12 problems never shown elsewhere. This repo is public, so they are in the private repo `dailyDSA-tests` (done 2026-12-29: 12 problems, `kind: test`, two or fewer per pattern). `problems/README.md` says how the CLI uses it. Nothing about them belongs here: no names, no ideas, no eval captures.
 - **Go-live (7b)**, before anyone pays or a QR code is printed.
 
 ### 16.10 Build order
 1. Enrolments, admin tab, mark as paid, feature switch (done 2026-12-29)
 2. Certifications tab, own-pace weeks, progress, free trial, sample, referral link (done 2026-12-29)
-3. Final test
+3. Final test (done 2026-12-29)
 4. Review, certificate page, PDF
 5. Extension (part 2)
 6. Online payment

@@ -1373,6 +1373,16 @@ span.lesson-rung[data-open] { color: var(--text); font-weight: 600; }
 .code-fold[aria-expanded="true"] .icon { transform: none; }
 
 /* Certifications (PLAN §16) */
+.test-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 10px 28px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.test-links { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+.test-links .badge { min-width: 30px; justify-content: center; font-size: 14px; }
+.test-links [aria-current] { outline: 2px solid var(--primary); outline-offset: 1px; }
+.test-clock { font-weight: 700; font-size: 18px; }
+.test-clock[data-low] { color: var(--bad); }
+.test-problems li, .test-past li { padding: 6px 0; }
+.test-problems li > :last-child { margin-left: 10px; }
+.test-past { list-style: none; padding: 12px 0 0; margin: 16px 0 0; border-top: 1px solid var(--line); }
+.test-past li { display: flex; justify-content: space-between; gap: 12px; }
 .cert-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 24px; align-items: start; }
 .cert-grid > * { min-width: 0; }
 .cert-section h2 { font-size: 20px; margin-bottom: 12px; }

@@ -20,11 +20,11 @@ export async function inFlight(db: Db, userId: number): Promise<boolean> {
 
 export async function enqueue(
   db: Db,
-  s: { userId: number; problemId: number; kind: SubmissionKind; lang: Lang; code: string; customInput: string | null },
+  s: { userId: number; problemId: number; kind: SubmissionKind; lang: Lang; code: string; customInput: string | null; testAttemptId?: number | null },
 ): Promise<number> {
   const r = await db.query<{ id: string }>(
-    `INSERT INTO submissions (user_id, problem_id, kind, lang, code, custom_input) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-    [s.userId, s.problemId, s.kind, s.lang, s.code, s.customInput],
+    `INSERT INTO submissions (user_id, problem_id, kind, lang, code, custom_input, test_attempt_id) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+    [s.userId, s.problemId, s.kind, s.lang, s.code, s.customInput, s.testAttemptId ?? null],
   );
   return Number(r.rows[0]!.id);
 }
@@ -33,9 +33,10 @@ export async function enqueue(
 export async function submissionView(db: Db, id: number, viewer: { id: number; isAdmin: boolean }): Promise<SubmissionView | undefined> {
   const r = await db.query<{
     id: string; slug: string; title: string; has_checker: boolean; kind: SubmissionKind; lang: Lang; code: string; status: SubmissionStatus;
-    queue_position: number | null; verdict: Verdict | null; result: JudgeResult | null; created_at: Date; finished_at: Date | null;
+    queue_position: number | null; verdict: Verdict | null; result: JudgeResult | null; created_at: Date; finished_at: Date | null; in_test: boolean; sample_count: number;
   }>(
     `SELECT s.id, p.slug, p.title, p.checker_py IS NOT NULL AS has_checker, s.kind, s.lang, s.code, s.status, s.verdict, s.result, s.created_at, s.finished_at,
+            s.test_attempt_id IS NOT NULL AS in_test, p.sample_count,
             CASE WHEN s.status <> 'done' THEN
               (SELECT count(*)::int FROM submissions q WHERE q.status <> 'done' AND q.id <= s.id) END AS queue_position
        FROM submissions s JOIN problems p ON p.id = s.problem_id
@@ -53,11 +54,17 @@ export async function submissionView(db: Db, id: number, viewer: { id: number; i
     status: x.status,
     queuePosition: x.queue_position,
     verdict: x.verdict,
-    result: x.result,
+    result: x.result && x.in_test && !viewer.isAdmin ? withoutHiddenTests(x.result, x.kind, x.sample_count) : x.result,
     createdAt: x.created_at.toISOString(),
     finishedAt: x.finished_at ? x.finished_at.toISOString() : null,
     explainable: false, // the route decides (routes/submissions.ts)
   };
+}
+
+/** In the final test a failing hidden test shows its verdict, not its data: the problems are used again. */
+function withoutHiddenTests(r: JudgeResult, kind: SubmissionKind, samples: number): JudgeResult {
+  if (kind === "run") return r; // samples and the member's own input
+  return { ...r, tests: r.tests.map((t) => (t.index < samples ? t : { index: t.index, verdict: t.verdict, cpuMs: t.cpuMs, memoryKb: t.memoryKb })) };
 }
 
 // ───────────── the worker ─────────────
@@ -125,20 +132,20 @@ async function judgeRequest(job: Job, dataDir: string): Promise<{ req: JudgeRequ
  * Stores the verdict and, for a Submit, the user's progress — one statement, so both or neither.
  * Times are the submission's, not the judging's: a Submit at 23:59 IST counts for that day.
  * CE is a submit but not a "real attempt" (no Show solutions button); IE is never the solver's
- * fault, so it leaves their progress alone.
+ * fault, so it leaves their progress alone. So does a Submit in the final test: that result is the attempt's.
  */
 async function finish(db: pg.PoolClient, id: string, result: JudgeResult): Promise<void> {
   await db.query(
     `WITH s AS (
        UPDATE submissions SET status = 'done', verdict = $2, result = $3, max_cpu_ms = $4, max_memory_kb = $5, finished_at = now()
         WHERE id = $1
-       RETURNING user_id, problem_id, kind, lang, verdict, created_at)
+       RETURNING user_id, problem_id, kind, lang, verdict, created_at, test_attempt_id)
      INSERT INTO user_problems AS up (user_id, problem_id, submit_count, first_attempt_at, solved_at, solved_verdict_lang)
      SELECT user_id, problem_id, 1,
             CASE WHEN verdict <> 'CE' THEN created_at END,
             CASE WHEN verdict = 'AC' THEN created_at END,
             CASE WHEN verdict = 'AC' THEN lang END
-       FROM s WHERE kind = 'submit' AND verdict <> 'IE'
+       FROM s WHERE kind = 'submit' AND verdict <> 'IE' AND test_attempt_id IS NULL
      ON CONFLICT (user_id, problem_id) DO UPDATE SET
        submit_count        = up.submit_count + 1,
        first_attempt_at    = coalesce(up.first_attempt_at, EXCLUDED.first_attempt_at),

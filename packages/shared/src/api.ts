@@ -149,6 +149,8 @@ export interface ProblemView {
   lastCode: Partial<Record<Lang, string>>;
   /** The user's private note ("what gave it away"); only they see it. Written once solved. */
   note: string | null;
+  /** In the member's running final test: the time left when this was sent, and the test's problems in order. */
+  test: { leftMs: number; problems: TestProblem[] } | null;
 }
 
 /** PUT /api/problems/:slug/note — once solved (else 403 `not_solved`); empty or blank clears it. Max 2000 characters. */
@@ -251,6 +253,44 @@ export const COACH_MAX_MESSAGE = 1000;
 /** What a certificate needs (PLAN §16.3). */
 export const PROGRAMME = { weeks: 12, trackWeeks: 8, ladderSize: 5, ladder: 40, practice: 15, activeWeeks: 10 };
 
+/** The final test (PLAN §16.3): opens in week `week`; a second attempt waits `gapDays` and gets other problems. */
+export const FINAL_TEST = { week: 12, problems: 4, toPass: 3, hours: 3, attempts: 2, gapDays: 7 };
+
+export interface TestProblem {
+  slug: string;
+  title: string;
+  solved: boolean;
+  /** Submits so far, judged or not. */
+  submits: number;
+}
+
+export interface TestAttempt {
+  id: number;
+  startedAt: string;
+  /** When it ended or will end. */
+  endsAt: string;
+  running: boolean;
+  /** Over, but the judge still has something from it: the result can change. */
+  judging: boolean;
+  problems: TestProblem[];
+  solved: number;
+  passed: boolean;
+}
+
+/** An enrolled member's final test. Oldest attempt first. */
+export interface TestView {
+  /**
+   * locked: opens on `opensOn` (week 12, or the wait before a second attempt). preparing: not enough
+   * unseen problems yet. ready: can start now. running. passed. failed: no attempts left.
+   */
+  state: "locked" | "preparing" | "ready" | "running" | "passed" | "failed";
+  opensOn: string | null;
+  attemptsLeft: number;
+  /** While running: ms left when this was sent, so a wrong clock in the browser doesn't matter. */
+  leftMs: number | null;
+  attempts: TestAttempt[];
+}
+
 /** GET /api/features: optional tabs that are switched on. */
 export interface SiteFeatures {
   certifications: boolean;
@@ -277,6 +317,8 @@ export interface ProgrammeView {
   }[];
   /** Out of PROGRAMME.*; practice and active weeks count from the start day. */
   progress: { ladder: number; practice: number; activeWeeks: number };
+  /** Null for members who aren't enrolled. */
+  test: TestView | null;
   referral: {
     /** Also an invite code: friends can sign up with it. */
     code: string;
@@ -311,6 +353,8 @@ export interface Enrolment {
   createdAt: string;
   createdBy: { id: number; name: string } | null;
   cancelled: { at: string; reason: string } | null;
+  /** Final test: attempts used, most problems solved in one, and whether that passed. */
+  test: { attempts: number; best: number; passed: boolean };
   referral: {
     by: { id: number; name: string; email: string };
     amountInr: number;
