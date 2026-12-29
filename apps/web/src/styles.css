@@ -1393,6 +1393,7 @@ span.lesson-rung[data-open] { color: var(--text); font-weight: 600; }
 .cert-weeks li:first-child { border-top: 0; }
 .cert-weeks .when { width: 84px; flex: none; color: var(--muted); font-size: 13px; }
 .cert-weeks .what { flex: 1; min-width: 0; }
+.cert-again { display: block; margin-top: 2px; }
 .cert-reqs { display: flex; flex-direction: column; gap: 14px; }
 /* Drawn here and not by the browser: its own empty bar is solid white in dark mode. */
 .cert-reqs progress { appearance: none; display: block; width: 100%; height: 14px; margin-top: 6px; border: 1.5px solid var(--line-strong); border-radius: 5px; background: var(--sunk); overflow: hidden; }

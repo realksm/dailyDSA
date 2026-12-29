@@ -148,7 +148,7 @@ function Review({ d, reload }: { d: ReviewDetail; reload: () => void }) {
                   <td className="small">{s.kind === "track" ? "Track" : "Practice"}</td>
                   <td className="small">{LANG_LABEL[s.lang]}</td>
                   <td className="r num">{s.submits}</td>
-                  <td className="small">{[s.hints > 0 && count(s.hints, "hint"), s.ai && "AI help"].filter(Boolean).join(", ") || <span className="muted">None</span>}</td>
+                  <td className="small">{[s.again && "solution opened, solved again later", s.hints > 0 && count(s.hints, "hint"), s.ai && "AI help"].filter(Boolean).join(", ") || <span className="muted">None</span>}</td>
                 </tr>
               ))}
             </tbody>

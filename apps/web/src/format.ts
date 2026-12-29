@@ -50,6 +50,9 @@ export function fmtKb(kb: number): string {
 }
 
 /** "today", "yesterday", "3 days ago" between two IST days. */
+/** Today in India, YYYY-MM-DD: the site's days are IST days. */
+export const istToday = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+
 export function daysAgo(day: string, today: string): string {
   const n = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000);
   if (n <= 0) return "today";

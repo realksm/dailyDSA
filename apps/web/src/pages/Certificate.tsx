@@ -40,7 +40,7 @@ function Certificate({ c }: { c: CertificateView }) {
           <section className="cert-section">
             <h2>What it took</h2>
             <ul>
-              <li>{PROGRAMME.ladder} problems across {PROGRAMME.trackWeeks} patterns, and {PROGRAMME.practice} mixed practice problems, solved in code without opening the solution first</li>
+              <li>{PROGRAMME.ladder} problems across {PROGRAMME.trackWeeks} patterns, and {PROGRAMME.practice} mixed practice problems, solved in code. If the solution was opened first, the problem counts only when solved again at least {PROGRAMME.againDays} days later</li>
               <li>At least {PROGRAMME.weeks} weeks, active in {PROGRAMME.activeWeeks} or more of them</li>
               <li>A timed final test: at least {FINAL_TEST.toPass} of {FINAL_TEST.problems} new problems in {FINAL_TEST.hours} hours, with hints, solutions and AI help switched off</li>
               <li>A review of the code by a person before the certificate was issued</li>

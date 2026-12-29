@@ -2,12 +2,11 @@
 import { useState } from "react";
 import { FINAL_TEST, PROGRAMME_PRICE_INR, REFERRAL_PERCENT } from "@dailydsa/shared";
 import { api } from "../../api";
-import { fmtDay, fmtNum, fmtStamp } from "../../format";
+import { fmtDay, fmtNum, fmtStamp, istToday } from "../../format";
 import { LoadError, Notice, SkeletonRows, useLoad } from "../../components/ui";
 import { useAction } from "./Admin";
 import { ReviewQueue } from "./Review";
 
-const istToday = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 const blank = () => ({ email: "", amount: String(PROGRAMME_PRICE_INR.now), tax: "", paidOn: istToday(), startsOn: istToday(), reference: "", referredBy: "" });
 const REFERRAL = { waiting: ["Waiting", "badge-warn"], due: ["Due", "badge-warn"], paid: ["Paid", "badge-ok"], void: ["Void", "badge-bad"] } as const;
 

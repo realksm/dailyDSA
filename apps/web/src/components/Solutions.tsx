@@ -2,12 +2,13 @@
 // Show solutions button after a real attempt. Then: the reference code pinned on top, followed by
 // everyone's accepted code (latest per author and language), filterable by language.
 import { useEffect, useState, type ReactNode } from "react";
-import { LANG_LABEL, LANGS, type AcceptedSolution, type Lang, type ProblemView, type Solutions } from "@dailydsa/shared";
+import { LANG_LABEL, LANGS, PROGRAMME, type AcceptedSolution, type Lang, type ProblemView, type Solutions } from "@dailydsa/shared";
 import { api, errorMessage } from "../api";
 import { fmtKb, fmtMs, fmtStamp } from "../format";
 import { CodeEditor } from "./LazyEditor";
 import { CopyButton, LoadError, Notice, SkeletonRows } from "./ui";
 import { useConfirm } from "./Confirm";
+import { useSiteFeatures } from "../pages/Certifications";
 
 const PAGE = 20;
 
@@ -20,10 +21,11 @@ function Locked({ p, onUnlocked }: { p: ProblemView; onUnlocked: (v: ProblemView
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ask = useConfirm();
+  const certs = useSiteFeatures()?.certifications;
   const unlock = async () => {
     const ok = await ask({
       title: "Open the solutions now?",
-      body: "You can still solve it afterwards, but your history will mark it as solved after viewing solutions.",
+      body: `You can still solve it afterwards, but your history will mark it as solved after viewing solutions.${certs ? ` For the certificate it then counts only when you solve it at least ${PROGRAMME.againDays} days from now.` : ""}`,
       confirmLabel: "Open solutions",
       cancelLabel: "Keep trying",
     });

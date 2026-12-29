@@ -365,7 +365,7 @@ A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of
 - Late is fine: the 12 weeks are a minimum, and a week stays open until its work is done.
 
 ### 16.3 Requirements for part 1
-1. **Problems:** all 40 ladder problems solved, plus 15 mixed-practice problems. One solved after opening its solution doesn't count; hints and AI help are allowed but shown to the reviewer.
+1. **Problems:** all 40 ladder problems solved, plus 15 mixed-practice problems. One whose solution was opened first counts once it is solved (again) 7 days later or more, and the reviewer sees that (2026-12-29); hints and AI help are allowed but shown to the reviewer.
 2. **Duration:** at least 12 weeks since enrolment, with a solve in at least 10 of them.
 3. **Final test:** 4 unseen problems in 3 hours, pass = 3 Accepted. Hints, solutions, coach and explainer are off, and the server keeps the time. Two attempts at least 7 days apart, with different problems.
    - Opens on the first day of week 12, whatever the other progress is. Members see each verdict and can submit without limit; a failing hidden test shows its verdict but not its data.
@@ -375,7 +375,7 @@ A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of
    - Members enter the queue by themselves. After a send-back the member asks for another review. An approval needs the member's confirmed name, and nobody reviews their own work.
 
 ### 16.4 Part 2: extension
-- An admin invites a graduate. Nobody is promised a place, and the page says so before payment.
+- An admin invites a graduate. Nobody is promised a place. While this part is on hold the offer doesn't mention it (2026-12-29).
 - The product work is paid.
 - After 3 months of work the admin records role, dates and a short summary, and approves. The certificate keeps its ID and now shows both parts.
 

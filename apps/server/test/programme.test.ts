@@ -159,6 +159,34 @@ describe.skipIf(!dbUp)("certification programme (needs db + migration 018)", () 
       expect(v).toMatchObject({ price: { list: 4999, now: 2999 }, contact: "Write to us" });
     }));
 
+  it("counts a problem whose solution was opened once it is solved again 7 days later", () =>
+    sandbox(async ({ db, problem, ladder, signIn, solve }) => {
+      const one = await ladder("two-pointers"), daily = await problem("daily", "prefix-sums");
+      const admin = await signIn("admin"), m = await signIn();
+      await admin.agent.post("/api/admin/enrolments").send(enrolBody(m.email, MON));
+      const submit = (problemId: number, day: string, verdict = "AC", kind = "submit") =>
+        db.query("INSERT INTO submissions (user_id, problem_id, lang, code, kind, status, verdict, created_at) VALUES ($1, $2, 'cpp', 'x', $3, 'done', $4, $5)", [m.user.id, problemId, kind, verdict, at(day)]);
+      const now = async () => { const v = await m.view(); return { ladder: v.progress.ladder, practice: v.progress.practice, solved: v.weeks[0]!.solved, again: v.weeks[0]!.again }; };
+      const opened = addDays(MON, 1), again = { slug: one[0]!.slug, title: one[0]!.slug, from: addDays(MON, 8) };
+
+      await solve(m.user.id, one[0]!.id, addDays(MON, 2), opened);
+      await solve(m.user.id, daily.id, addDays(MON, 2), opened);
+      await submit(one[0]!.id, addDays(MON, 2));
+      expect(await now()).toEqual({ ladder: 0, practice: 0, solved: 0, again: [again] });
+      await submit(one[0]!.id, addDays(MON, 7)); // a day early
+      await submit(one[0]!.id, addDays(MON, 8), "WA");
+      await submit(one[0]!.id, addDays(MON, 8), "AC", "run");
+      expect((await now()).again).toEqual([again]);
+      await submit(one[0]!.id, addDays(MON, 8));
+      expect(await now()).toEqual({ ladder: 1, practice: 0, solved: 1, again: [] });
+      await submit(daily.id, addDays(MON, 9));
+      expect((await now()).practice).toBe(1);
+
+      // Opened but never solved before: the first solve counts too, when it comes late enough.
+      await db.query("INSERT INTO user_problems (user_id, problem_id, first_attempt_at, solutions_unlocked_at) VALUES ($1, $2, $3, $3)", [m.user.id, one[1]!.id, at(opened)]);
+      expect((await now()).again).toEqual([{ slug: one[1]!.slug, title: one[1]!.slug, from: addDays(MON, 8) }]);
+    }));
+
   it("credits the first referral link opened, unless the admin names someone", () =>
     sandbox(async ({ signIn }) => {
       const admin = await signIn("admin");

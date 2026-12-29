@@ -28,8 +28,17 @@ export async function certificationsOn(db: Db): Promise<boolean> {
   return r.rows[0]?.enabled ?? false;
 }
 
-/** SQL: `up` was solved without opening the solutions first (the button sets solutions_unlocked_at, solving never does). */
-export const OWN_SOLVE = "up.solved_at IS NOT NULL AND (up.solutions_unlocked_at IS NULL OR up.solutions_unlocked_at >= up.solved_at)";
+/** SQL: `up` was solved before its solutions were opened (the button sets solutions_unlocked_at, solving never does). */
+const UNAIDED = "(up.solved_at IS NOT NULL AND (up.solutions_unlocked_at IS NULL OR up.solutions_unlocked_at >= up.solved_at))";
+/** SQL: IST day from which a solve of `up` counts although its solutions were opened. */
+const AGAIN_FROM = `((up.solutions_unlocked_at AT TIME ZONE 'Asia/Kolkata')::date + ${PROGRAMME.againDays})`;
+/** SQL: when `up` was solved in a way that counts, or null. Opening the solutions isn't the end: a later solve makes up for it. */
+export const COUNTED_AT = `CASE WHEN ${UNAIDED} THEN up.solved_at ELSE (
+  SELECT min(ag.created_at) FROM submissions ag
+   WHERE ag.user_id = up.user_id AND ag.problem_id = up.problem_id AND ag.kind = 'submit' AND ag.verdict = 'AC'
+     AND (ag.created_at AT TIME ZONE 'Asia/Kolkata')::date >= ${AGAIN_FROM}) END`;
+export const OWN_SOLVE = `(${COUNTED_AT}) IS NOT NULL`;
+export const SOLVED_AGAIN = `NOT ${UNAIDED}`;
 /** SQL: IST day `up` was solved. */
 export const SOLVED_DAY = "(up.solved_at AT TIME ZONE 'Asia/Kolkata')::date";
 
@@ -52,12 +61,15 @@ export async function programmeView(db: Db, o: { userId: number; today: string; 
   const e = await db.query<{ id: number; starts_on: string }>("SELECT id, starts_on FROM enrolments WHERE user_id = $1 AND cancelled_at IS NULL", [o.userId]);
   const startsOn = e.rows[0]?.starts_on ?? null;
 
-  const w = await db.query<{ week: number; slug: string; name: string; total: number; solved: number; open: boolean }>(
+  const w = await db.query<{ week: number; slug: string; name: string; total: number; solved: number; open: boolean; again: ProgrammeView["weeks"][number]["again"] }>(
     `SELECT pw.week, pt.slug, pt.name, count(tp.problem_id)::int AS total, (count(*) FILTER (WHERE ${OWN_SOLVE}))::int AS solved,
+            coalesce(json_agg(json_build_object('slug', p.slug, 'title', p.title, 'from', ${AGAIN_FROM}::text) ORDER BY tp.position)
+              FILTER (WHERE up.solutions_unlocked_at IS NOT NULL AND NOT (${OWN_SOLVE})), '[]') AS again,
             ${programmeOpens("t.id", "$2", "$1")} AS open
        FROM programme_weeks pw JOIN patterns pt ON pt.slug = pw.pattern_slug
        LEFT JOIN tracks t ON t.pattern_slug = pw.pattern_slug
        LEFT JOIN track_problems tp ON tp.track_id = t.id
+       LEFT JOIN problems p ON p.id = tp.problem_id
        LEFT JOIN user_problems up ON up.problem_id = tp.problem_id AND up.user_id = $1
       GROUP BY pw.week, pt.slug, pt.name, t.id ORDER BY pw.week`,
     [o.userId, o.today],
@@ -68,7 +80,7 @@ export async function programmeView(db: Db, o: { userId: number; today: string; 
     enrolment: startsOn ? { startsOn, endsOn: addDays(startsOn, 7 * PROGRAMME.weeks) } : null,
     weeks: w.rows.map((x) => ({
       week: x.week, pattern: { slug: x.slug, name: x.name }, ready: x.total === PROGRAMME.ladderSize, open: x.open,
-      opensOn: startsOn && !x.open ? addDays(startsOn, 7 * (x.week - 1)) : null, solved: x.solved, total: PROGRAMME.ladderSize,
+      opensOn: startsOn && !x.open ? addDays(startsOn, 7 * (x.week - 1)) : null, solved: x.solved, total: PROGRAMME.ladderSize, again: x.again,
     })),
     progress: await programmeProgress(db, o.userId, startsOn),
     test: startsOn ? await finalTest(db, { userId: o.userId, startsOn, today: o.today, now: o.now }) : null,

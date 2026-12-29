@@ -365,6 +365,10 @@ Target 24 = **3 per pattern**: 17 new (3 two pointers, 2 for each other pattern)
 
 ## Session log
 
+- **2026-12-29 (71)** — **An opened solution no longer rules out the certificate** (user's choice). The certificate needs all 40 track problems, and one opened solution used to make that impossible for good.
+  - Such a problem now counts from an accepted Submit on the 7th IST day after opening or later (`PROGRAMME.againDays`, `COUNTED_AT` in `programme.ts`). It is worked out from the submissions: no migration, and earlier members benefit too. The same goes for practice problems.
+  - The week list and the next-step card name the problem and its day; the dialog that opens solutions warns about it; the reviewer sees "solution opened, solved again later". The solution stays open meanwhile, so nothing proves the second solve was from memory.
+  - The offer no longer mentions the 3 months of paid work: the extension is on hold.
 - **2026-12-29 (70)** — **Certificate screens, UI/UX pass**: 13 of the 14 changes from the review. The user left out the phone line breaks ("15 / 15" and the certificate ID).
   - **Certifications tab:** one card on top says what comes next (next problems, test, review), with the line Tracks → Practice → Test → Review → Certificate. Once there is a certificate, it is shown large there instead, and the sample is gone. Finished weeks have the lime square, the referral card is last, and the progress bars are drawn by us (the browser's empty bar is solid white in dark mode).
   - **The certificate** (`CertPaper.tsx`) looks like the PDF on the tab, the sample and the public page: light paper in both themes. SAMPLE / REVOKED is a stamp in the corner, not across the name. New `GET /api/certificates/:id/qr.svg`.

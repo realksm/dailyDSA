@@ -8,7 +8,7 @@ import {
 import { issueCertificate } from "./certificates.js";
 import type { Config } from "./config.js";
 import { addDays, istDate } from "./ist.js";
-import { OWN_SOLVE, programmeProgress, SOLVED_DAY } from "./programme.js";
+import { COUNTED_AT, OWN_SOLVE, programmeProgress, SOLVED_AGAIN, SOLVED_DAY } from "./programme.js";
 import { compare, fingerprint } from "./similarity.js";
 
 type Db = pg.Pool | pg.PoolClient;
@@ -97,18 +97,18 @@ export async function reviewDetail(db: Db, id: number, now: Date): Promise<Revie
 
 /** The programme's track problems, and the dailies since the start: the same ones programmeProgress counts. */
 async function countedSolves(db: Db, userId: number, startsOn: string): Promise<(ReviewSolve & { problemId: number })[]> {
-  const r = await db.query<{ id: number; slug: string; title: string; kind: "track" | "daily"; solved_at: Date; lang: Lang; submits: number; hints: number; ai: boolean }>(
-    `SELECT p.id, p.slug, p.title, p.kind, up.solved_at, up.solved_verdict_lang AS lang, up.submit_count AS submits,
-            CASE WHEN up.first_hint_at > up.solved_at THEN 0 ELSE up.hints_used END AS hints,
-            coalesce(up.first_ai_help_at < up.solved_at, false) AS ai
+  const r = await db.query<{ id: number; slug: string; title: string; kind: "track" | "daily"; solved_at: Date; lang: Lang; submits: number; hints: number; ai: boolean; again: boolean }>(
+    `SELECT p.id, p.slug, p.title, p.kind, ${COUNTED_AT} AS solved_at, ${SOLVED_AGAIN} AS again, up.solved_verdict_lang AS lang, up.submit_count AS submits,
+            CASE WHEN up.first_hint_at > ${COUNTED_AT} THEN 0 ELSE up.hints_used END AS hints,
+            coalesce(up.first_ai_help_at < ${COUNTED_AT}, false) AS ai
        FROM user_problems up JOIN problems p ON p.id = up.problem_id
       WHERE up.user_id = $1 AND ${OWN_SOLVE}
         AND ((p.kind = 'daily' AND ${SOLVED_DAY} >= $2::date)
           OR p.id IN (SELECT tp.problem_id FROM track_problems tp JOIN tracks t ON t.id = tp.track_id JOIN programme_weeks pw ON pw.pattern_slug = t.pattern_slug))
-      ORDER BY up.solved_at DESC`,
+      ORDER BY solved_at DESC`,
     [userId, startsOn],
   );
-  return r.rows.map((x) => ({ problemId: x.id, slug: x.slug, title: x.title, kind: x.kind, solvedAt: x.solved_at.toISOString(), lang: x.lang, submits: x.submits, hints: x.hints, ai: x.ai }));
+  return r.rows.map((x) => ({ problemId: x.id, slug: x.slug, title: x.title, kind: x.kind, solvedAt: x.solved_at.toISOString(), lang: x.lang, submits: x.submits, hints: x.hints, ai: x.ai, again: x.again }));
 }
 
 interface CodeRow {

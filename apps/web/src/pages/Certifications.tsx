@@ -8,7 +8,7 @@ import { OwnCertificate, ReviewCard } from "../components/CertificateReview";
 import { FinalTestCard } from "../components/FinalTest";
 import { Icon } from "../components/Icon";
 import { CopyButton, LoadError, SkeletonRows, StatusDot, useLoad, useTitle } from "../components/ui";
-import { fmtDay, fmtNum } from "../format";
+import { fmtDay, fmtNum, istToday } from "../format";
 import { Link, useRouter } from "../router";
 
 /** Null until loaded, and when it can't be: the optional tabs just stay hidden. */
@@ -99,13 +99,18 @@ function Steps({ v }: { v: ProgrammeView }) {
 type Next = { title: string; sub: string; to?: string };
 
 /** What an enrolled member does now, while neither the test nor the review is on. */
-function nextStep(v: ProgrammeView): Next {
+function nextStep(v: ProgrammeView, today: string): Next {
   const { ladder, practice, activeWeeks } = v.progress;
-  const week = v.weeks.find((w) => w.ready && w.open && w.solved < w.total);
+  const open = v.weeks.filter((w) => w.ready && w.open);
+  // Problems whose solution was opened wait for their day; the rest of the week doesn't.
+  const again = open.flatMap((w) => w.again).sort((a, b) => a.from.localeCompare(b.from))[0];
+  if (again && again.from <= today) return { title: `Solve ${again.title} again`, sub: "You opened its solution before. Solve it on your own now and it counts.", to: `/p/${again.slug}` };
+  const week = open.find((w) => w.solved + w.again.length < w.total);
   if (week) return { title: `Week ${week.week}: ${week.pattern.name}`, sub: `${week.solved} of ${week.total} solved`, to: `/tracks/${week.pattern.slug}` };
   const later = v.weeks.find((w) => w.ready && !w.open && w.opensOn);
   const opens = later ? ` Week ${later.week}, ${later.pattern.name}, opens ${fmtDay(later.opensOn!)}.` : "";
   if (practice < PROGRAMME.practice) return { title: "Practice problems", sub: `${practice} of ${PROGRAMME.practice} solved.${opens}`, to: "/archive" };
+  if (again && (!later || again.from <= later.opensOn!)) return { title: `Solve ${again.title} again`, sub: `Possible from ${fmtDay(again.from)}, because you opened its solution. You are up to date until then.` };
   if (later) return { title: `Week ${later.week}: ${later.pattern.name}`, sub: `Opens ${fmtDay(later.opensOn!)}. You are up to date until then.` };
   if (ladder < PROGRAMME.ladder) return { title: "More weeks are coming", sub: "You have solved every track problem that is out." };
   if (activeWeeks < PROGRAMME.activeWeeks) return { title: "Keep solving each week", sub: `${activeWeeks} of ${PROGRAMME.activeWeeks} active weeks. Any problem you solve makes the week count.`, to: "/archive" };
@@ -114,7 +119,7 @@ function nextStep(v: ProgrammeView): Next {
 }
 
 function NextStep({ v, steps }: { v: ProgrammeView; steps: ReactNode }) {
-  const n = nextStep(v);
+  const n = nextStep(v, istToday());
   return (
     <section className={`card card-pad cert-section${n.to ? " card-hero" : ""}`}>
       {steps}
@@ -137,12 +142,12 @@ function Offer({ v }: { v: ProgrammeView }) {
       <p>Learn eight patterns, practise, pass a final test, and earn a <strong>Certificate of Internship</strong>.</p>
       <h2 style={{ marginTop: 20 }}>What the certificate needs</h2>
       <ul>
-        <li>All {PROGRAMME.ladder} track problems and {PROGRAMME.practice} practice problems, solved without opening the solution first</li>
+        <li>All {PROGRAMME.ladder} track problems and {PROGRAMME.practice} practice problems, solved without opening the solution first (or solved again {PROGRAMME.againDays} days after opening it)</li>
         <li>At least {PROGRAMME.weeks} weeks, active in {PROGRAMME.activeWeeks} of them</li>
         <li>A timed final test: solve 3 of 4 new problems in 3 hours, with two attempts</li>
         <li>A review of your work by an admin</li>
       </ul>
-      <p className="muted small">Paying enrols you; it doesn't buy the certificate. Some graduates are invited to paid work on the product for 3 more months, which is then added to the certificate. An invitation isn't guaranteed.</p>
+      <p className="muted small">Paying enrols you; it doesn't buy the certificate.</p>
       {first.open && <p style={{ marginTop: 16 }}><Link to={`/tracks/${first.pattern.slug}`} className="btn btn-primary">Try week 1 free</Link></p>}
       <h2 style={{ marginTop: 20 }}>How to enrol</h2>
       <p>{v.contact ?? "Enrolment isn't open yet. Week 1 is free in the meantime, and what you solve counts later."}</p>
@@ -173,7 +178,7 @@ function Progress({ v }: { v: ProgrammeView }) {
         <div className="row"><span>Final test</span>{v.test?.state === "passed" ? <span className="badge badge-ok">Passed</span> : <span className="badge">{v.test ? TEST_STATE[v.test.state] : "Not open yet"}</span>}</div>
         <div className="row"><span>Admin review</span><span className={`badge ${REVIEW_STATE[v.review?.state ?? "not_ready"][1]}`}>{REVIEW_STATE[v.review?.state ?? "not_ready"][0]}</span></div>
       </div>
-      <p className="muted small" style={{ marginTop: 16 }}>Problems solved after opening their solution don't count. Practise on dailies from the <Link to="/archive">Archive</Link>.</p>
+      <p className="muted small" style={{ marginTop: 16 }}>If you open a solution before solving the problem, it counts once you solve it again, {PROGRAMME.againDays} days later or more. Practise on dailies from the <Link to="/archive">Archive</Link>.</p>
     </section>
   );
 }
@@ -187,7 +192,9 @@ function Weeks({ v }: { v: ProgrammeView }) {
           <li key={w.week}>
             <StatusDot status={w.total > 0 && w.solved >= w.total ? "solved" : w.solved > 0 ? "attempted" : "new"} />
             <span className="when">Week {w.week}</span>
-            <span className="what">{w.open ? <Link to={`/tracks/${w.pattern.slug}`}>{w.pattern.name}</Link> : w.pattern.name}</span>
+            <span className="what">{w.open ? <Link to={`/tracks/${w.pattern.slug}`}>{w.pattern.name}</Link> : w.pattern.name}
+              {w.open && w.again.map((a) => <span key={a.slug} className="cert-again small muted"><Link to={`/p/${a.slug}`}>{a.title}</Link>: solution opened, solve it again from {fmtDay(a.from)}</span>)}
+            </span>
             {!w.ready ? <span className="badge">Coming soon</span>
               : w.open ? <span className="small num">{w.solved} / {w.total}</span>
               : w.opensOn ? <span className="small muted">Opens {fmtDay(w.opensOn)}</span> : null}

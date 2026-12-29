@@ -250,8 +250,8 @@ export interface CoachDone {
 }
 export const COACH_MAX_MESSAGE = 1000;
 
-/** What a certificate needs (PLAN §16.3). */
-export const PROGRAMME = { weeks: 12, trackWeeks: 8, ladderSize: 5, ladder: 40, practice: 15, activeWeeks: 10 };
+/** What a certificate needs (PLAN §16.3). `againDays`: a problem whose solution was opened first counts once it is solved this much later. */
+export const PROGRAMME = { weeks: 12, trackWeeks: 8, ladderSize: 5, ladder: 40, practice: 15, activeWeeks: 10, againDays: 7 };
 
 /** The final test (PLAN §16.3): opens in week `week`; a second attempt waits `gapDays` and gets other problems. */
 export const FINAL_TEST = { week: 12, problems: 4, toPass: 3, hours: 3, attempts: 2, gapDays: 7 };
@@ -335,6 +335,8 @@ export interface ReviewSolve {
   /** Hints taken and AI used before it was solved. */
   hints: number;
   ai: boolean;
+  /** The solution was open: `solvedAt` is the solve that counts, PROGRAMME.againDays or more later. */
+  again: boolean;
 }
 
 export interface ReviewCode {
@@ -395,8 +397,10 @@ export interface ProgrammeView {
     open: boolean;
     /** Enrolled members only, while it isn't open. */
     opensOn: string | null;
-    /** Solved without opening the solution first. */
+    /** Solved without opening the solution first, or again PROGRAMME.againDays after opening it. */
     solved: number;
+    /** Solution opened, so it doesn't count yet: a solve on `from` or later does. */
+    again: { slug: string; title: string; from: string }[];
     total: number;
   }[];
   /** Out of PROGRAMME.*; practice and active weeks count from the start day. */
