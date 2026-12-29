@@ -18,16 +18,15 @@ import type { LandingFeatures } from "@dailydsa/shared";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { BrandMark, useTitle } from "../components/ui";
-import { hasDiagram, PatternDiagram } from "../components/PatternDiagram";
 import { Link, useRouter } from "../router";
 import { ICONS, type IconName } from "../icons";
 import { animateCertificate, Certificate } from "./Certificate";
 import { Countdown } from "./countdown";
+import { Day, StillWaterCode } from "./Day";
 import { RequestInvite } from "./RequestInvite";
 import { Split } from "./Split";
+import { Tracks } from "./Tracks";
 import { LANDING_ONLY } from "../site";
-// Each track's ladder titles, first "How to spot it" clue and weekend count, read from problems/_tracks/ at build time.
-import { PLANNED, TRACKS } from "virtual:landing-tracks";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -55,13 +54,6 @@ const WEEK:{ day: string; lead?: ReactNode; ladder?: number; items: ReactNode[] 
   { day: "Sun", items: ["Another one, tag still hidden", "Catch up on the ladder"] },
 ];
 
-const STEPS: { icon: IconName; title: string; body: string }[] = [
-  { icon: "read", title: "Read it cold", body: "It lands at midnight IST with its pattern hidden. Working out which idea it needs is half the exercise." },
-  { icon: "run", title: "Run on the samples", body: "The input is already read into variables; you write solve(). Run checks the samples and your own input." },
-  { icon: "submit", title: "Submit to every test", body: "Hidden tests included, with time and memory for each." },
-  { icon: "unlock", title: "See how others did it", body: "Solve it and the pattern is revealed, with a link to its track, plus the official and everyone's accepted solutions." },
-];
-
 const VERDICTS: { code: string; label: string; tone: "ok" | "bad" | "warn" | "info" }[] = [
   { code: "AC", label: "Accepted", tone: "ok" },
   { code: "WA", label: "Wrong Answer", tone: "bad" },
@@ -84,9 +76,6 @@ const NAV = [
   { href: "#judge", label: "The judge" },
 ];
 const CERT_NAV = { href: "#certificate", label: "Certificate" };
-
-/** Tracks shown in full; the rest get a compact card. */
-const FULL_TRACKS = 2;
 
 /** The hero's focal scene: an example day, made of the app's own interface. The problem is invented
  *  for this page (not from the bank), so nothing here spoils a real daily. */
@@ -118,14 +107,7 @@ function HeroScene() {
             <span className="lp-fake-btn lp-fake-primary">Submit</span>
           </header>
           <pre className="mono" data-code>
-            <span className="ln"><b className="k">int</b> <b className="f">solve</b>(<b className="k">int</b> n, <b className="k">int</b> h, <b className="t">vector</b>&lt;<b className="k">int</b>&gt;&amp; a) {"{"}</span>
-            <span className="ln">    <b className="k">int</b> best = <b className="n">0</b>, run = <b className="n">0</b>;</span>
-            <span className="ln">    <b className="k">for</b> (<b className="k">int</b> x : a) {"{"}</span>
-            <span className="ln">        run = x &lt;= h ? run + <b className="n">1</b> : <b className="n">0</b>;</span>
-            <span className="ln">        best = <b className="f">max</b>(best, run);</span>
-            <span className="ln">    {"}"}</span>
-            <span className="ln">    <b className="k">return</b> best;</span>
-            <span className="ln">{"}"}</span>
+            <StillWaterCode />
           </pre>
         </article></div>
 
@@ -158,15 +140,18 @@ function HeroScene() {
   );
 }
 
+/** What Explain this failure says about the run below: the run restarts at 1, so 4, 2, 3 counts as three. */
+const EXPLANATION = "The longest run of readings that are all at most 3 is 2, 3, so the answer is 2. Your count restarts at 1 after a reading that is too high, so it includes the 4 and reaches 3.";
+
 /** The judge section's focal piece: a Submit that fails one hidden test and shows its input. */
-function SubmitRun() {
+function SubmitRun({ explain }: { explain: boolean }) {
   const tests = 12;
   const failAt = 8; // zero-based: test 9
   return (
     <figure className="lp-run" data-run>
       <figcaption className="sr-only">
         An example Submit in Python: tests 1 to 8 pass, hidden test 9 gets Wrong Answer and shows its input (6 3, then 1 4 2 3 5 1),
-        the expected output 2 and the program's output 3.
+        the expected output 2 and the program's output 3.{explain && <> Explain this failure then says, in words: {EXPLANATION}</>}
       </figcaption>
       <div aria-hidden="true">
         <header className="lp-run-head">
@@ -184,6 +169,15 @@ function SubmitRun() {
           <div><span>Expected</span><pre className="mono">2</pre></div>
           <div className="lp-run-yours"><span>Your output</span><pre className="mono">3</pre></div>
         </div>
+        {explain && (
+          <div className="lp-run-explain" data-run-explain>
+            <span className="lp-fake-btn">Explain this failure</span>
+            <div>
+              <p>{EXPLANATION}</p>
+              <p className="lp-muted">Written by AI from the judge's own data. It never hands you fixed code.</p>
+            </div>
+          </div>
+        )}
       </div>
     </figure>
   );
@@ -229,6 +223,7 @@ export default function Landing() {
     return () => { gone = true; };
   }, []);
   const certifications = !!features?.certifications;
+  const explainer = !!features?.explainer;
   const root = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -254,7 +249,9 @@ export default function Landing() {
       if (!target) return;
       e.preventDefault();
       setMenuOpen(false);
-      if (lenis) lenis.scrollTo(target, { offset: -64 });
+      // A plain number, not the element: a pinned section's own box moves with its pin, so measure its spacer.
+      const box = target.closest(".pin-spacer") ?? target;
+      if (lenis) lenis.scrollTo(box.getBoundingClientRect().top + window.scrollY - parseFloat(getComputedStyle(target).scrollMarginTop || "0"));
       else target.scrollIntoView({ block: "start" });
       target.focus({ preventScroll: true });
       history.replaceState(null, "", a.hash + "");
@@ -417,7 +414,21 @@ export default function Landing() {
     return () => mm.revert();
   }, [certifications]);
 
-  const nav = certifications ? NAV.flatMap((n) => (n.href === "#judge" ? [CERT_NAV, n] : [n])) : NAV;
+  // So does the AI explanation: it opens under the failed test.
+  useLayoutEffect(() => {
+    const el = root.current?.querySelector("[data-run-explain]");
+    if (!el) return;
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      gsap.timeline({ scrollTrigger: { trigger: el, start: "top 80%", once: true }, delay: 0.4, defaults: { ease: "power3.out" } })
+        .from(el.querySelector(".lp-fake-btn"), { scale: 0.94, duration: 0.3 })
+        .from(el.querySelectorAll("p"), { y: 10, opacity: 0, duration: 0.5, stagger: 0.25 });
+    });
+    ScrollTrigger.refresh();
+    return () => mm.revert();
+  }, [explainer]);
+
+  const nav = certifications ? [...NAV, CERT_NAV] : NAV;
 
   return (
     <div className="lp" ref={root}>
@@ -497,27 +508,8 @@ export default function Landing() {
           <HeroScene />
         </section>
 
-        {/* 2 · A day */}
-        <section id="day" className="lp-section" tabIndex={-1} aria-labelledby="day-title">
-          <div className="lp-section-head">
-            <h2 id="day-title" data-split-reveal><Split text="Four steps, every day." /></h2>
-            <p className="lp-section-lede">Weekdays bring a mixed, easier problem of any pattern. Spotting what it needs is the point.</p>
-          </div>
-          <div className="lp-steps-wrap">
-            <div className="lp-rail" aria-hidden="true" />
-            <ol className="lp-steps" data-reveal-group>
-              {STEPS.map((s, i) => (
-                <li key={s.title} className="lp-step">
-                  <span className="lp-step-num" aria-hidden="true">{i + 1}</span>
-                  <div className="lp-step-body">
-                    <h3><Icon name={s.icon} />{s.title}</h3>
-                    <p>{s.body}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
+        {/* 2 · A day: one problem screen, four steps */}
+        <Day />
 
         {/* 3 · The week (pinned and scrubbed on wide screens) */}
         <section id="week" className="lp-section lp-section-sunk" tabIndex={-1} aria-labelledby="week-title">
@@ -545,55 +537,8 @@ export default function Landing() {
           <div className="lp-week-progress" aria-hidden="true"><i /></div>
         </section>
 
-        {/* 4 · Tracks */}
-        <section id="tracks" className="lp-section" tabIndex={-1} aria-labelledby="tracks-title">
-          <div className="lp-section-head">
-            <h2 id="tracks-title" data-split-reveal><Split text="Learn the pattern, then climb it." /></h2>
-            <p className="lp-section-lede">
-              A lesson (how to spot it, the core idea, template code, common mistakes) and five problems from easy to hard, each with
-              three hints. Tracks stay open, so joining late is fine.
-            </p>
-          </div>
-          <div className="lp-tracks" data-reveal-group>
-            {TRACKS.slice(0, FULL_TRACKS).map((t) => (
-              <article key={t.slug} className="lp-track">
-                <h3>{t.name}</h3>
-                {hasDiagram(t.slug) && <PatternDiagram pattern={t.slug} className="lp-track-pd" />}
-                <p className="lp-track-clue"><span className="lp-eyebrow">Spot it</span>{t.clue}</p>
-                <ol aria-label={`${t.name} ladder, easiest first`}>
-                  {t.ladder.map((p, i) => (
-                    <li key={p}><span className="mono" aria-hidden="true">{i + 1}</span>{p}</li>
-                  ))}
-                </ol>
-                <p className="lp-track-meta"><Icon name="lesson" />Lesson<span aria-hidden="true">·</span><Icon name="hint" />3 hints each{t.weekend > 0 && <><span aria-hidden="true">·</span>{t.weekend} weekend problem{t.weekend === 1 ? "" : "s"}</>}</p>
-              </article>
-            ))}
-          </div>
-          <ul className="lp-tracks-more" data-reveal-group>
-            {TRACKS.slice(FULL_TRACKS).map((t) => (
-              <li key={t.slug}><h3>{t.name}</h3><p>{t.clue}</p></li>
-            ))}
-          </ul>
-          {PLANNED.length > 0 && (
-            <p className="lp-planned">
-              <span className="lp-eyebrow">Planned next</span>
-              {PLANNED.map((p) => <span key={p} className="lp-chip lp-chip-muted">{p}</span>)}
-            </p>
-          )}
-        </section>
-
-        {certifications && (
-          <Certificate cta={signedIn ? (
-            <div className="lp-cta"><Link to="/certifications" className="btn btn-primary btn-lg">Try week 1 free<Icon name="arrow" className="lp-icon lp-arrow" /></Link></div>
-          ) : code ? (
-            <div className="lp-cta"><Link to={to("/signup", next ?? "/certifications")} className="btn btn-primary btn-lg">Try week 1 free<Icon name="arrow" className="lp-icon lp-arrow" /></Link></div>
-          ) : (
-            <div className="lp-cta">
-              <a href="#invite" className="btn btn-primary btn-lg" onClick={() => setWantsCertificate(true)}>Request an invite<Icon name="arrow" className="lp-icon lp-arrow" /></a>
-              <Link to={to("/signup", "/certifications")} className="btn btn-lg">I have an invite</Link>
-            </div>
-          )} />
-        )}
+        {/* 4 · Tracks: eight tabs, one panel */}
+        <Tracks />
 
         {/* 5 · Judge: heading on top, the run wide below */}
         <section id="judge" className="lp-section lp-section-ink" tabIndex={-1} aria-labelledby="judge-title">
@@ -612,7 +557,7 @@ export default function Landing() {
               </div>
             </div>
           </div>
-          <SubmitRun />
+          <SubmitRun explain={explainer} />
           <ul className="lp-verdicts" aria-label="Verdicts">
             {VERDICTS.map((v) => (
               <li key={v.code}>
@@ -621,9 +566,6 @@ export default function Landing() {
               </li>
             ))}
           </ul>
-          {features?.explainer && (
-            <p className="lp-explain"><b>Can't see why it failed?</b> Press Explain this failure, and AI describes what went wrong from the judge's own data.</p>
-          )}
         </section>
 
         {/* 6 · The habit: an example month, then the rules */}
@@ -658,7 +600,21 @@ export default function Landing() {
           </dl>
         </section>
 
-        {/* 7 · Final call */}
+        {/* 7 · The certificate, right above the form its button leads to */}
+        {certifications && (
+          <Certificate cta={signedIn ? (
+            <div className="lp-cta"><Link to="/certifications" className="btn btn-primary btn-lg">Try week 1 free<Icon name="arrow" className="lp-icon lp-arrow" /></Link></div>
+          ) : code ? (
+            <div className="lp-cta"><Link to={to("/signup", next ?? "/certifications")} className="btn btn-primary btn-lg">Try week 1 free<Icon name="arrow" className="lp-icon lp-arrow" /></Link></div>
+          ) : (
+            <div className="lp-cta">
+              <a href="#invite" className="btn btn-primary btn-lg" onClick={() => setWantsCertificate(true)}>Request an invite<Icon name="arrow" className="lp-icon lp-arrow" /></a>
+              <Link to={to("/signup", "/certifications")} className="btn btn-lg">I have an invite</Link>
+            </div>
+          )} />
+        )}
+
+        {/* 8 · Final call */}
         <section className="lp-final" aria-labelledby="final-title">
           <div className="lp-final-card" data-reveal-group>
             <div className="lp-final-text">
@@ -686,12 +642,9 @@ export default function Landing() {
               </>
             ) : (
               <>
-                <h2 id="final-title">Join with an invite.</h2>
-                <p>Have a code? Create your account and today's problem is yours. No code yet? Ask for one here.</p>
-                <div className="lp-cta">
-                  <Link to={signupTo} className="btn btn-lg"><Icon name="invite" />Create your account</Link>
-                  <Link to="/login" className="btn btn-lg"><Icon name="login" />Log in</Link>
-                </div>
+                <h2 id="final-title">Ask for a place.</h2>
+                <p>Groups are small, so an admin reads every request. If there's a place, your invite code comes by email.</p>
+                <p className="lp-final-have">Already have a code? <Link to={signupTo}>Create your account</Link>. Been here before? <Link to="/login">Log{"\u00a0"}in</Link>.</p>
               </>
             )}
             </div>

@@ -365,6 +365,14 @@ Target 24 = **3 per pattern**: 17 new (3 two pointers, 2 for each other pattern)
 
 ## Session log
 
+- **2026-12-29 (74)** — **Landing page flow** (branch `landing-flow`, user: "do 1 to 5" after a full-page design review).
+  - The certificate comes after the streak, right above the invite form (menu order too).
+  - "Four steps" (`landing/Day.tsx`): one sticky problem screen that changes with the step being read; on phones it sticks under the menu.
+  - Tracks (`landing/Tracks.tsx`): eight tabs and one panel, each with its diagram, clue and ladder. Arrow keys, Home and End work.
+  - Judge: a sample AI explanation opens under the failed test, only while the explainer is on.
+  - Closing card leads with asking for a place; having a code is the second line.
+  - Fixed: in-page links land exactly under the menu, and "The week" from below starts at Monday (it used to land at the end of the pin).
+  - Not done, needs the user: collecting emails on the public site, and who runs it plus privacy, terms and refund pages.
 - **2026-12-29 (73)** — **Landing certificate section rebuilt as one story** (branch `landing-certificate-story`, user: "do it all" after a design review).
   - Order: headline, the 12 weeks as one line that fills on scroll, the final test (sample panel with a clock), the certificate completing itself, price, comparison, questions. Motion is `animateCertificate`; with reduced motion everything shows finished.
   - **The sample certificate is checkable:** `SAMPLE_CERTIFICATE` (shared) is served at `/certificates/SAMPLE-0000` with its PDF and QR code, always marked Sample. The QR uses `APP_URL`.

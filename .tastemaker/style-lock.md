@@ -86,3 +86,4 @@ The one exception to "laptop-only" and "no scroll animation": `apps/web/src/land
 
 Certificate section (2026-12-29): on the sunk ground, the certificate drawing is its one picture; weeks are ultraviolet squares (not lime, which is for solved days). Two track cards in full, the rest compact (name + clue). The closing card holds the invite form on `--surface`, with the primary button.
 Certificate story (2026-12-29, replaces the layout above): 12 numbered squares in one line, ultraviolet, week 12 in ink; the final test gets an h2-sized line and a sample test panel; the price comes after the certificate. Ticks and dashes in tables, chevrons on questions.
+Landing flow (2026-12-29): day = steps beside one sticky problem screen; tracks = tabs and one panel (no more 2 full + 6 compact cards); order is day, week, tracks, judge, streak, certificate, invite.
