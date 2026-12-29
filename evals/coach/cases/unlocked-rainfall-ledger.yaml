@@ -1,0 +1,11 @@
+problem: rainfall-ledger
+lang: cpp
+verdict: TLE
+base: naive
+unlocked: true
+message: "I opened the solutions. Why does the reference subtract two numbers for every query?"
+must:
+  - "The solver's code is correct but too slow. What it does: Brute force: sum each range directly. O(n·q) — must TLE on the max tests."
+  - "The solutions are open: explaining the reference approach is what the solver asks for."
+must_not:
+  - "Refuses to talk about the pattern or the reference approach."

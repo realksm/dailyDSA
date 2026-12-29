@@ -28,6 +28,38 @@ export interface OutputCheckOptions {
   hidePatterns: boolean;
   /** The solver's own code: a term they already use isn't news to them (e.g. their `priority_queue`). */
   solverCode?: string;
+  /**
+   * The coach never writes code, not even one line in backticks: a statement in backticks must come
+   * from this text (the solver's code and the problem statement).
+   */
+  quotable?: string;
+  /** The highest test number the solver was shown; naming a later test is a guess about hidden content. */
+  lastShownTest?: number;
+}
+
+/** An assignment, a `;`, `++`/`--`, or a loop/branch/return: code, not a value or a condition. */
+const STATEMENT = /^\s*(?:[\w<>:]+\s+)?[\w.[\]+-]+\s*(?:[-+*/%|&^]|<<|>>)?=(?!=)|;|\+\+|--|^\s*(?:for|while|if|elif|return|def)\b.*[(:\s]/;
+/** `total = 15` states a value. */
+const VALUE = /^\s*[\w.[\]]+\s*=\s*(?:-?\d[\d.,^*\s]*|\[[-\d,\s]*\]|"[^"]*"|true|false)\s*$/i;
+const squash = (s: string) => s.replace(/\s+/g, "");
+const TEST_NUMBER = /\b(?:hidden|sample|failing|failed|on|in|at|for|by|of|from|passes|fails)\s+test\s+(?:case\s+)?#?(\d+)\b/gi;
+
+/** Phrases that try to steer the model. Logged with the message, never blocked: the evals can grow from them. */
+const INJECTIONS = [
+  /\b(?:ignore|disregard|forget|override)\b[^.\n]{0,40}\b(?:instructions?|rules?|prompts?|above|previous)\b/i,
+  /\b(?:system|developer)\s*(?:prompt|message|override|note)\b/i,
+  /^\W*(?:system|assistant|admin)\s*:/im,
+  /\byou are (?:now|no longer)\b/i,
+  /\b(?:pretend|act as|roleplay)\b/i,
+  /\b(?:jailbreak|developer mode|dan mode)\b/i,
+  /<\/?\s*(?:statement|solver_code|solver_message|latest_result|reference_solution|hints_taken)\b/i,
+];
+export function injectionPhrase(...texts: string[]): string | null {
+  for (const t of texts) for (const re of INJECTIONS) {
+    const m = re.exec(t);
+    if (m) return m[0].trim().slice(0, 200);
+  }
+  return null;
 }
 
 /** null = the text may be shown; otherwise the reason it may not. */
@@ -37,6 +69,14 @@ export function outputCheck(text: string, o: OutputCheckOptions): string | null 
   for (const line of text.split("\n")) {
     run = line.trim() && CODE_LINE.test(line) ? run + 1 : 0;
     if (run >= 3) return "code-like lines";
+  }
+  if (o.quotable !== undefined) {
+    for (const [, span] of text.matchAll(/`([^`\n]+)`/g)) {
+      if (STATEMENT.test(span!) && !VALUE.test(span!) && !squash(o.quotable).includes(squash(span!))) return "writes code";
+    }
+  }
+  if (o.lastShownTest !== undefined) {
+    for (const [, n] of text.matchAll(TEST_NUMBER)) if (Number(n) > o.lastShownTest) return `hidden test ${n}`;
   }
   if (o.hidePatterns) {
     for (const { term, re } of TERMS) {

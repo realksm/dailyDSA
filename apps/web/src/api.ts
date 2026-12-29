@@ -2,7 +2,7 @@
 // server's { error: { code, message, details } } body (packages/shared/src/api.ts).
 import type {
   AdminUser, DailyArchive, DailyEntry, DailyToday, History, InviteCode, Lang, LessonRead, Me, MeSettings, MeStreak, PasswordResetByAdmin,
-  ExplainEventName, ProblemView, Role, Schedule, Solutions, ScheduleDay, StaffProblem, StaffTrack, SubmissionKind, SubmissionList,
+  CoachRequest, CoachView, ExplainEventName, FeatureFlags, ProblemView, Role, Schedule, Solutions, ScheduleDay, StaffProblem, StaffTrack, SubmissionKind, SubmissionList,
   SubmissionQueued, SubmissionView, TrackLibrary, TrackView, TrackWeek, WeeklyRecap,
 } from "@dailydsa/shared";
 
@@ -56,15 +56,21 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
  * POST /api/submissions/:id/explain: reads the server-sent events as they come (EventSource can't
  * POST). A non-200 answer (the AI notice, 404, 503 …) throws an ApiErr like call() does.
  */
-export async function streamExplain(
-  id: number,
-  body: { acceptNotice?: boolean },
-  onEvent: (event: ExplainEventName, data: unknown) => void,
+export const streamExplain = (id: number, body: { acceptNotice?: boolean }, onEvent: OnAiEvent, signal: AbortSignal) =>
+  streamAi(`/submissions/${id}/explain`, body, onEvent, signal);
+export const streamCoach = (slug: string, body: CoachRequest, onEvent: OnAiEvent, signal: AbortSignal) =>
+  streamAi(`/problems/${encodeURIComponent(slug)}/coach`, body, onEvent, signal);
+
+type OnAiEvent = (event: ExplainEventName, data: unknown) => void;
+async function streamAi(
+  url: string,
+  body: object,
+  onEvent: OnAiEvent,
   signal: AbortSignal,
 ): Promise<void> {
   let res: Response;
   try {
-    res = await fetch(`/api/submissions/${id}/explain`, {
+    res = await fetch(`/api${url}`, {
       method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal,
     });
   } catch (e) {
@@ -137,6 +143,7 @@ export const api = {
   submissions: (p: { problem?: string; kind?: SubmissionKind; before?: number; limit?: number }) =>
     call<SubmissionList>("GET", `/submissions${q(p)}`),
   history: () => call<History>("GET", "/history"),
+  coach: (slug: string) => call<CoachView>("GET", `/problems/${enc(slug)}/coach`),
   takeHint: (slug: string, level: number) => call<ProblemView>("POST", `/problems/${enc(slug)}/hints`, { level }),
 
   // tracks
@@ -154,6 +161,8 @@ export const api = {
     updateInvite: (code: string, patch: { disabled?: boolean; maxUses?: number; expiresAt?: string | null }) =>
       call<InviteCode>("PATCH", `/admin/invites/${enc(code)}`, patch),
     deleteInvite: (code: string) => call<void>("DELETE", `/admin/invites/${enc(code)}`),
+    features: () => call<FeatureFlags>("GET", "/admin/features"),
+    setFeature: (key: string, enabled: boolean) => call<FeatureFlags>("PATCH", `/admin/features/${enc(key)}`, { enabled }),
     problems: () => call<StaffProblem[]>("GET", "/admin/problems"),
     tracks: () => call<StaffTrack[]>("GET", "/admin/tracks"),
     schedule: (from?: string, to?: string) => call<Schedule>("GET", `/admin/schedule${q({ from, to })}`),

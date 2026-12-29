@@ -1,4 +1,5 @@
 // PgLlmStore against the real tables (migration 011), inside a rolled-back transaction.
+import fs from "node:fs";
 import type pg from "pg";
 import { afterAll, describe, expect, it } from "vitest";
 import { createPool } from "@dailydsa/db";
@@ -55,9 +56,12 @@ describe.skipIf(!dbUp)("PgLlmStore (needs db + migration 011)", () => {
       expect((await db.query("SELECT hits FROM llm_cache WHERE key = 'k1'")).rows[0].hits).toBe(2);
     }));
 
-  it("has a switch per feature, on by default", () =>
+  it("has a switch per feature; the coach starts off (migration 014)", () =>
     sandbox(async (db) => {
       const s = new PgLlmStore(db);
+      await db.query(fs.readFileSync(new URL("../../db/migrations/014_coach_off.sql", import.meta.url), "utf8"));
+      expect(await s.featureEnabled("coach")).toBe(false);
+      await setFeatureEnabled(db, "coach", true, null);
       expect(await s.featureEnabled("coach")).toBe(true);
       await setFeatureEnabled(db, "coach", false, null);
       expect(await s.featureEnabled("coach")).toBe(false);

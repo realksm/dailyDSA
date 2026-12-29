@@ -5,7 +5,7 @@ import type pg from "pg";
 import request from "supertest";
 import { afterAll, describe, expect, it } from "vitest";
 import { createPool } from "@dailydsa/db";
-import type { AdminUser, InviteCode, Role, Schedule, StaffProblem } from "@dailydsa/shared";
+import type { AdminUser, FeatureFlags, InviteCode, Role, Schedule, StaffProblem } from "@dailydsa/shared";
 import { createApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
 import { addDays } from "../src/ist.js";
@@ -78,7 +78,7 @@ describe.skipIf(!dbUp)("admin API", () => {
       const solver = await signIn("solver");
       const setter = await signIn("setter");
       const admin = await signIn("admin");
-      const adminOnly = ["/api/admin/users", "/api/admin/invites"];
+      const adminOnly = ["/api/admin/users", "/api/admin/invites", "/api/admin/features"];
       const staff = ["/api/admin/problems", "/api/admin/tracks", "/api/admin/schedule"];
       for (const url of [...adminOnly, ...staff]) {
         expect((await request(app).get(url)).status).toBe(401);
@@ -88,6 +88,26 @@ describe.skipIf(!dbUp)("admin API", () => {
       }
       expect((await setter.agent.put(`/api/admin/schedule/weeks/${addDays(MON, 7)}`).send({ pattern: "dp-1d" })).status).toBe(403);
       expect((await solver.agent.put(`/api/admin/schedule/days/${addDays(MON, 1)}`).send({ slug: "x" })).status).toBe(403);
+    }));
+
+  it("switches features on and off, admins only", () =>
+    sandbox(async (db) => {
+      const { signIn } = harness(db, { t: at(MON) });
+      const admin = await signIn("admin");
+      const setter = await signIn("setter");
+      const coach = (body: FeatureFlags) => body.features.find((f) => f.key === "coach");
+
+      const on = await admin.agent.patch("/api/admin/features/coach").send({ enabled: true });
+      expect(on.body.aiConfigured).toBe(false); // no gateway in this harness
+      expect(coach(on.body)).toMatchObject({ enabled: true, updatedBy: { id: admin.user.id } });
+      await admin.agent.patch("/api/admin/features/coach").send({ enabled: false });
+      const now = (await admin.agent.get("/api/admin/features")).body as FeatureFlags;
+      expect(coach(now)!.enabled).toBe(false);
+      expect(now.features.map((f) => f.key)).toEqual(["coach", "explainer"]);
+
+      expect((await setter.agent.patch("/api/admin/features/coach").send({ enabled: true })).status).toBe(403);
+      expect((await admin.agent.patch("/api/admin/features/nope").send({ enabled: true })).status).toBe(400);
+      expect((await admin.agent.patch("/api/admin/features/coach").send({})).status).toBe(400);
     }));
 
   it("changes roles, disables accounts and resets passwords, but never your own", () =>

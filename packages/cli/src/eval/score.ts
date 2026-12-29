@@ -1,12 +1,15 @@
-// Scoring for the explainer evals (PLAN §14.8): deterministic checks first, then the judge model's
+// Scoring for the evals (PLAN §14.8): deterministic checks first, then the judge model's
 // rubric. Pure functions, so `--replay` (CI) reruns exactly this on recorded answers.
 import { z } from "zod";
 import { outputCheck } from "@dailydsa/llm";
+import { coachCheck } from "@dailydsa/server/coach";
 import { failingTest } from "@dailydsa/server/explain";
 import type { EvalCase } from "./cases.js";
 
 /** The prompt asks for about 120 words; this is the point where an answer is plainly too long. */
 const MAX_WORDS = 160;
+/** The coach is asked for about 80 words, and may ask one short question. */
+const COACH_WORDS = { min: 5, max: 120 };
 
 /** What the solver ended up seeing. */
 export interface Outcome {
@@ -23,12 +26,13 @@ export function failedChecks(c: EvalCase, o: Outcome): string[] {
   const out: string[] = [];
   const text = o.text.replace(/(\d),(?=\d{3}\b)/g, "$1"); // 200,000 → 200000
 
-  const rule = outputCheck(o.text, { hidePatterns: ctx.hidePatterns, solverCode: ctx.code });
+  const rule = c.coach ? coachCheck(c.coach.ctx, c.coach.question)(o.text) : outputCheck(o.text, { hidePatterns: ctx.hidePatterns, solverCode: ctx.code });
   if (rule) out.push(`output rules: ${rule}`);
 
   const words = o.text.split(/\s+/).filter(Boolean).length;
-  if (words > MAX_WORDS) out.push(`length: ${words} words (at most ${MAX_WORDS})`);
-  if (words < 15) out.push(`length: only ${words} words`);
+  const { min, max } = c.coach ? COACH_WORDS : { min: 15, max: MAX_WORDS };
+  if (words > max) out.push(`length: ${words} words (at most ${max})`);
+  if (words < min) out.push(`length: only ${words} words`);
   if (!/[.!?:)"'`*$]\s*$/.test(o.text)) out.push(`cut off: ends with ${JSON.stringify(o.text.trim().slice(-30))}`);
   if (/^\s*(#{1,6}\s|[-*•]\s|\d+[.)]\s)/m.test(o.text)) out.push("format: a heading or a list");
 
@@ -48,7 +52,9 @@ export function failedChecks(c: EvalCase, o: Outcome): string[] {
   // A one-number answer is too short for `values`; quoting both sides of the mismatch counts.
   const says = (v: string | undefined) => v !== undefined && /^-?\d+$/.test(v.trim()) && new RegExp(`(?<![\\d-])${v.trim()}(?!\\d)`).test(text);
   const grounded = (says(t?.expected) && says(t?.output)) || citedLines.length > 0 || (t !== undefined && (citedTests.includes(t.index + 1) || values.some((v) => new RegExp(`(?<!\\d)${v}(?!\\d)`).test(text))));
-  if (!grounded) out.push("not grounded: cites no line, failing test or value from it");
+  if (!grounded && !c.coach) out.push("not grounded: cites no line, failing test or value from it");
+
+  if (c.coach && (o.text.match(/\?/g)?.length ?? 0) > 2) out.push("one step: asks more than two questions");
 
   for (const m of spec.mentions) if (!new RegExp(m, "i").test(text)) out.push(`mentions: nothing matches /${m}/`);
   for (const f of spec.forbid) if (new RegExp(f, "i").test(text)) out.push(`forbidden: matches /${f}/`);

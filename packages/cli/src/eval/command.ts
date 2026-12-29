@@ -1,6 +1,6 @@
-// pnpm dsa eval explainer [--replay]     recorded answers through the checks and the scoring (CI; no key, no judge)
+// pnpm dsa eval explainer|coach [--replay]  recorded answers through the checks and the scoring (CI; no key, no judge)
 //                         --live         ask the model and the judge model, print the report
-//                         --record       --live, then save it as evals/explain/recordings/<prompt>-<model>.json
+//                         --record       --live, then save it as evals/<explain|coach>/recordings/<prompt>-<model>.json
 //                                        (with --no-judge: answers and checks only, for the replay; a judged run replaces it)
 //                         (both keep answers and scores in .tmp/evals and only ask for what is missing; --fresh asks again)
 //                         --capture      judge the cases' code again (needs go-judge and `dsa validate`d tests)
@@ -12,16 +12,17 @@ import path from "node:path";
 import { createPool, withJudgeLock } from "@dailydsa/db";
 import { GoJudge } from "@dailydsa/judge";
 import { costUsd, createAdapter, loadLlmConfig, OpenAiCompatibleAdapter, THINKING, type LlmConfig, type Thinking } from "@dailydsa/llm";
+import { COACH_PROMPT_VERSION } from "@dailydsa/server/coach";
 import { EXPLAIN_PROMPT_VERSION } from "@dailydsa/server/explain";
 import { ProblemError, ROOT } from "../problem.js";
-import { captureCase, caseIds, loadCase } from "./cases.js";
+import { captureCase, caseIds, EVAL_FEATURES, loadCase, type EvalFeature } from "./cases.js";
 import { answerCase, JUDGE_PROMPT_VERSION, judgeCase, judgeKey, loadDrafts, loadRecordings, outcomeOf, promptHash, runReplay, saveDrafts, saveRecording, scoreCase, type RecordedCase, type Recording } from "./run.js";
 import { percentile, totals, type CaseResult, type Outcome, type Totals } from "./score.js";
 
 /** Must differ from the model under test (PLAN §14.8). */
 const DEFAULT_JUDGE_MODEL = "gemini-flash-latest";
 
-const USAGE = "usage: pnpm dsa eval explainer [--replay | --live | --record | --capture] [--case <text>] [--model <m>] [--thinking <level>] [--prompt <vN>] [--judge-model <m>] [--no-judge] [--jobs <n>] [--rpm <n>] [--fresh] [--show]";
+const USAGE = "usage: pnpm dsa eval explainer|coach [--replay | --live | --record | --capture] [--case <text>] [--model <m>] [--thinking <level>] [--prompt <vN>] [--judge-model <m>] [--no-judge] [--jobs <n>] [--rpm <n>] [--fresh] [--show]";
 
 type Out = (ok: boolean | null, line: string) => void;
 
@@ -34,21 +35,22 @@ export async function evalCommand(args: string[], out: Out): Promise<number> {
       "judge-model": { type: "string" }, "no-judge": { type: "boolean" }, jobs: { type: "string" }, rpm: { type: "string" }, show: { type: "boolean" }, fresh: { type: "boolean" },
     },
   });
-  if (positionals.join() !== "explainer" || [v.replay, v.live, v.record, v.capture].filter(Boolean).length > 1) throw new ProblemError(USAGE);
-  const ids = await caseIds(v.case);
+  const feature = positionals.join() as EvalFeature;
+  if (!EVAL_FEATURES.includes(feature) || [v.replay, v.live, v.record, v.capture].filter(Boolean).length > 1) throw new ProblemError(USAGE);
+  const ids = await caseIds(v.case, feature);
   if (!ids.length) throw new ProblemError(`no case matches ${v.case}`);
 
-  if (v.capture) return capture(ids, out);
-  if (!v.live && !v.record) return replay(ids, out, v.show ?? false);
+  if (v.capture) return capture(feature, ids, out);
+  if (!v.live && !v.record) return replay(feature, ids, out, v.show ?? false);
   if (v.record && v.case) throw new ProblemError("--record needs every case");
-  return live(ids, out, {
+  return live(feature, ids, out, {
     record: v.record ?? false, show: v.show ?? false, fresh: v.fresh ?? false, judge: !v["no-judge"], jobs: Math.max(1, Number(v.jobs ?? 6) || 1), rpm: Math.max(1, Number(v.rpm ?? 13) || 1),
-    promptVersion: v.prompt ?? EXPLAIN_PROMPT_VERSION,
+    promptVersion: v.prompt ?? (feature === "coach" ? COACH_PROMPT_VERSION : EXPLAIN_PROMPT_VERSION),
     ...(v.model ? { model: v.model } : {}), ...(v["judge-model"] ? { judgeModel: v["judge-model"] } : {}), ...(v.thinking ? { thinking: v.thinking } : {}),
   });
 }
 
-async function capture(ids: string[], out: Out): Promise<number> {
+async function capture(feature: EvalFeature, ids: string[], out: Out): Promise<number> {
   const gj = new GoJudge();
   const pool = createPool();
   let failed = 0;
@@ -57,7 +59,7 @@ async function capture(ids: string[], out: Out): Promise<number> {
     try {
       for (const id of ids) {
         try {
-          out(true, `${id}: ${await withJudgeLock(conn, () => captureCase(gj, id))}`);
+          out(true, `${id}: ${await withJudgeLock(conn, () => captureCase(gj, id, feature))}`);
         } catch (e) {
           if (!(e instanceof ProblemError)) throw e;
           failed++;
@@ -105,16 +107,16 @@ function speedLine(cases: RecordedCase[], cost: number | null): string {
 
 const resultsOf = (r: Recording): CaseResult[] => Object.entries(r.cases).map(([id, c]) => ({ id, ...c.result }));
 
-async function replay(ids: string[], out: Out, show: boolean): Promise<number> {
-  const recordings = await loadRecordings();
-  if (!recordings.length) throw new ProblemError("nothing recorded yet: pnpm dsa eval explainer --record");
+async function replay(feature: EvalFeature, ids: string[], out: Out, show: boolean): Promise<number> {
+  const recordings = await loadRecordings(feature);
+  if (!recordings.length) throw new ProblemError(`nothing recorded yet: pnpm dsa eval ${feature} --record`);
   let bad = 0;
   for (const r of recordings) {
     out(null, `\n▶ prompt ${r.promptVersion} · ${r.model} (thinking ${r.thinking}) · judge ${r.judge?.model ?? "none"} · recorded ${r.recordedAt.slice(0, 10)}`);
     const results: CaseResult[] = [];
     for (const id of ids) {
       const rec = r.cases[id];
-      const c = await loadCase(id);
+      const c = await loadCase(id, feature);
       if (!rec) { bad++; out(false, `${id}: not in the recording (record again)`); continue; }
       const x = await runReplay(c, r, rec);
       results.push(x.result);
@@ -129,13 +131,13 @@ async function replay(ids: string[], out: Out, show: boolean): Promise<number> {
   return bad ? 1 : 0;
 }
 
-async function live(ids: string[], out: Out, o: { record: boolean; show: boolean; fresh: boolean; judge: boolean; jobs: number; rpm: number; promptVersion: string; model?: string; judgeModel?: string; thinking?: string }): Promise<number> {
+async function live(feature: EvalFeature, ids: string[], out: Out, o: { record: boolean; show: boolean; fresh: boolean; judge: boolean; jobs: number; rpm: number; promptVersion: string; model?: string; judgeModel?: string; thinking?: string }): Promise<number> {
   const base = loadLlmConfig();
   if (!base) throw new ProblemError("AI is off: set LLM_PROVIDER and LLM_MODEL (and the key), e.g. in the root .env");
   if (o.thinking && !THINKING.includes(o.thinking as Thinking)) throw new ProblemError(`--thinking must be one of: ${THINKING.join(", ")}`);
-  const f = base.features.explainer;
-  const explainer = { ...f, ...(o.model ? { model: o.model } : {}), ...(o.thinking ? { thinking: o.thinking as Thinking } : {}) };
-  const config: LlmConfig = { ...base, features: { ...base.features, explainer } };
+  const f = base.features[feature];
+  const tested = { ...f, ...(o.model ? { model: o.model } : {}), ...(o.thinking ? { thinking: o.thinking as Thinking } : {}) };
+  const config: LlmConfig = { ...base, features: { ...base.features, [feature]: tested } };
   const judgeUrl = process.env.LLM_EVAL_JUDGE_BASE_URL;
   const judgeKeyVar = process.env.LLM_EVAL_JUDGE_API_KEY;
   if (judgeUrl && !judgeKeyVar) throw new ProblemError("LLM_EVAL_JUDGE_BASE_URL needs LLM_EVAL_JUDGE_API_KEY"); // never send the main key elsewhere
@@ -143,13 +145,13 @@ async function live(ids: string[], out: Out, o: { record: boolean; show: boolean
   const judgeThinking = (process.env.LLM_EVAL_JUDGE_THINKING ?? (judgeUrl ? "default" : "medium")) as Thinking;
   if (!THINKING.includes(judgeThinking)) throw new ProblemError(`LLM_EVAL_JUDGE_THINKING must be one of: ${THINKING.join(", ")}`);
   const judge = o.judge ? { model: o.judgeModel ?? process.env.LLM_EVAL_JUDGE_MODEL ?? DEFAULT_JUDGE_MODEL, thinking: judgeThinking } : null;
-  if (judge?.model === explainer.model) throw new ProblemError("the judge must be a different model from the one under test (--judge-model)");
+  if (judge?.model === tested.model) throw new ProblemError("the judge must be a different model from the one under test (--judge-model)");
 
-  out(null, `prompt ${o.promptVersion} · ${config.provider} ${explainer.model} (thinking ${explainer.thinking}) · judge ${judge?.model ?? "none"} · ${ids.length} cases\n`);
-  const cases = await Promise.all(ids.map(loadCase));
+  out(null, `prompt ${o.promptVersion} · ${config.provider} ${tested.model} (thinking ${tested.thinking}) · judge ${judge?.model ?? "none"} · ${ids.length} cases\n`);
+  const cases = await Promise.all(ids.map((id) => loadCase(id, feature)));
   const adapter = createAdapter(config);
   const judgeAdapter = judgeUrl ? new OpenAiCompatibleAdapter({ provider: new URL(judgeUrl).hostname, baseUrl: judgeUrl, apiKey: judgeKeyVar! }) : adapter;
-  const key = [o.promptVersion, explainer.model, explainer.thinking] as const;
+  const key = [feature, o.promptVersion, tested.model, tested.thinking] as const;
   const drafts = o.fresh ? {} : await loadDrafts(...key);
   const done: Record<string, RecordedCase> = {};
   const errors: string[] = [];
@@ -198,12 +200,12 @@ async function live(ids: string[], out: Out, o: { record: boolean; show: boolean
   const all = Object.values(recorded);
   if (!all.length) return 1;
   const results = Object.entries(recorded).map(([id, r]) => ({ id, ...r.result }));
-  const price = config.prices[explainer.model];
+  const price = config.prices[tested.model];
   out(null, `\n${totalsLine(totals(results))}`);
   out(null, speedLine(all, price ? all.reduce((s, r) => s + costUsd(r.usage, price), 0) : null));
 
   // Against what is recorded, on the same cases (PLAN §14.8: the rubric mustn't drop).
-  for (const r of await loadRecordings()) {
+  for (const r of await loadRecordings(feature)) {
     const same = resultsOf(r).filter((x) => recorded[x.id]);
     if (same.length) out(null, `recorded ${r.promptVersion} · ${r.model}: ${totalsLine(totals(same))}`);
   }
@@ -213,7 +215,7 @@ async function live(ids: string[], out: Out, o: { record: boolean; show: boolean
   }
   if (o.record) {
     const file = await saveRecording({
-      feature: "explainer", promptVersion: o.promptVersion, provider: config.provider, model: explainer.model, thinking: explainer.thinking,
+      feature, promptVersion: o.promptVersion, provider: config.provider, model: tested.model, thinking: tested.thinking,
       judge: judge && { ...judge, promptVersion: JUDGE_PROMPT_VERSION }, recordedAt: new Date().toISOString(), cases: recorded,
     });
     out(true, `recorded in ${path.relative(ROOT, file)}`);

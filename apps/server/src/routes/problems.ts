@@ -11,7 +11,7 @@ import { problemView } from "../problems.js";
 import { listSolutions, solutionsAccess, unlockSolutions } from "../solutions.js";
 import { takeHint } from "../tracks.js";
 
-const Slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/, "Not a problem slug.");
+export const Slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/, "Not a problem slug.");
 const SolutionsQuery = z.object({
   lang: z.enum(LANGS).optional(),
   before: z.coerce.number().int().positive().max(2 ** 53).optional(),

@@ -12,6 +12,7 @@ import { createMailer, type Mailer } from "./mailer.js";
 import { adminRoutes } from "./routes/admin.js";
 import { authRoutes } from "./routes/auth.js";
 import { dailyRoutes } from "./routes/daily.js";
+import { coachRoutes } from "./routes/coach.js";
 import { explainRoutes } from "./routes/explain.js";
 import { healthRoutes } from "./routes/health.js";
 import { historyRoutes } from "./routes/history.js";
@@ -70,9 +71,10 @@ export function createApp(deps: AppDeps): express.Express {
   api.use(problemRoutes({ pool, now, dataDir: config.dataDir }));
   api.use(submissionRoutes({ pool, now, onQueued: deps.onQueued ?? (() => {}), llm: deps.llm ?? null }));
   api.use(explainRoutes({ pool, now, llm: deps.llm ?? null, logError }));
+  api.use(coachRoutes({ pool, now, llm: deps.llm ?? null, logError, perDay: config.coachPerDay }));
   api.use(historyRoutes({ pool, now }));
   api.use(trackRoutes({ pool, now }));
-  api.use(adminRoutes({ pool, now }));
+  api.use(adminRoutes({ pool, now, aiConfigured: !!deps.llm }));
   for (const r of deps.routes ?? []) api.use(r);
   api.use(notFoundHandler);
 
