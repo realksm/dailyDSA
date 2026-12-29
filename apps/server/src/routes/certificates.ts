@@ -2,6 +2,7 @@
 // the Certifications switch off. Search engines are told to stay away.
 import { Router } from "express";
 import type pg from "pg";
+import { SAMPLE_CERTIFICATE } from "@dailydsa/shared";
 import { certificatePdf, certificateQr } from "../certificate-pdf.js";
 import { certificate } from "../certificates.js";
 import type { Config } from "../config.js";
@@ -11,7 +12,8 @@ export function certificateRoutes({ pool, config }: { pool: pg.Pool; config: Con
   const r = Router();
   const url = (id: string) => `${config.appUrl}/certificates/${id}`;
   const find = async (raw: string) => {
-    const c = await certificate(pool, raw.trim().toUpperCase(), config.issuer);
+    const id = raw.trim().toUpperCase();
+    const c = id === SAMPLE_CERTIFICATE.id ? SAMPLE_CERTIFICATE : await certificate(pool, id, config.issuer);
     if (!c) throw notFound("There is no certificate with this ID.");
     return c;
   };

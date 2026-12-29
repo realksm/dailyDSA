@@ -39,6 +39,16 @@ async function signIn(a: ReturnType<typeof app>, role: Role) {
 const mine = (rows: InviteRequest[], e: string) => rows.filter((r) => r.email === e.toLowerCase());
 
 describe.skipIf(!dbUp)("landing API", () => {
+  it("the sample certificate has a public page, a PDF and a QR code, and never says valid", async () => {
+    const a = app();
+    const page = await request(a).get("/api/certificates/sample-0000");
+    expect(page.status).toBe(200);
+    expect(page.body).toMatchObject({ id: "SAMPLE-0000", status: "sample", name: "Sample Student" });
+    expect(page.headers["x-robots-tag"]).toContain("noindex");
+    expect((await request(a).get("/api/certificates/SAMPLE-0000/pdf")).headers["content-type"]).toContain("pdf");
+    expect((await request(a).get("/api/certificates/SAMPLE-0000/qr.svg")).headers["content-type"]).toContain("svg");
+  });
+
   it("says which features are on without an account; no AI provider means no explainer", async () => {
     const r = await request(app()).get("/api/landing");
     expect(r.status).toBe(200);

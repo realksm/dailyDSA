@@ -365,6 +365,11 @@ Target 24 = **3 per pattern**: 17 new (3 two pointers, 2 for each other pattern)
 
 ## Session log
 
+- **2026-12-29 (73)** — **Landing certificate section rebuilt as one story** (branch `landing-certificate-story`, user: "do it all" after a design review).
+  - Order: headline, the 12 weeks as one line that fills on scroll, the final test (sample panel with a clock), the certificate completing itself, price, comparison, questions. Motion is `animateCertificate`; with reduced motion everything shows finished.
+  - **The sample certificate is checkable:** `SAMPLE_CERTIFICATE` (shared) is served at `/certificates/SAMPLE-0000` with its PDF and QR code, always marked Sample. The QR uses `APP_URL`.
+  - Phones: the weeks run down the side; section 3,273px (was 3,304px) with the test added.
+  - Open: whether the struck-out ₹4,999 is a price that is really charged (user to decide).
 - **2026-12-29 (72)** — **Landing page: the certification programme and "Request an invite"** (branch `landing-certification`). Sign-up stays invite-only (user).
   - **Certificate section** (`landing/Certificate.tsx`): sample certificate, price, the 12 weeks, free vs programme, six questions; plus a menu entry and a line in the hero. Numbers come from `PROGRAMME`, `FINAL_TEST` and `PROGRAMME_PRICE_INR`. It shows only while Admin → Features → Certifications is on, and never in the landing-only build (Vercel), which has no server to ask.
   - **Public `GET /api/landing`** says whether the programme and Explain are on; the judge section mentions Explain only then.

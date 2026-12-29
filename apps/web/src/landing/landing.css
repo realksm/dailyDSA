@@ -286,26 +286,66 @@ body:has(.lp) { min-width: 0; }
 
 .lp-fine-cert { margin-top: 8px; }
 .lp-fine-cert a { color: var(--primary-text); font-weight: 600; text-underline-offset: 3px; }
-.lp-cert-offer { margin-top: 56px; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 32px 56px; align-items: center; }
-.lp-cert-offer > div:last-child > p:not(.lp-cert-price) { margin-top: 16px; font-size: 17px; line-height: 1.55; }
-.lp-cert-price { margin: 0; font: 800 56px/1 var(--display); letter-spacing: -0.045em; }
+.lp-cert-head { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px 56px; align-items: end; }
+
+/* The 12 weeks: one line of squares, twelve equal columns; each phase takes its own weeks. */
+.lp-weeks { --gap: 10px; list-style: none; margin: 72px 0 0; padding: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gap); }
+.lp-weeks li:nth-child(1) { grid-column: span 8; }
+.lp-weeks li:nth-child(2) { grid-column: span 3; }
+.lp-weeks-sq { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--gap); margin-bottom: 20px; }
+.lp-weeks-sq span { position: relative; display: grid; place-items: center; aspect-ratio: 1; border: 2px solid var(--edge); border-radius: 12px; background: var(--surface); color: var(--muted); font: 800 26px/1 var(--display); overflow: hidden; }
+.lp-weeks-sq i { position: absolute; inset: 0; display: grid; place-items: center; background: var(--primary); color: var(--on-primary); font-style: normal; }
+.lp-weeks [data-test] i { background: var(--text); color: var(--bg); }
+.lp-weeks-when { display: block; margin-bottom: 6px; font-size: 15px; font-weight: 600; color: var(--primary-text); }
+.lp-weeks p { max-width: 46ch; margin-top: 10px; font-size: 16px; line-height: 1.55; color: var(--muted); }
+
+/* Week 12 */
+.lp-exam { margin-top: 96px; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 32px 56px; align-items: center; }
+.lp .lp-exam h3 { max-width: 11em; font-size: clamp(34px, 4.6vw, 60px); line-height: 1; letter-spacing: -0.045em; text-wrap: balance; }
+.lp-exam > div > h3 + p { margin-top: 20px; max-width: 54ch; font-size: 17px; line-height: 1.55; color: var(--muted); }
+.lp-exam-panel { border: 2px solid var(--edge); border-radius: var(--r); background: var(--surface); overflow: hidden; }
+.lp-exam-panel p, .lp-exam-panel li { display: flex; align-items: center; gap: 12px; padding: 14px 20px; }
+.lp-exam-top { justify-content: space-between; border-bottom: 2px solid var(--edge); font-weight: 600; }
+.lp-exam-top .mono { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lp-exam-panel ul { list-style: none; margin: 0; padding: 0; }
+.lp-exam-panel li { border-bottom: 1.5px solid var(--line); }
+.lp-exam-panel .lp-sq { width: 22px; }
+.lp-exam-panel li:not([data-done]) .lp-sq { border-style: dashed; background: transparent; }
+.lp-exam-panel li:not([data-done]) .lp-sq i { display: none; }
+.lp-exam-v { margin-left: auto; font-size: 15px; font-weight: 600; color: var(--muted); }
+.lp-exam-panel [data-done] .lp-exam-v { color: var(--ok); }
+.lp-exam-panel .lp-exam-foot { gap: 5px; font-size: 15px; }
+
+/* The certificate, then the price */
+.lp-cert-show { margin-top: 112px; display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); gap: 32px 48px; align-items: end; }
+.lp .lp-cert-show h3 { font-size: 28px; }
+.lp-cert-show h3 ~ p { margin-top: 14px; font-size: 17px; line-height: 1.55; }
+.lp-cert-show a { color: var(--primary-text); font-weight: 600; text-underline-offset: 3px; }
+.lp-cert-offer { margin-top: 56px; padding: 32px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 24px 40px; align-items: center; border: 2px solid var(--edge); border-radius: var(--r); background: var(--surface); }
+.lp-cert-offer > p { font-size: 17px; line-height: 1.55; }
+.lp-cert-offer .lp-cta { margin-top: 0; }
+.lp-cert-offer > .lp-cert-price { margin: 0; font: 800 56px/1 var(--display); letter-spacing: -0.045em; }
 .lp-cert-price s { margin-left: 8px; font-size: 28px; font-weight: 700; letter-spacing: -0.03em; color: var(--muted); }
-.lp-phases { list-style: none; margin: 72px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
-.lp-phases p { margin-top: 10px; font-size: 16px; line-height: 1.55; color: var(--muted); }
-.lp-phase-sq { display: flex; gap: 6px; padding-bottom: 16px; margin-bottom: 16px; border-bottom: 2px solid var(--edge); }
-.lp-phase-sq i { width: 26px; height: 26px; border: 2px solid var(--edge); border-radius: 7px; background: var(--primary); }
-.lp-phase-when { display: block; margin-bottom: 6px; font-size: 15px; font-weight: 600; color: var(--primary-text); }
-.lp-cert-more { margin-top: 88px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; align-items: start; }
-.lp-cert-more h3 { font-size: 28px; margin-bottom: 20px; }
-.lp-compare { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.45; border-top: 2px solid var(--edge); }
+
+.lp-cert-more { margin-top: 96px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 20px 48px; align-items: start; }
+.lp .lp-cert-more h3 { font-size: 28px; text-wrap: balance; }
+.lp-compare { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.45; border-top: 2px solid var(--edge); }
 .lp-compare th, .lp-compare td { padding: 14px 12px 14px 0; text-align: left; vertical-align: top; border-bottom: 1.5px solid var(--line-strong); }
-.lp-compare tbody th { width: 38%; font-weight: 500; }
-.lp-compare [data-no] { color: var(--muted); }
+.lp-compare tbody th { width: 42%; font-weight: 500; }
 .lp-compare td:last-child { font-weight: 600; }
+.lp-compare-yes { display: flex; gap: 8px; }
+.lp-compare-yes svg { margin-top: 0.15em; color: var(--ok); }
+.lp-compare-no { display: block; width: 14px; height: 2px; margin: 0.65em 0 0 2px; background: var(--muted); }
 .lp-faq { border-top: 2px solid var(--edge); }
-.lp-faq details { border-bottom: 1.5px solid var(--line-strong); }
-.lp-faq summary { padding: 14px 0; font-weight: 600; cursor: pointer; }
-.lp-faq p { padding: 0 0 18px 18px; line-height: 1.55; color: var(--muted); }
+.lp-faq details { interpolate-size: allow-keywords; border-bottom: 1.5px solid var(--line-strong); }
+.lp-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; font-size: 17px; font-weight: 600; cursor: pointer; list-style: none; }
+.lp-faq summary::-webkit-details-marker { display: none; }
+.lp-faq summary svg { color: var(--primary-text); transition: transform 200ms ease-out; }
+.lp-faq [open] summary svg { transform: rotate(180deg); }
+.lp-faq p { max-width: 62ch; padding: 0 0 20px; line-height: 1.55; color: var(--muted); }
+/* Opens smoothly where the browser can animate to its own height; elsewhere it just opens. */
+.lp-faq details::details-content { block-size: 0; overflow: clip; transition: block-size 220ms ease-out, content-visibility 220ms allow-discrete; }
+.lp-faq details[open]::details-content { block-size: auto; }
 
 /* ───────── 04 · the judge (always dark) ───────── */
 
@@ -427,6 +467,8 @@ body:has(.lp) { min-width: 0; }
 @media (max-width: 1080px) {
   .lp-week { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .lp-day { min-height: 0; }
+  .lp-cert-offer { grid-template-columns: auto minmax(0, 1fr); }
+  .lp-cert-offer .lp-cta { grid-column: 1 / -1; }
 }
 
 @media (max-width: 900px) {
@@ -453,7 +495,8 @@ body:has(.lp) { min-width: 0; }
   .lp-run-detail { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .lp-run-detail > div:first-child { grid-column: 1 / -1; }
   #day .lp-section-head { position: static; }
-  .lp-tracks, .lp-cert-offer, .lp-phases, .lp-cert-more { grid-template-columns: minmax(0, 1fr); }
+  .lp-tracks, .lp-cert-head, .lp-exam, .lp-cert-show, .lp-cert-offer, .lp-cert-more { grid-template-columns: minmax(0, 1fr); }
+  .lp-exam, .lp-cert-show, .lp-cert-more { margin-top: 72px; }
   .lp-tracks-more { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   /* The scene stops being absolutely placed and becomes an overlapping stack. */
@@ -472,6 +515,31 @@ body:has(.lp) { min-width: 0; }
   .lp-tracks-more { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .lp-tracks-more li { padding: 18px 20px; }
   .lp-request { padding: 20px; }
+  /* The weeks run down the side instead, with each phase next to its own. */
+  #certificate { padding-top: 64px; padding-bottom: 64px; }
+  .lp-weeks { --gap: 4px; margin-top: 32px; grid-template-columns: minmax(0, 1fr); }
+  .lp-weeks li, .lp-weeks li:nth-child(n) { grid-column: auto; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .lp-weeks-sq { grid-auto-flow: row; grid-auto-columns: auto; margin: 0; }
+  .lp-weeks-sq span { border-width: 1.5px; border-radius: 6px; font-size: 11px; }
+  .lp-weeks p { margin-top: 6px; }
+  .lp-exam, .lp-cert-show, .lp-cert-more { margin-top: 48px; }
+  .lp-exam { gap: 24px; }
+  /* The four problems side by side: square, then result */
+  .lp-exam-panel ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1.5px solid var(--line); }
+  .lp-exam-panel li { flex-direction: column; gap: 8px; padding: 14px 4px; border: 0; }
+  .lp-exam-panel li > span:nth-child(2) { display: none; }
+  .lp-exam-v { margin: 0; font-size: 13px; }
+  /* Signature and code share a row, as on the wide certificate */
+  .lp-cert-show .cert-inner { padding: 20px 14px 14px; }
+  .lp-cert-show .cert-foot { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 16px; }
+  .lp-cert-show .cert-sign { min-width: 0; text-align: left; }
+  .lp-cert-show .cert-sign strong { font-size: 15px; }
+  .lp-cert-show .cert-inner .cert-id { margin-top: 12px; }
+  .lp-faq summary { padding: 13px 0; font-size: 16px; }
+  .lp-cert-offer { margin-top: 32px; padding: 20px; gap: 16px; }
+  .lp-cert-offer .lp-cta .btn:not(.btn-primary) { display: none; } /* it's in the menu and the hero */
+  .lp-compare { font-size: 15px; }
+  .lp-compare th, .lp-compare td { padding: 11px 10px 11px 0; }
   .lp-week { grid-template-columns: minmax(0, 1fr); }
   .lp-day { flex-direction: row; align-items: flex-start; gap: 16px; }
   .lp-day-name { width: 64px; flex: none; font-size: 28px; }
@@ -493,7 +561,7 @@ body:has(.lp) { min-width: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lp *, .lp *::before, .lp *::after { transition: none !important; }
+  .lp *, .lp *::before, .lp *::after, .lp ::details-content { transition: none !important; }
 }
 
 /* The hero problem card's chip turns over on Accepted: "pattern hidden" on the back, the pattern on the front.

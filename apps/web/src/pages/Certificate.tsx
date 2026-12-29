@@ -1,6 +1,6 @@
 // /certificates/:id: anyone can check a certificate here, with or without an account.
 import { useEffect } from "react";
-import { FINAL_TEST, PROGRAMME, type CertificateView } from "@dailydsa/shared";
+import { FINAL_TEST, PROGRAMME, SAMPLE_CERTIFICATE, type CertificateView } from "@dailydsa/shared";
 import { api } from "../api";
 import { CertPaper } from "../components/CertPaper";
 import { BrandMark, CopyButton, LoadError, Notice, SkeletonRows, useLoad, useTitle } from "../components/ui";
@@ -24,12 +24,15 @@ export function CertificatePage({ id }: { id: string }) {
 }
 
 function Certificate({ c }: { c: CertificateView }) {
+  const madeUp = c.id === SAMPLE_CERTIFICATE.id;
   return (
     <>
       <h1 className="sr-only">Certificate {c.id}</h1>
       {c.status === "valid" && <Notice tone="ok"><strong>Valid.</strong> {c.issuer} issued this certificate to {c.name} on {fmtDate(c.completedOn)} and has not revoked it.</Notice>}
       {c.status === "revoked" && <Notice><strong>Revoked.</strong> This certificate is no longer valid.</Notice>}
-      {c.status === "sample" && <Notice tone="warn"><strong>Sample.</strong> This is not a valid certificate yet: it still has to be signed by the business that issues it.</Notice>}
+      {c.status === "sample" && <Notice tone="warn"><strong>Sample.</strong> {madeUp
+        ? "The person on it is made up. A real certificate's page looks like this and says Valid at the top."
+        : "This is not a valid certificate yet: it still has to be signed by the business that issues it."}</Notice>}
       <CertPaper c={c} />
       {c.status !== "revoked" && (
         <>
@@ -38,7 +41,7 @@ function Certificate({ c }: { c: CertificateView }) {
             <CopyButton className="btn" text={`${window.location.origin}/certificates/${c.id}`} label="Copy link" />
           </div>
           <section className="cert-section">
-            <h2>What it took</h2>
+            <h2>{madeUp ? "What it takes to earn one" : "What it took"}</h2>
             <ul>
               <li>{PROGRAMME.ladder} problems across {PROGRAMME.trackWeeks} patterns, and {PROGRAMME.practice} mixed practice problems, solved in code. If the solution was opened first, the problem counts only when solved again at least {PROGRAMME.againDays} days later</li>
               <li>At least {PROGRAMME.weeks} weeks, active in {PROGRAMME.activeWeeks} or more of them</li>

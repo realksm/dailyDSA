@@ -21,7 +21,7 @@ import { BrandMark, useTitle } from "../components/ui";
 import { hasDiagram, PatternDiagram } from "../components/PatternDiagram";
 import { Link, useRouter } from "../router";
 import { ICONS, type IconName } from "../icons";
-import { Certificate } from "./Certificate";
+import { animateCertificate, Certificate } from "./Certificate";
 import { Countdown } from "./countdown";
 import { RequestInvite } from "./RequestInvite";
 import { Split } from "./Split";
@@ -412,7 +412,7 @@ export default function Landing() {
     const el = root.current?.querySelector("#certificate");
     if (!el) return;
     const mm = gsap.matchMedia();
-    mm.add("(prefers-reduced-motion: no-preference)", () => revealSections(el));
+    mm.add("(prefers-reduced-motion: no-preference)", () => { revealSections(el); return animateCertificate(el); });
     ScrollTrigger.refresh();
     return () => mm.revert();
   }, [certifications]);
