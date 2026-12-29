@@ -18,6 +18,7 @@ import { coachRoutes } from "./routes/coach.js";
 import { explainRoutes } from "./routes/explain.js";
 import { healthRoutes } from "./routes/health.js";
 import { historyRoutes } from "./routes/history.js";
+import { landingRoutes } from "./routes/landing.js";
 import { programmeRoutes } from "./routes/programme.js";
 import { problemRoutes } from "./routes/problems.js";
 import { submissionRoutes } from "./routes/submissions.js";
@@ -68,7 +69,9 @@ export function createApp(deps: AppDeps): express.Express {
   api.use(sessionMiddleware(config, deps.sessionStore ?? pgSessionStore(pool)));
   api.use(loadUser(pool));
   api.use(healthRoutes(pool));
-  api.use(authRoutes({ pool, config, mailer: deps.mailer ?? createMailer(config), logError }));
+  const mailer = deps.mailer ?? createMailer(config);
+  api.use(authRoutes({ pool, config, mailer, logError }));
+  api.use(landingRoutes({ pool, config, mailer, llm: deps.llm ?? null, logError }));
   const now = deps.now ?? (() => new Date());
   api.use(testLockdown(pool, now)); // before the routes it closes
   api.use(dailyRoutes({ pool, now }));

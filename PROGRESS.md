@@ -365,6 +365,14 @@ Target 24 = **3 per pattern**: 17 new (3 two pointers, 2 for each other pattern)
 
 ## Session log
 
+- **2026-12-29 (72)** — **Landing page: the certification programme and "Request an invite"** (branch `landing-certification`). Sign-up stays invite-only (user).
+  - **Certificate section** (`landing/Certificate.tsx`): sample certificate, price, the 12 weeks, free vs programme, six questions; plus a menu entry and a line in the hero. Numbers come from `PROGRAMME`, `FINAL_TEST` and `PROGRAMME_PRICE_INR`. It shows only while Admin → Features → Certifications is on, and never in the landing-only build (Vercel), which has no server to ask.
+  - **Public `GET /api/landing`** says whether the programme and Explain are on; the judge section mentions Explain only then.
+  - **Request an invite:** a form in the closing card → `POST /api/invite-requests` (always 204, 5 an hour per address, 200 a day in all, a hidden field for bots) → table `invite_requests` (migration 023) → Admin → Invite codes. "Send invite" makes a one-use code and emails the link; if the mail fails, the admin copies the link. Deleting a request removes the person's details. Admins get no email about new requests.
+  - **Referral links** (`/certifications?ref=…`) open the landing in invite mode when signed out, not the bare sign-up form; the code and `next` carry through sign-up and log-in.
+  - **Tracks:** two in full, the other six as name + clue.
+  - Don't split the test run with `--shard` in parallel: the db files share one Postgres and deadlock.
+
 - **2026-12-29 (71)** — **An opened solution no longer rules out the certificate** (user's choice). The certificate needs all 40 track problems, and one opened solution used to make that impossible for good.
   - Such a problem now counts from an accepted Submit on the 7th IST day after opening or later (`PROGRAMME.againDays`, `COUNTED_AT` in `programme.ts`). It is worked out from the submissions: no migration, and earlier members benefit too. The same goes for practice problems.
   - The week list and the next-step card name the problem and its day; the dialog that opens solutions warns about it; the reviewer sees "solution opened, solved again later". The solution stays open meanwhile, so nothing proves the second solve was from memory.

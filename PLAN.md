@@ -383,6 +383,7 @@ A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of
 - **Everyone:** what the programme is, price, requirements, a **sample certificate** (marked SAMPLE, with a made-up name) and the **free trial**: week 1 in full. Solves from the trial count after enrolling.
 - **Enrolled:** current week, progress on each requirement, the final test, and the certificate once issued.
 - **How to pay** comes from `PROGRAMME_CONTACT` in the server's env. Without it, the page says enrolment isn't open yet.
+- **Landing page** (2026-12-29): signed-out visitors see the offer there while the switch is on, and can request an invite; an admin sends the code from Admin → Invite codes. Sign-up stays invite-only for now.
 - Its switch is on Admin → Features (starts off). When off, the tab and enrolment are hidden; certificates already issued can still be checked.
 
 ### 16.6 Payment

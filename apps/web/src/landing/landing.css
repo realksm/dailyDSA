@@ -275,8 +275,37 @@ body:has(.lp) { min-width: 0; }
 .lp-track li:nth-child(5) .mono { width: 60px; background: var(--primary); color: var(--on-primary); }
 .lp-track-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 16px; border-top: 1.5px solid var(--line); font-size: 13px; color: var(--muted); margin-top: auto; }
 .lp-track-meta .lp-icon { color: var(--primary-text); }
+/* The other tracks: name and clue only, so the page doesn't end under eight long cards. */
+.lp-tracks-more { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.lp-tracks-more li { padding: 24px; border: 2px solid var(--edge); border-radius: var(--r); background: var(--surface); }
+.lp-tracks-more p { margin-top: 10px; font-size: 15px; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
 .lp-planned { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 32px; }
 .lp-planned .lp-eyebrow { margin: 0 8px 0 0; }
+
+/* ───────── the certificate (only while the programme is switched on) ───────── */
+
+.lp-fine-cert { margin-top: 8px; }
+.lp-fine-cert a { color: var(--primary-text); font-weight: 600; text-underline-offset: 3px; }
+.lp-cert-offer { margin-top: 56px; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 32px 56px; align-items: center; }
+.lp-cert-offer > div:last-child > p:not(.lp-cert-price) { margin-top: 16px; font-size: 17px; line-height: 1.55; }
+.lp-cert-price { margin: 0; font: 800 56px/1 var(--display); letter-spacing: -0.045em; }
+.lp-cert-price s { margin-left: 8px; font-size: 28px; font-weight: 700; letter-spacing: -0.03em; color: var(--muted); }
+.lp-phases { list-style: none; margin: 72px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+.lp-phases p { margin-top: 10px; font-size: 16px; line-height: 1.55; color: var(--muted); }
+.lp-phase-sq { display: flex; gap: 6px; padding-bottom: 16px; margin-bottom: 16px; border-bottom: 2px solid var(--edge); }
+.lp-phase-sq i { width: 26px; height: 26px; border: 2px solid var(--edge); border-radius: 7px; background: var(--primary); }
+.lp-phase-when { display: block; margin-bottom: 6px; font-size: 15px; font-weight: 600; color: var(--primary-text); }
+.lp-cert-more { margin-top: 88px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; align-items: start; }
+.lp-cert-more h3 { font-size: 28px; margin-bottom: 20px; }
+.lp-compare { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.45; border-top: 2px solid var(--edge); }
+.lp-compare th, .lp-compare td { padding: 14px 12px 14px 0; text-align: left; vertical-align: top; border-bottom: 1.5px solid var(--line-strong); }
+.lp-compare tbody th { width: 38%; font-weight: 500; }
+.lp-compare [data-no] { color: var(--muted); }
+.lp-compare td:last-child { font-weight: 600; }
+.lp-faq { border-top: 2px solid var(--edge); }
+.lp-faq details { border-bottom: 1.5px solid var(--line-strong); }
+.lp-faq summary { padding: 14px 0; font-weight: 600; cursor: pointer; }
+.lp-faq p { padding: 0 0 18px 18px; line-height: 1.55; color: var(--muted); }
 
 /* ───────── 04 · the judge (always dark) ───────── */
 
@@ -316,6 +345,7 @@ body:has(.lp) { min-width: 0; }
 .lp-run-detail pre { margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: var(--text); }
 .lp-run-yours { border-color: var(--bad) !important; }
 .lp-run-yours pre { color: var(--bad); }
+.lp-explain { margin-top: 32px; max-width: 620px; font-size: 17px; line-height: 1.55; }
 .lp-verdicts { list-style: none; margin: 28px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 22px; }
 .lp-verdicts li { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
 .lp-verdicts .lp-badge { min-width: 46px; height: 24px; justify-content: center; font-size: 12px; }
@@ -370,6 +400,18 @@ body:has(.lp) { min-width: 0; }
 .lp-final-week [data-today] i { background: var(--c-paper); box-shadow: 0 0 0 3px var(--primary), 0 0 0 5.5px var(--c-paper); }
 @media (max-width: 1100px) { .lp-final-card { grid-template-columns: minmax(0, 1fr); } .lp-final-week { grid-template-columns: repeat(7, minmax(0, 52px)); } .lp-final-week i { width: 100%; height: auto; aspect-ratio: 1; } }
 
+/* Without a code, the right half asks for one: a form on its own paper, in the page's theme. */
+.lp-final-card:has(.lp-request) { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); }
+.lp-request { display: flex; flex-direction: column; gap: 16px; padding: 28px; border: 2px solid var(--ink); border-radius: var(--r); background: var(--surface); color: var(--text); scroll-margin-top: calc(var(--nav-h) + 16px); }
+.lp-final-card .lp-request p { margin: 0; font-size: 16px; }
+.lp-final-card .lp-request .lp-request-fine { font-size: 13px; color: var(--muted); }
+.lp-request p.err { color: var(--bad); }
+.lp-request input:not([type="checkbox"]) { height: 44px; }
+.lp-request textarea { font-family: var(--font); font-size: 15px; }
+.lp-final-card .lp-request .btn { background: var(--primary); color: var(--on-primary); }
+.lp-request-trap { position: absolute; left: -9999px; }
+@media (max-width: 1100px) { .lp-final-card:has(.lp-request) { grid-template-columns: minmax(0, 1fr); } }
+
 /* ───────── footer ───────── */
 
 .lp-footer {
@@ -411,7 +453,8 @@ body:has(.lp) { min-width: 0; }
   .lp-run-detail { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .lp-run-detail > div:first-child { grid-column: 1 / -1; }
   #day .lp-section-head { position: static; }
-  .lp-tracks { grid-template-columns: minmax(0, 1fr); }
+  .lp-tracks, .lp-cert-offer, .lp-phases, .lp-cert-more { grid-template-columns: minmax(0, 1fr); }
+  .lp-tracks-more { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   /* The scene stops being absolutely placed and becomes an overlapping stack. */
   .lp-scene-stack { height: auto; display: flex; flex-direction: column; }
@@ -426,6 +469,9 @@ body:has(.lp) { min-width: 0; }
   .lp-display { font-size: clamp(44px, 13vw, 64px); }
   .lp-lede, .lp-section-lede { font-size: 17px; }
   .lp-cta .btn { width: 100%; }
+  .lp-tracks-more { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .lp-tracks-more li { padding: 18px 20px; }
+  .lp-request { padding: 20px; }
   .lp-week { grid-template-columns: minmax(0, 1fr); }
   .lp-day { flex-direction: row; align-items: flex-start; gap: 16px; }
   .lp-day-name { width: 64px; flex: none; font-size: 28px; }

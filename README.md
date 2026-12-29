@@ -115,7 +115,7 @@ Pin a problem to a future day, choose which track runs each week, and manage pro
 - A timed final test: 4 unseen problems in 3 hours, picked from a private bank, with hints, solutions and AI help switched off while it runs
 
 **Accounts and admin**
-- Invite-only signup, password reset by email, rate-limited logins
+- Invite-only signup (visitors can request an invite), password reset by email, rate-limited logins
 - Roles: solver, setter, admin
 - Admin pages for the schedule, problems, track lessons, users and invite codes
 - Light and dark themes (system by default, switchable in the top bar); Today, statements and tracks work on phones

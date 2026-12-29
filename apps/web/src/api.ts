@@ -1,7 +1,7 @@
 // Thin client for the server's /api. Every non-2xx answer becomes an ApiErr carrying the
 // server's { error: { code, message, details } } body (packages/shared/src/api.ts).
 import type {
-  AdminUser, DailyArchive, DailyEntry, DailyToday, History, InviteCode, Lang, LessonRead, Me, MeSettings, MeStreak, PasswordResetByAdmin,
+  AdminUser, DailyArchive, DailyEntry, DailyToday, History, InviteCode, Lang, LessonRead, Me, MeSettings, MeStreak, PasswordResetByAdmin, InviteRequest, InviteSent, LandingFeatures,
   CertificateView, CoachRequest, CoachView, Enrolment, EnrolRequest, ExplainEventName, FeatureFlags, ProblemView, ProgrammeView, ReviewDetail, ReviewItem, Role, Schedule, Solutions, ScheduleDay, StaffProblem, StaffTrack, SiteFeatures, SubmissionKind, SubmissionList,
   SubmissionQueued, SubmissionView, TrackLibrary, TrackView, TrackWeek, WeeklyRecap,
 } from "@dailydsa/shared";
@@ -146,6 +146,10 @@ export const api = {
   coach: (slug: string) => call<CoachView>("GET", `/problems/${enc(slug)}/coach`),
   takeHint: (slug: string, level: number) => call<ProblemView>("POST", `/problems/${enc(slug)}/hints`, { level }),
 
+  // landing page (no account needed)
+  landing: () => call<LandingFeatures>("GET", "/landing"),
+  requestInvite: (b: { name: string; email: string; note: string; certificate: boolean; website: string }) => call<void>("POST", "/invite-requests", b),
+
   // certifications
   features: () => call<SiteFeatures>("GET", "/features"),
   programme: () => call<ProgrammeView>("GET", "/programme"),
@@ -168,6 +172,9 @@ export const api = {
     updateUser: (id: number, patch: { role?: Role; disabled?: boolean }) => call<AdminUser>("PATCH", `/admin/users/${id}`, patch),
     resetPassword: (id: number) => call<PasswordResetByAdmin>("POST", `/admin/users/${id}/reset-password`),
     invites: () => call<InviteCode[]>("GET", "/admin/invites"),
+    inviteRequests: () => call<InviteRequest[]>("GET", "/admin/invite-requests"),
+    sendInvite: (id: number) => call<InviteSent>("POST", `/admin/invite-requests/${id}/send`, {}),
+    deleteInviteRequest: (id: number) => call<void>("DELETE", `/admin/invite-requests/${id}`),
     createInvite: (b: { maxUses: number; role: Role; expiresAt?: string }) => call<InviteCode>("POST", "/admin/invites", b),
     updateInvite: (code: string, patch: { disabled?: boolean; maxUses?: number; expiresAt?: string | null }) =>
       call<InviteCode>("PATCH", `/admin/invites/${enc(code)}`, patch),
