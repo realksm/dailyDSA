@@ -1,7 +1,7 @@
 // The admin page. Setters: schedule (day pins), the problem bank and track lessons. Admins also: track weeks,
 // users, invite codes and feature switches. Only the future can be changed (the server enforces it too).
 import { useState } from "react";
-import { ROLES, type AdminUser, type InviteCode, type Role, type ScheduleDay, type StaffProblem, type StaffTrack } from "@dailydsa/shared";
+import { ROLES, type AdminUser, type InviteCode, type InviteSent, type Role, type ScheduleDay, type StaffProblem, type StaffTrack } from "@dailydsa/shared";
 import { api, errorMessage } from "../../api";
 import { useMe } from "../../auth";
 import { addDays, fmtDay, fmtStamp } from "../../format";
@@ -376,6 +376,61 @@ function UsersTab() {
 const STATE_TONE: Record<InviteCode["state"], string> = { active: "badge-ok", expired: "badge-warn", used_up: "", disabled: "badge-bad" };
 const STATE_LABEL: Record<InviteCode["state"], string> = { active: "Active", expired: "Expired", used_up: "Used up", disabled: "Disabled" };
 
+/** People who asked for an invite on the landing page. Sending one makes a one-use code and emails the link. */
+function InviteRequests({ onSent }: { onSent: () => void }) {
+  const list = useLoad(() => api.admin.inviteRequests(), []);
+  const a = useAction(list.reload);
+  const ask = useConfirm();
+  const [sent, setSent] = useState<InviteSent | null>(null);
+
+  if (list.error) return <LoadError error={list.error} retry={list.reload} />;
+  if (!list.data) return <SkeletonRows n={2} />;
+  const waiting = list.data.filter((q) => !q.invitedAt).length;
+  return (
+    <section className="stack" style={{ gap: 12 }}>
+      <h2 style={{ fontSize: 16 }}>Invite requests{waiting > 0 && ` (${waiting} waiting)`}</h2>
+      {a.error && <Notice>{a.error}</Notice>}
+      {sent && (
+        <Notice tone={sent.emailed ? "ok" : "warn"}>
+          {sent.emailed ? `Invite emailed to ${sent.request.email}.` : `The email to ${sent.request.email} couldn't be sent. Send them the link yourself.`}{" "}
+          <CopyButton text={sent.link} label="Copy link" />
+        </Notice>
+      )}
+      {list.data.length === 0 ? <p className="muted">None. Requests from the landing page show up here.</p> : (
+        <div className="card table-wrap">
+          <table className="table">
+            <thead><tr><th>Who</th><th>Note</th><th>Asked</th><th>State</th><th /></tr></thead>
+            <tbody>
+              {list.data.map((q) => (
+                <tr key={q.id}>
+                  <td><strong>{q.name}</strong><br /><span className="small muted">{q.email}</span></td>
+                  <td className="small" style={{ overflowWrap: "anywhere" }}>{q.certificate && <span className="badge">Certificate</span>} {q.note}</td>
+                  <td className="small muted nowrap">{fmtStamp(q.requestedAt)}</td>
+                  <td>{q.joined ? <span className="badge badge-ok">Has an account</span> : q.invitedAt ? <span className="badge">Invited</span> : <span className="badge badge-warn">Waiting</span>}</td>
+                  <td className="r nowrap">
+                    {!q.joined && (
+                      <button className="btn btn-sm" disabled={a.busy !== null} onClick={() => void a.act(`send-${q.id}`, async () => {
+                        setSent(null);
+                        setSent(await api.admin.sendInvite(q.id));
+                        onSent();
+                      })}>{a.busy === `send-${q.id}` ? "Sending…" : q.invitedAt ? "Send again" : "Send invite"}</button>
+                    )}{" "}
+                    <button className="btn btn-sm btn-ghost" disabled={a.busy !== null} onClick={async () => {
+                      if (await ask({ title: "Delete this request?", body: `${q.name}'s name, email and note are removed. A code already sent keeps working.`, confirmLabel: "Delete", danger: true })) {
+                        void a.act(`delete-${q.id}`, () => api.admin.deleteInviteRequest(q.id));
+                      }
+                    }}>Delete</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function InvitesTab() {
   const inv = useLoad(() => api.admin.invites(), []);
   const a = useAction(inv.reload);
@@ -391,6 +446,7 @@ function InvitesTab() {
 
   return (
     <div className="stack" style={{ gap: 24 }}>
+      <InviteRequests onSent={inv.reload} />
       <section className="card card-pad">
         <h2 style={{ fontSize: 16, marginBottom: 16 }}>New invite code</h2>
         <form

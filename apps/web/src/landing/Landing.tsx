@@ -8,18 +8,23 @@
 // don't have. Motion: GSAP + ScrollTrigger, Lenis as the only smooth scroll, both skipped entirely under
 // prefers-reduced-motion (the markup already is the final state). One pinned, scrubbed scene: the week.
 // No Three.js: depth adds nothing to a flat ink-and-shadow look.
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import "./landing.css";
+import type { LandingFeatures } from "@dailydsa/shared";
+import { api } from "../api";
 import { useAuth } from "../auth";
 import { BrandMark, useTitle } from "../components/ui";
 import { hasDiagram, PatternDiagram } from "../components/PatternDiagram";
 import { Link, useRouter } from "../router";
 import { ICONS, type IconName } from "../icons";
+import { Certificate } from "./Certificate";
 import { Countdown } from "./countdown";
+import { RequestInvite } from "./RequestInvite";
+import { Split } from "./Split";
 import { LANDING_ONLY } from "../site";
 // Each track's ladder titles, first "How to spot it" clue and weekend count, read from problems/_tracks/ at build time.
 import { PLANNED, TRACKS } from "virtual:landing-tracks";
@@ -29,25 +34,6 @@ gsap.registerPlugin(ScrollTrigger);
 function Icon({ name, className }: { name: IconName; className?: string }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true" className={className ?? "lp-icon"} dangerouslySetInnerHTML={{ __html: ICONS[name] }} />;
 }
-
-/** A heading whose words can rise one by one. Assistive tech reads the unsplit text; the split copy is
- *  decorative. Without JS or motion the split words simply sit there in their final place.
- *  Use a non-breaking space ( ) to keep two words on one line. */
-function Split({ text, className }: { text: string; className?: string }) {
-  return (
-    <>
-      <span className="sr-only">{text} </span>
-      <span className={`lp-words${className ? ` ${className}` : ""}`} aria-hidden="true">
-        {text.split(" ").map((w, i) => (
-          <Fragment key={i}>
-            <span className="w"><span className="wi">{w}</span></span>{" "}
-          </Fragment>
-        ))}
-      </span>
-    </>
-  );
-}
-
 
 /** Invite codes look like DSA-XXXX-XXXX; anything else in ?code= is ignored. */
 function inviteCode(raw: string | null): string | null {
@@ -97,6 +83,10 @@ const NAV = [
   { href: "#tracks", label: "Tracks" },
   { href: "#judge", label: "The judge" },
 ];
+const CERT_NAV = { href: "#certificate", label: "Certificate" };
+
+/** Tracks shown in full; the rest get a compact card. */
+const FULL_TRACKS = 2;
 
 /** The hero's focal scene: an example day, made of the app's own interface. The problem is invented
  *  for this page (not from the bank), so nothing here spoils a real daily. */
@@ -199,13 +189,46 @@ function SubmitRun() {
   );
 }
 
+/** Section choreography: heading words first, then the section's supporting pieces. */
+function revealSections(scope: Element) {
+  scope.querySelectorAll<HTMLElement>("[data-split-reveal]").forEach((h) => {
+    gsap.from(h.querySelectorAll(".wi"), {
+      yPercent: 110, duration: 0.8, stagger: 0.045, ease: "power3.out",
+      scrollTrigger: { trigger: h, start: "top 85%", once: true },
+    });
+  });
+  scope.querySelectorAll<HTMLElement>("[data-reveal-group]").forEach((g) => {
+    // Opacity only (not visibility), so links inside stay focusable before they're revealed.
+    gsap.from(g.querySelectorAll(":scope > *"), {
+      y: 28, opacity: 0, duration: 0.7, stagger: 0.08, ease: "power3.out",
+      scrollTrigger: { trigger: g, start: "top 85%", once: true },
+    });
+  });
+}
+
 export default function Landing() {
   useTitle("");
   const { user } = useAuth();
   const { search } = useRouter();
   const signedIn = !!user;
   const code = signedIn || LANDING_ONLY ? null : inviteCode(search.get("code"));
-  const signupTo = code ? `/signup?code=${encodeURIComponent(code)}` : "/signup";
+  // Where to go after signing up or logging in: a friend's link to the programme passes ?next=/certifications?ref=….
+  const next = search.get("next");
+  const to = (path: string, after = next) => {
+    const q = new URLSearchParams({ ...(code && path === "/signup" && { code }), ...(after && { next: after }) }).toString();
+    return q ? `${path}?${q}` : path;
+  };
+  const signupTo = to("/signup");
+  // Null until the server answers (never, in the landing-only build): the optional parts stay out until then.
+  const [features, setFeatures] = useState<LandingFeatures | null>(null);
+  const [wantsCertificate, setWantsCertificate] = useState(false);
+  useEffect(() => {
+    if (LANDING_ONLY) return;
+    let gone = false;
+    api.landing().then((f) => !gone && setFeatures(f), () => {}); // the page works without it
+    return () => { gone = true; };
+  }, []);
+  const certifications = !!features?.certifications;
   const root = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -270,20 +293,7 @@ export default function Landing() {
         tl.call(() => { streak.textContent = "3"; }, undefined, "<");
       }
 
-      // Section choreography: heading words first, then the section's supporting pieces.
-      gsap.utils.toArray<HTMLElement>("[data-split-reveal]").forEach((h) => {
-        gsap.from(h.querySelectorAll(".wi"), {
-          yPercent: 110, duration: 0.8, stagger: 0.045, ease: "power3.out",
-          scrollTrigger: { trigger: h, start: "top 85%", once: true },
-        });
-      });
-      gsap.utils.toArray<HTMLElement>("[data-reveal-group]").forEach((g) => {
-        // Opacity only (not visibility), so links inside stay focusable before they're revealed.
-        gsap.from(g.querySelectorAll(":scope > *"), {
-          y: 28, opacity: 0, duration: 0.7, stagger: 0.08, ease: "power3.out",
-          scrollTrigger: { trigger: g, start: "top 85%", once: true },
-        });
-      });
+      revealSections(el);
 
       // The judge: tests tick through, test 9 fails, its input opens.
       const run = el.querySelector("[data-run]")!;
@@ -397,6 +407,18 @@ export default function Landing() {
     };
   }, []);
 
+  // The certificate section arrives after the server's answer: animate it, and re-measure what it pushed down.
+  useLayoutEffect(() => {
+    const el = root.current?.querySelector("#certificate");
+    if (!el) return;
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => revealSections(el));
+    ScrollTrigger.refresh();
+    return () => mm.revert();
+  }, [certifications]);
+
+  const nav = certifications ? NAV.flatMap((n) => (n.href === "#judge" ? [CERT_NAV, n] : [n])) : NAV;
+
   return (
     <div className="lp" ref={root}>
       <a className="lp-skip" href="#lp-main">Skip to content</a>
@@ -407,7 +429,7 @@ export default function Landing() {
           <span>daily<b>DSA</b></span>
         </Link>
         <nav aria-label="Sections" id="lp-menu" className={menuOpen ? "open" : undefined}>
-          {NAV.map((n) => <a key={n.href} href={n.href}>{n.label}</a>)}
+          {nav.map((n) => <a key={n.href} href={n.href}>{n.label}</a>)}
           {!signedIn && !code && !LANDING_ONLY && <Link to="/signup" className="lp-nav-invite"><Icon name="invite" />I have an invite</Link>}
         </nav>
         <div className="lp-nav-end">
@@ -460,16 +482,17 @@ export default function Landing() {
               ) : code ? (
                 <>
                   <Link to={signupTo} className="btn btn-primary btn-lg">Claim your spot<Icon name="arrow" className="lp-icon lp-arrow" /></Link>
-                  <Link to="/login" className="btn btn-lg">I already have an account</Link>
+                  <Link to={to("/login")} className="btn btn-lg">I already have an account</Link>
                 </>
               ) : (
                 <>
-                  <Link to="/login" className="btn btn-primary btn-lg">Log in<Icon name="arrow" className="lp-icon lp-arrow" /></Link>
-                  <Link to="/signup" className="btn btn-lg">I have an invite</Link>
+                  <a href="#invite" className="btn btn-primary btn-lg">Request an invite<Icon name="arrow" className="lp-icon lp-arrow" /></a>
+                  <Link to={signupTo} className="btn btn-lg">I have an invite</Link>
                 </>
               )}
             </div>
             <p className="lp-fine" data-settle>{code ? <Countdown /> : "C++, Java and Python, judged in a sandbox."}</p>
+            {certifications && <p className="lp-fine lp-fine-cert" data-settle><a href="#certificate">Earn a certificate in 12 weeks. Week 1 is free.</a></p>}
           </div>
           <HeroScene />
         </section>
@@ -532,7 +555,7 @@ export default function Landing() {
             </p>
           </div>
           <div className="lp-tracks" data-reveal-group>
-            {TRACKS.map((t) => (
+            {TRACKS.slice(0, FULL_TRACKS).map((t) => (
               <article key={t.slug} className="lp-track">
                 <h3>{t.name}</h3>
                 {hasDiagram(t.slug) && <PatternDiagram pattern={t.slug} className="lp-track-pd" />}
@@ -546,6 +569,11 @@ export default function Landing() {
               </article>
             ))}
           </div>
+          <ul className="lp-tracks-more" data-reveal-group>
+            {TRACKS.slice(FULL_TRACKS).map((t) => (
+              <li key={t.slug}><h3>{t.name}</h3><p>{t.clue}</p></li>
+            ))}
+          </ul>
           {PLANNED.length > 0 && (
             <p className="lp-planned">
               <span className="lp-eyebrow">Planned next</span>
@@ -553,6 +581,19 @@ export default function Landing() {
             </p>
           )}
         </section>
+
+        {certifications && (
+          <Certificate cta={signedIn ? (
+            <div className="lp-cta"><Link to="/certifications" className="btn btn-primary btn-lg">Try week 1 free<Icon name="arrow" className="lp-icon lp-arrow" /></Link></div>
+          ) : code ? (
+            <div className="lp-cta"><Link to={to("/signup", next ?? "/certifications")} className="btn btn-primary btn-lg">Try week 1 free<Icon name="arrow" className="lp-icon lp-arrow" /></Link></div>
+          ) : (
+            <div className="lp-cta">
+              <a href="#invite" className="btn btn-primary btn-lg" onClick={() => setWantsCertificate(true)}>Request an invite<Icon name="arrow" className="lp-icon lp-arrow" /></a>
+              <Link to={to("/signup", "/certifications")} className="btn btn-lg">I have an invite</Link>
+            </div>
+          )} />
+        )}
 
         {/* 5 · Judge: heading on top, the run wide below */}
         <section id="judge" className="lp-section lp-section-ink" tabIndex={-1} aria-labelledby="judge-title">
@@ -580,6 +621,9 @@ export default function Landing() {
               </li>
             ))}
           </ul>
+          {features?.explainer && (
+            <p className="lp-explain"><b>Can't see why it failed?</b> Press Explain this failure, and AI describes what went wrong from the judge's own data.</p>
+          )}
         </section>
 
         {/* 6 · The habit: an example month, then the rules */}
@@ -637,25 +681,29 @@ export default function Landing() {
                 <p>Code <b className="mono">{code}</b> is filled in for you. Pick a name and a password and today's problem is yours.</p>
                 <div className="lp-cta">
                   <Link to={signupTo} className="btn btn-lg lp-btn-ink"><Icon name="invite" />Claim your spot</Link>
-                  <Link to="/login" className="btn btn-lg"><Icon name="login" />Log in</Link>
+                  <Link to={to("/login")} className="btn btn-lg"><Icon name="login" />Log in</Link>
                 </div>
               </>
             ) : (
               <>
-                <h2 id="final-title">Have an invite code?</h2>
-                <p>Create your account and today's problem is yours. No code yet? Ask the admin who runs your group.</p>
+                <h2 id="final-title">Join with an invite.</h2>
+                <p>Have a code? Create your account and today's problem is yours. No code yet? Ask for one here.</p>
                 <div className="lp-cta">
-                  <Link to="/signup" className="btn btn-lg lp-btn-ink"><Icon name="invite" />Create your account</Link>
+                  <Link to={signupTo} className="btn btn-lg"><Icon name="invite" />Create your account</Link>
                   <Link to="/login" className="btn btn-lg"><Icon name="login" />Log in</Link>
                 </div>
               </>
             )}
             </div>
-            <ol className="lp-final-week" aria-hidden="true">
-              {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d, i) => (
-                <li key={d} data-on={i < 4 || undefined} data-today={i === 4 || undefined}><i />{d}</li>
-              ))}
-            </ol>
+            {LANDING_ONLY || signedIn || code ? (
+              <ol className="lp-final-week" aria-hidden="true">
+                {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d, i) => (
+                  <li key={d} data-on={i < 4 || undefined} data-today={i === 4 || undefined}><i />{d}</li>
+                ))}
+              </ol>
+            ) : (
+              <RequestInvite certifications={certifications} certificate={wantsCertificate} onCertificate={setWantsCertificate} />
+            )}
           </div>
         </section>
       </main>

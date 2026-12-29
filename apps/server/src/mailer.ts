@@ -43,7 +43,7 @@ export function memoryMailer(): Mailer & { sent: Mail[] } {
   };
 }
 
-const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+export const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export function passwordResetMail(to: string, name: string, link: string, minutes: number): Mail {
   return {

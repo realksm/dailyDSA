@@ -377,6 +377,38 @@ export interface ReviewDetail extends ReviewItem {
 export const REVIEW_ALIKE = 80;
 export const REVIEW_COPIES = 3;
 
+/** GET /api/landing (public): what the landing page may mention. */
+export interface LandingFeatures {
+  /** The certification programme and its price are shown. */
+  certifications: boolean;
+  /** "Explain this failure" works. */
+  explainer: boolean;
+}
+
+/** An invite request from the landing page (admins). */
+export interface InviteRequest {
+  id: number;
+  email: string;
+  name: string;
+  note: string;
+  /** Asked about the certification programme. */
+  certificate: boolean;
+  requestedAt: string;
+  /** The code sent; null before that, or once the code was deleted. */
+  code: string | null;
+  invitedAt: string | null;
+  /** An account with this email exists. */
+  joined: boolean;
+}
+
+/** POST /api/admin/invite-requests/:id/send */
+export interface InviteSent {
+  request: InviteRequest;
+  link: string;
+  /** false = the mail couldn't be sent; pass the link on by hand. */
+  emailed: boolean;
+}
+
 /** GET /api/features: optional tabs that are switched on. */
 export interface SiteFeatures {
   certifications: boolean;
