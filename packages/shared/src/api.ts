@@ -250,12 +250,12 @@ export const COACH_MAX_MESSAGE = 1000;
 
 /** Price of the certification programme in whole rupees (PLAN §16.6). */
 export const PROGRAMME_PRICE_INR = { list: 4999, now: 2999 };
-/** Share of the amount paid that goes to the member who referred the buyer. */
+/** Share of the amount paid, without tax, that goes to the member who referred the buyer. */
 export const REFERRAL_PERCENT = 20;
-/** The reward is payable this many days after the payment or the start, whichever is later, so a refund comes first. */
-export const REFERRAL_HOLD_DAYS = 7;
+/** Days the reward waits after the payment or the start, whichever is later. 0 while there is no refund rule. */
+export const REFERRAL_HOLD_DAYS = 0;
 /** Whole rupees, rounded down. */
-export const referralReward = (amountInr: number) => Math.floor((amountInr * REFERRAL_PERCENT) / 100);
+export const referralReward = (amountInr: number, taxInr: number) => Math.floor(((amountInr - taxInr) * REFERRAL_PERCENT) / 100);
 
 /** GET /api/admin/enrolments (admin): running ones first, then cancelled ones. */
 export interface Enrolment {
@@ -264,6 +264,8 @@ export interface Enrolment {
   /** IST day week 1 opens. */
   startsOn: string;
   amountInr: number;
+  /** Tax included in amountInr. */
+  taxInr: number;
   paidOn: string;
   reference: string;
   createdAt: string;
@@ -285,6 +287,7 @@ export interface EnrolRequest {
   email: string;
   startsOn: string;
   amountInr: number;
+  taxInr: number;
   paidOn: string;
   reference: string;
   /** Email of the member who brought them in. */

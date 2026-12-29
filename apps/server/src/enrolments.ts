@@ -9,11 +9,11 @@ const referralPayableFrom = (paidOn: string, startsOn: string) => addDays(paidOn
 
 export async function enrolments(db: Db, today: string, id?: number): Promise<Enrolment[]> {
   const r = await db.query<{
-    id: number; user_id: number; name: string; email: string; starts_on: string; amount_inr: number; paid_on: string; reference: string;
+    id: number; user_id: number; name: string; email: string; starts_on: string; amount_inr: number; tax_inr: number; paid_on: string; reference: string;
     created_at: Date; by_id: number | null; by_name: string | null; cancelled_at: Date | null; cancel_reason: string | null;
     ref_id: number | null; ref_name: string; ref_email: string; referral_inr: number; referral_paid_at: Date | null; referral_reference: string | null;
   }>(
-    `SELECT e.id, e.user_id, u.name, u.email::text AS email, e.starts_on, e.amount_inr, e.paid_on, e.reference, e.created_at,
+    `SELECT e.id, e.user_id, u.name, u.email::text AS email, e.starts_on, e.amount_inr, e.tax_inr, e.paid_on, e.reference, e.created_at,
             b.id AS by_id, b.name AS by_name, e.cancelled_at, e.cancel_reason,
             f.id AS ref_id, f.name AS ref_name, f.email::text AS ref_email, e.referral_inr, e.referral_paid_at, e.referral_reference
        FROM enrolments e JOIN users u ON u.id = e.user_id LEFT JOIN users b ON b.id = e.created_by LEFT JOIN users f ON f.id = e.referred_by
@@ -24,7 +24,7 @@ export async function enrolments(db: Db, today: string, id?: number): Promise<En
   return r.rows.map((e) => {
     const payableFrom = referralPayableFrom(e.paid_on, e.starts_on);
     return {
-      id: e.id, user: { id: e.user_id, name: e.name, email: e.email }, startsOn: e.starts_on, amountInr: e.amount_inr, paidOn: e.paid_on,
+      id: e.id, user: { id: e.user_id, name: e.name, email: e.email }, startsOn: e.starts_on, amountInr: e.amount_inr, taxInr: e.tax_inr, paidOn: e.paid_on,
       reference: e.reference, createdAt: e.created_at.toISOString(), createdBy: e.by_id === null ? null : { id: e.by_id, name: e.by_name! },
       cancelled: e.cancelled_at ? { at: e.cancelled_at.toISOString(), reason: e.cancel_reason! } : null,
       referral: e.ref_id === null ? null : {
@@ -48,9 +48,9 @@ export async function enrol(db: Db, o: EnrolRequest, by: number, today: string):
     if (referrer === u.rows[0].id) return "self_referral";
   }
   const r = await db.query<{ id: number }>(
-    `INSERT INTO enrolments (user_id, starts_on, amount_inr, paid_on, reference, created_by, referred_by, referral_inr) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    `INSERT INTO enrolments (user_id, starts_on, amount_inr, paid_on, reference, created_by, referred_by, referral_inr, tax_inr) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      ON CONFLICT (user_id) WHERE cancelled_at IS NULL DO NOTHING RETURNING id`,
-    [u.rows[0].id, o.startsOn, o.amountInr, o.paidOn, o.reference, by, referrer, referrer === null ? null : referralReward(o.amountInr)],
+    [u.rows[0].id, o.startsOn, o.amountInr, o.paidOn, o.reference, by, referrer, referrer === null ? null : referralReward(o.amountInr, o.taxInr), o.taxInr],
   );
   return r.rows[0] ? (await enrolments(db, today, r.rows[0].id))[0]! : "enrolled";
 }

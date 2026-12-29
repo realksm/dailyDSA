@@ -37,10 +37,11 @@ const EnrolBody = z.object({
   email: z.string().trim().min(3).max(254),
   startsOn: Day,
   amountInr: z.number().int().min(0).max(1_000_000),
+  taxInr: z.number().int().min(0),
   paidOn: Day,
   reference: z.string().trim().min(1, "Add the payment reference.").max(200),
   referredBy: z.string().trim().min(3).max(254).optional(),
-});
+}).refine((o) => o.taxInr <= o.amountInr, "The tax can't be more than the amount paid.");
 const ReferralPaidBody = z.object({ reference: z.string().trim().min(1, "Add the payment reference.").max(200) });
 const CancelBody = z.object({ reason: z.string().trim().min(1, "Say why.").max(500) });
 const PinBody = z.object({ slug: Slug });

@@ -118,7 +118,7 @@ describe.skipIf(!dbUp)("admin API", () => {
       const { signIn } = harness(db, { t: at(MON) });
       const admin = await signIn("admin");
       const solver = await signIn("solver");
-      const body = { email: solver.email.toUpperCase(), startsOn: addDays(MON, 7), amountInr: 2999, paidOn: MON, reference: " UPI 123 " };
+      const body = { email: solver.email.toUpperCase(), startsOn: addDays(MON, 7), amountInr: 2999, taxInr: 0, paidOn: MON, reference: " UPI 123 " };
       const post = (over = {}) => admin.agent.post("/api/admin/enrolments").send({ ...body, ...over });
 
       expect((await solver.agent.post("/api/admin/enrolments").send(body)).status).toBe(403);
@@ -126,6 +126,8 @@ describe.skipIf(!dbUp)("admin API", () => {
       expect((await post({ paidOn: addDays(MON, 1) })).body.error.code).toBe("future_payment");
       expect((await post({ reference: "  " })).body.error.code).toBe("invalid_request");
       expect((await post({ amountInr: 29.5 })).body.error.code).toBe("invalid_request");
+
+      expect((await post({ taxInr: 3000 })).body.error.code).toBe("invalid_request");
 
       const made = await post();
       expect(made.status).toBe(201);
@@ -144,27 +146,27 @@ describe.skipIf(!dbUp)("admin API", () => {
       expect((await post()).status).toBe(404);
     }));
 
-  it("gives the referrer 20% of what was paid, once, after the hold, unless cancelled", () =>
+  it("gives the referrer 20% of what was paid without tax, once, from the start day, unless cancelled", () =>
     sandbox(async (db) => {
       const clock = { t: at(MON) };
       const { signIn } = harness(db, clock);
       const admin = await signIn("admin");
       const [friend, buyer, buyer2] = [await signIn("solver"), await signIn("solver"), await signIn("solver")];
       const enrol = (email: string, referredBy?: string) =>
-        admin.agent.post("/api/admin/enrolments").send({ email, startsOn: addDays(MON, 2), amountInr: 2999, paidOn: MON, reference: "x", referredBy });
+        admin.agent.post("/api/admin/enrolments").send({ email, startsOn: addDays(MON, 2), amountInr: 2999, taxInr: 457, paidOn: MON, reference: "x", referredBy });
       const pay = (id: number) => admin.agent.post(`/api/admin/enrolments/${id}/referral-paid`).send({ reference: "UPI 9" });
 
       expect((await enrol(buyer.email, "nobody@admin-test.local")).body.error.code).toBe("no_referrer");
       expect((await enrol(buyer.email, buyer.email)).body.error.code).toBe("self_referral");
       const one = (await enrol(buyer.email, friend.email)).body as Enrolment;
-      expect(one.referral).toMatchObject({ by: { id: friend.user.id }, amountInr: 599, payableFrom: addDays(MON, 9), state: "waiting", paid: null });
+      expect(one.referral).toMatchObject({ by: { id: friend.user.id }, amountInr: 508, payableFrom: addDays(MON, 2), state: "waiting", paid: null });
       const two = (await enrol(buyer2.email, friend.email)).body as Enrolment;
       const none = (await enrol(friend.email)).body as Enrolment;
       expect(none.referral).toBeNull();
 
-      clock.t = at(addDays(MON, 8));
+      clock.t = at(addDays(MON, 1));
       expect((await pay(one.id)).body.error.code).toBe("not_due");
-      clock.t = at(addDays(MON, 9));
+      clock.t = at(addDays(MON, 2));
       expect((await friend.agent.post(`/api/admin/enrolments/${one.id}/referral-paid`).send({ reference: "me" })).status).toBe(403);
       expect((await pay(one.id)).body.referral).toMatchObject({ state: "paid", paid: { reference: "UPI 9" } });
       expect((await pay(one.id)).status).toBe(409); // never twice

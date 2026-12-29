@@ -383,9 +383,9 @@ A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of
 ### 16.6 Payment
 - **Price:** ₹4,999, discounted to ₹2,999.
 - **First version:** the page explains how to pay, and an admin marks the member as paid (amount, date, reference). The site handles no card data.
-- **Referrals:** a member who brings in a buyer gets 20% of what the buyer actually paid, in whole rupees rounded down (₹599 on ₹2,999), paid outside the site.
+- **Referrals:** a member who brings in a buyer gets 20% of what the buyer paid without the tax in it, in whole rupees rounded down, paid outside the site. The admin enters the tax when enrolling (₹0 if none was charged).
   - One level only: nothing is earned on people the buyer brings in later. No self-referral.
-  - Payable 7 days after the payment or the start, whichever is later, so a refund comes first. A cancelled enrolment pays nothing.
+  - Payable from the payment or the start, whichever is later. A cancelled enrolment pays nothing.
   - An admin enters the referrer's email when enrolling and marks the reward paid. Step 2 adds a personal link on the Certifications tab, and the member's list of rewards.
 - **Later:** online payment, after go-live. It creates the same enrolment record, so nothing else changes.
 
@@ -412,7 +412,7 @@ A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of
 6. Online payment
 
 ### 16.11 To decide
-- The refund rule (the 7-day hold on referral rewards assumes a 7-day refund).
+- The refund rule: none for now (user, 2026-12-29), so the page says nothing about refunds. If one comes, set `REFERRAL_HOLD_DAYS` to match.
 - Tax on referral rewards and what to tell referrers: ask the same adviser.
 - The registered business name for the certificate, and who signs (the user shares it later). Needed before build step 4.
 - Whether ₹4,999 is shown as a struck-out price: only if it is a price really charged at some time.
