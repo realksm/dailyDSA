@@ -20,7 +20,7 @@ No server yet — everything runs locally in Docker; the Hostinger box is bought
 | 3 | Core app (accounts, daily, editor, Run/Submit, history, admin) | ✅ done — 3.1–3.7 API + 3.8 web app (`apps/web`) |
 | 4 | Solutions tab + polish | ✅ done — unlock + solutions API, Statement/Solutions tabs, pattern → track link (polish ideas moved to open questions) |
 | 5 | Tracks (lesson, ladder, hints, progress, library, scheduling) | ✅ done — tracks API + hints + lesson editor, `/tracks`, `/tracks/:pattern`, Today card |
-| 6 | Content: a few problems + one track | ✅ done for the milestone, and growing — **6 tracks** (two pointers, sliding window, prefix sums, binary search, monotonic stack, BFS / DFS: lesson + ladder 5/5 + 2 weekend each), 24 weekday daily problems; the remaining 2 tracks planned under Next up |
+| 6 | Content: a few problems + one track | ✅ done for the milestone, and growing — **7 tracks** (two pointers, sliding window, prefix sums, binary search, monotonic stack, BFS / DFS, simple 1D DP: lesson + ladder 5/5 + 2 weekend each), 24 weekday daily problems; the last track (heaps / top-k) planned under Next up |
 | 7 | Go live | ◐ landing page only, on Vercel (`apps/web/vercel.json`, landing-only build). **7a CI/CD** (PLAN §15): ✅ done 2026-12-22: CI on every PR and push to main (~2 min); images to GHCR after CI on main; the SSH deploy job is written but off until 7b. **7b server**: waits for the product |
 | 8 | LLM layer (PLAN §14): gateway, failure explainer, evals, coach + guardrails, review + usage page, setter assistant + originality check, lesson Q&A | ◐ 8.1 gateway and 8.2 explainer done 2026-12-22 (`packages/llm`, migrations 011–012); 8.3 evals done 2026-12-28 (v1 baseline: 35/38, rubric 94.9%); next 8.4 coach + guardrails |
 
@@ -94,8 +94,15 @@ No server yet — everything runs locally in Docker; the Hostinger box is bought
 | `wall-breaker` | track bfs-dfs #5 | fewest steps breaking ≤ k ≤ 8 walls, r, c ≤ 200 (state = square + walls broken); naive = sweeps over all states |
 | `rival-teams` | daily · weekend · bfs-dfs | largest possible team when rivals must be split, −1 if impossible (two-colouring, bigger side per group); naive = colour sweeps |
 | `gate-cycle` | daily · weekend · bfs-dfs | earliest exit past gates open at t mod p = d, no waiting on gates (state = square + t mod p); naive = sweeps over all states |
+| `toll-tickets` | track dp-1d #1 | cheapest way through n toll sections, two neighbours together for max + k (looks 1 or 2 back); naive = sweeps in the wrong order |
+| `night-shifts` | track dp-1d #2 | most pay without three nights in a row (3 totals per night); naive = every earlier night off |
+| `lost-commas` | track dp-1d #3 | ways to split a digit string into numbers 1..k ≤ 1e9, no leading zeros, mod 1e9+7; naive = every start for every end |
+| `photo-lineup` | track dp-1d #4 | fewest removals so heights never go down (n − longest non-decreasing line, O(n log n)); naive = O(n²) table |
+| `bolt-packs` | track dp-1d #5 | cheapest exact n ≤ 1e5 bolts from m ≤ 20 packs, one pack free with a voucher, −1 if impossible (two tables over amounts); naive = every count of every pack |
+| `lake-wells` | daily · weekend · dp-1d | cheapest wells on a circle, each house served from itself or a neighbour (fix the well among houses 1–3, three linear runs); naive = a run from every house |
+| `grain-barn` | daily · weekend · dp-1d | best profit from repeated buy/sell with k airing days after a sale (two states, delay k); naive = every buy day for every sale |
 
-Every track problem has 3 hints. Bank now: 24 weekday (3 per pattern), 12 weekend, 30 track (6 tracks).
+Every track problem has 3 hints. Bank now: 24 weekday (3 per pattern), 14 weekend, 35 track (7 tracks).
 Limits sit at the 500 ms floor on the dev box except Python on `shared-free-time`, `tanker-capacity` (600), `three-platforms`, `nearest-drops` (800), `trail-days`, `night-guards` (900), `widget-factory` (1000), `kth-combo`, `median-stretch` (1100) and `kth-segment-total` (1500): binary search adds a 30–47× log factor that Python feels. Slowest refs: C++ 43 ms, Java 88 ms, Python 484 ms. The binary-search Python refs push the counting into C (`map(bisect, …)`, `accumulate`) to stay there.
 
 ## How to run (dev, Windows + Docker Desktop)
@@ -233,13 +240,13 @@ Suggested order (each piece testable on its own):
 
 ## Next up
 
-> **Resume here (2026-12-29):** PR #5 (8.3) is merged. PR #6 (explain prompt v2) and PR #7 (coach + feature switches) are merged. **All new AI/LLM work is on hold** (user, 2026-12-29); Explain stays on. **Now: certifications**, plan agreed in PLAN §16, on branch `certifications`; build order in 16.10 (step 1 done: `enrolments` + `site_features`, migration 015, Admin → Certifications; referral rewards, admin side, migrations 016–017; step 2 done: the members' tab `/certifications`, own-pace weeks through `programmeOpens` in `apps/server/src/programme.ts`, referral links that double as invite codes, migrations 018–019, switched off; next: the 2 missing tracks, 1D DP and heaps (user, 2026-12-29; BFS / DFS done), then step 3, the final test), open points in 16.11. **8.4 coach**: written and merged, switched off by migration 014. Left for it: a complete judged eval run with its recording (42 cases since the BFS / DFS weekend problems) (then add `pnpm dsa eval coach --replay` back to `ci.yml`; it was taken out while there is no recording), any leaks it shows, a browser check. New: Admin → Features (admins only) switches the coach and the explainer on and off without a restart; a new feature gets its switch by adding it to `FLAGS` in `apps/server/src/admin.ts`. The judge is `qwen/qwen4-35b-a3b` on NVIDIA's free endpoint, with `LLM_EVAL_JUDGE_BASE_URL` and `LLM_EVAL_JUDGE_API_KEY` in `.env`; use the same judge for v2 or the scores don't compare. `.env` still names `nvidia/nemotron-3-ultra-550b-a55b` as `LLM_EVAL_JUDGE_MODEL`, which the account can't use (404): pass `--judge-model qwen/qwen4-35b-a3b` until the user changes it. Dev setup for AI work: root `.env` already has the Gemini key, `LLM_PROVIDER` and `LLM_MODEL`; `pnpm dsa llm ping` checks the key works. The dev db is migrated to 019. The dev solver `explain-check@dailydsa.local` / `explain-check-123` is for hand checks; it has accepted the AI notice and its theme is Dark. Case files and the Playwright scripts used for the browser check are in the git-ignored `.tmp/explain/`: `drive.mjs` submits through a running server, `browser.mjs` uses `playwright-core` installed there and the Chromium in `%LOCALAPPDATA%/ms-playwright/chromium-1243`. Note: the account theme preference overrides the browser's color scheme.
+> **Resume here (2026-12-29):** PR #5 (8.3) is merged. PR #6 (explain prompt v2) and PR #7 (coach + feature switches) are merged. **All new AI/LLM work is on hold** (user, 2026-12-29); Explain stays on. **Now: certifications**, plan agreed in PLAN §16, on branch `certifications`; build order in 16.10 (step 1 done: `enrolments` + `site_features`, migration 015, Admin → Certifications; referral rewards, admin side, migrations 016–017; step 2 done: the members' tab `/certifications`, own-pace weeks through `programmeOpens` in `apps/server/src/programme.ts`, referral links that double as invite codes, migrations 018–019, switched off; next: the last missing track, heaps (user, 2026-12-29; BFS / DFS and 1D DP done), then step 3, the final test), open points in 16.11. **8.4 coach**: written and merged, switched off by migration 014. Left for it: a complete judged eval run with its recording (44 cases since the 1D DP weekend problems) (then add `pnpm dsa eval coach --replay` back to `ci.yml`; it was taken out while there is no recording), any leaks it shows, a browser check. New: Admin → Features (admins only) switches the coach and the explainer on and off without a restart; a new feature gets its switch by adding it to `FLAGS` in `apps/server/src/admin.ts`. The judge is `qwen/qwen4-35b-a3b` on NVIDIA's free endpoint, with `LLM_EVAL_JUDGE_BASE_URL` and `LLM_EVAL_JUDGE_API_KEY` in `.env`; use the same judge for v2 or the scores don't compare. `.env` still names `nvidia/nemotron-3-ultra-550b-a55b` as `LLM_EVAL_JUDGE_MODEL`, which the account can't use (404): pass `--judge-model qwen/qwen4-35b-a3b` until the user changes it. Dev setup for AI work: root `.env` already has the Gemini key, `LLM_PROVIDER` and `LLM_MODEL`; `pnpm dsa llm ping` checks the key works. The dev db is migrated to 019. The dev solver `explain-check@dailydsa.local` / `explain-check-123` is for hand checks; it has accepted the AI notice and its theme is Dark. Case files and the Playwright scripts used for the browser check are in the git-ignored `.tmp/explain/`: `drive.mjs` submits through a running server, `browser.mjs` uses `playwright-core` installed there and the Chromium in `%LOCALAPPDATA%/ms-playwright/chromium-1243`. Note: the account theme preference overrides the browser's color scheme.
 
 **The UI/UX backlog in `docs/ui-backlog.md` is done** (all 38 steps, 2026-11-12). Small follow-ups it left are in the open questions below.
 
 The first milestone (platform + a handful of problems + one track) is reached. Choose with the user:
 - **CI/CD + LLM layer** (chosen 2026-12-21, PLAN §14–15): **plan just below**. 7a, 8.1 and 8.2 done 2026-12-22. Next action: 8.4.
-- **More content** (PLAN §10/§12): the next launch tracks (lesson + 5-problem ladder + 2 weekend problems each); the weekday bank reached 24 on 2026-11-22. Done so far: two pointers, sliding window, prefix sums, binary search, monotonic stack, BFS / DFS. Left from `STARTING_PATTERNS`: simple 1D DP, heaps / top-k (the binary-search lesson already points to heaps for small k). **Planned ladders below.**
+- **More content** (PLAN §10/§12): the next launch tracks (lesson + 5-problem ladder + 2 weekend problems each); the weekday bank reached 24 on 2026-11-22. Done so far: two pointers, sliding window, prefix sums, binary search, monotonic stack, BFS / DFS, simple 1D DP. Left from `STARTING_PATTERNS`: heaps / top-k (the binary-search lesson already points to heaps for small k). **Planned ladders below.**
   Weekday problems from now on: only when a pattern needs variety (the bank is at 24, 3 per pattern).
 
 ### LLM layer plan (agreed 2026-12-21)
@@ -304,13 +311,7 @@ Built with the `new-track` skill, one track at a time: lesson (`problems/_tracks
 
 **6. BFS / DFS** (`bfs-dfs`): **done 2026-12-29**. 1 `pond-survey` (count and biggest region: counting alone was too close to the daily `paint-bucket`), 2 `club-circles`, 3 `pipe-leak`, 4 `zone-tickets` (free inside a zone, 1 ticket between zones), 5 `wall-breaker` (up to k walls); weekend `rival-teams` (two-colouring, largest possible side) and `gate-cycle` (state = square and minute mod p).
 
-**7. Simple 1D DP** (`dp-1d`)
-1. Minimum cost to climb stairs: base recurrence.
-2. House robber on a street: take / skip.
-3. Decode-ways counting (mod): invalid states.
-4. Longest increasing subsequence in O(n log n): patience sorting, n big enough that O(n²) fails.
-5. Coin change, fewest coins: unreachable amounts, unbounded items.
-- W1: robber on a circular street (two runs). W2: best stock trades with a cooldown (several states per day).
+**7. Simple 1D DP** (`dp-1d`): **done 2026-12-29**. 1 `toll-tickets` (the minimum-cost climb, as single and joint tickets), 2 `night-shifts` (never three in a row: plain take/skip is already the daily `gem-sorter`), 3 `lost-commas` (decode ways with any limit k), 4 `photo-lineup` (the rising run, as fewest removals with equals allowed), 5 `bolt-packs` (fewest coins, with prices and one free pack); weekend `lake-wells` (the circle, as cheapest cover instead of take/skip) and `grain-barn` (cooldown of any length k).
 
 **8. Heaps / top-k** (`heaps-top-k`)
 1. k-th largest in a static list: heap of size k.
@@ -320,7 +321,7 @@ Built with the `new-track` skill, one track at a time: lesson (`problems/_tracks
 5. Task scheduler / CPU with arrivals: event heap + ready heap.
 - W1: k smallest pair sums from two arrays (lazy frontier). W2: Dijkstra-lite, cheapest route on weighted roads (after BFS/DFS, which is why the order stays).
 
-Next action: start the 1D DP track (check its planned ladder against the weekday dailies `river-crossing`, `slab-path`, `gem-sorter` first).
+Next action: start the heaps / top-k track (check its planned ladder against the weekday dailies `leaderboard-top`, `reel-splice`, `nearest-drops` first).
 
 ### Weekday bank plan (agreed 2026-11-22) — **done 2026-11-22 (52)**
 
@@ -341,7 +342,7 @@ Target 24 = **3 per pattern**: 17 new (3 two pointers, 2 for each other pattern)
 
 - **Step 7, go live:** buy the server, setup script + guide, re-run `pnpm dsa validate --all` there, backups.
 - Smaller polish from the open questions below (CSP header).
-- Diagrams for the next patterns as their tracks get written (1D DP, heaps): one entry each in `DIAGRAMS` in `components/PatternDiagram.tsx` (now a step in the `new-track` skill).
+- Diagrams for the next patterns as their tracks get written (heaps): one entry each in `DIAGRAMS` in `components/PatternDiagram.tsx` (now a step in the `new-track` skill).
 - ~~Parked Today review (week's pattern and lesson not obvious)~~: **done 2026-11-13**, all three proposed fixes (see the session log). The `build-awwwards-quality-sites` skill was not used here (it's for marketing/landing pages); it may fit the public landing page later.
 
 ## Open questions / for later
@@ -364,6 +365,7 @@ Target 24 = **3 per pattern**: 17 new (3 two pointers, 2 for each other pattern)
 
 ## Session log
 
+- **2026-12-29 (65)** — **Simple 1D DP track** (`new-track` skill): 5 ladder + 2 weekend problems, lesson, `oneDimDp` diagram (fewest coins; new `.pd-axis` label style). Seeds 96_000–102_000. Limits at the 500 ms floor except Python 600 on `bolt-packs`; every naive TLEs on 5 tests. Every reference also compared with a separate brute force on 1,500 small random cases; samples checked by hand; both lesson examples run in C++/Java/Python. Coach eval cases for the two weekend problems added and captured (local judge only, no AI calls). Tests: 253 of 256 in the full run; the other 3 (`problems.test.ts`, `solutions.test.ts`) hit the known `ETIMEDOUT` and passed when rerun. For browser checks: use one account per theme, since the theme is saved to the account.
 - **2026-12-29 (64)** — **BFS / DFS track** (`new-track` skill): 5 ladder + 2 weekend problems, lesson, `breadthFirst` diagram. Seeds 89_000–95_000. Limits at the 500 ms floor except Python 700 on `club-circles` and `rival-teams` (2e5 pairs); every naive TLEs on ≥ 3 tests. Samples checked by hand; both lesson examples run in C++/Java/Python in the judge container. The same day: certifications steps 1–2 and referrals (PLAN §16).
 - **2026-12-28 (63)** — **PR #4 merged; 8.3 evals built** (`packages/cli/src/eval/`, `evals/explain/`, `prompts/explain-judge/v1.md`, a CI step, `packages/cli/test/eval.test.ts`). Details under 8.3 above. `explainPrompt` / `streamExplanation` take a prompt version, so a v2 can be evaluated before it goes live. *Bug found by reading the answers and fixed in 8.1's adapters:* a provider stream that ended early (4 of 38 answers stopped mid-sentence) was taken as a finished answer, shown as done and cached, and an error event in the middle of an OpenAI-style stream was ignored. Now a stream without a finish reason (`message_stop` on Anthropic) is a 502 and a mid-stream error is thrown. On `explain-prompt-v2` an answer that breaks off is cleared and asked for once more before the member sees an error. The cause at Gemini wasn't caught: 8 repeats all came back whole. *Open:* the db test project is flaky on the dev box: of four full runs, two passed (99/99, ~15 s) and two failed 10–11 different tests, one next to other jobs with `ETIMEDOUT`, one by itself and slow. Queries take 0.6 ms when it is healthy; the cause isn't found (Docker's port forwarding is the suspect).
 

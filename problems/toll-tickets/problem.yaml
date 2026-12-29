@@ -1,0 +1,22 @@
+title: Toll Tickets
+kind: track
+memory_mb: 256
+samples: 2
+tests: 14
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: k, type: int }
+    - { name: p, type: "long[]", length: n }
+  returns: long
+hints:
+  - >-
+    Look at the end of the trip. The last section was paid in one of only two ways: on its own, or
+    on a joint ticket with the section before it.
+  - >-
+    Let $c_i$ be the lowest price for the first $i$ sections. Fill it from left to right, starting
+    with $c_0 = 0$.
+  - >-
+    If section $i$ is paid alone, the rest is the first $i - 1$ sections: $c_{i-1} + p_i$. If it
+    shares a ticket, the rest is the first $i - 2$ sections: $c_{i-2} + \max(p_{i-1}, p_i) + k$.
+    Take the smaller one. The first section has only the first choice. Use 64-bit numbers.

@@ -279,6 +279,59 @@ const breadthFirst: Diagram<BfFrame> = {
   },
 };
 
+// ── 1D DP: the fewest coins for every amount, from the smaller amounts ──
+const DP_COINS = [1, 3, 4];
+const DP_N = 6;
+interface DpFrame { x: number; from: number[]; best: number[]; done?: boolean }
+/** Fewest coins per amount, and the amounts passed through when the last amount is paid out again. */
+const DP = (() => {
+  const need = [0];
+  const frames: DpFrame[] = [{ x: 0, from: [], best: [] }];
+  for (let x = 1; x <= DP_N; x++) {
+    const from = DP_COINS.filter((c) => c <= x).map((c) => x - c);
+    const least = Math.min(...from.map((y) => need[y]!));
+    need.push(least + 1);
+    frames.push({ x, from, best: from.filter((y) => need[y] === least) });
+  }
+  const path = [DP_N], paid: number[] = [];
+  while (path.at(-1)! > 0) {
+    const at = path.at(-1)!;
+    const coin = DP_COINS.find((c) => c <= at && need[at - c] === need[at]! - 1)!;
+    paid.push(coin);
+    path.push(at - coin);
+  }
+  frames.push({ x: DP_N, from: [], best: path, done: true });
+  let greedy = 0;
+  for (let left = DP_N; left > 0; greedy++) left -= Math.max(...DP_COINS.filter((c) => c <= left));
+  return { need, frames, paid, greedy };
+})();
+const dpList = (v: number[]) => (v.length > 1 ? `${v.slice(0, -1).join(", ")} and ${v.at(-1)}` : `${v[0]}`);
+const dpCoins = (n: number) => `${n} coin${n === 1 ? "" : "s"}`;
+const oneDimDp: Diagram<DpFrame> = {
+  summary: `Dynamic programming with coins of ${dpList(DP_COINS)}: the fewest coins for each amount from 0 to ${DP_N}, each found from the smaller amounts one coin away. ${DP_N} needs ${dpCoins(DP.need[DP_N]!)}.`,
+  w: 310, h: 80,
+  frames: DP.frames,
+  draw: ({ x, from, best, done }) => (
+    <>
+      {DP.need.map((v, i) => (
+        <g key={i}>
+          <Cell x={5 + i * 43} y={26} w={40} h={34} v={i <= x ? v : ""}
+            tone={best.includes(i) ? "found" : done ? "idle" : i === x ? "on" : from.includes(i) ? "soft" : i < x ? "idle" : "blank"} />
+          <text className="pd-axis" x={25 + i * 43} y={74}>{i}</text>
+        </g>
+      ))}
+      <Ptr cx={25 + x * 43} label="x" />
+    </>
+  ),
+  caption: ({ x, from, done }) => {
+    if (done) return `${DP_N} = ${DP.paid.join(" + ")}: ${dpCoins(DP.paid.length)}. Taking the biggest coin first would need ${DP.greedy}.`;
+    if (x === 0) return `Coins of ${dpList(DP_COINS)}. Amount 0 needs no coins.`;
+    const need = DP.need[x]!;
+    if (from.length === 1) return `The last coin for ${x} must be a ${x - from[0]!}: one more than amount ${from[0]} needs. That makes ${need}.`;
+    return `One coin away from ${x} are the amounts ${dpList([...from].reverse())}. The best of them needs ${need - 1}, so ${x} needs ${need}.`;
+  },
+};
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const DIAGRAMS: Record<string, Diagram<any>> = {
   "two-pointers": twoPointers,
@@ -287,6 +340,7 @@ const DIAGRAMS: Record<string, Diagram<any>> = {
   "binary-search-answer": binarySearch,
   "monotonic-stack": monotonicStack,
   "bfs-dfs": breadthFirst,
+  "dp-1d": oneDimDp,
 };
 
 export const hasDiagram = (pattern: string) => pattern in DIAGRAMS;

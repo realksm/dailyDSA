@@ -1,0 +1,22 @@
+title: Photo Line-up
+kind: track
+memory_mb: 256
+samples: 2
+tests: 14
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: h, type: "int[]", length: n }
+  returns: int
+hints:
+  - >-
+    Turn the question round: keep as many people as possible so that the heights never go down. The
+    simple table, "the longest line ending at person $i$", looks back at everyone before $i$, which
+    is too slow here.
+  - >-
+    Among all lines of the same length, the one whose last person is shortest is the easiest to
+    continue. So for each length, remember only the smallest possible last height.
+  - >-
+    Those last heights never go down as the length grows, so you can binary search them. Person
+    $h_i$ replaces the first last height that is **strictly bigger** than $h_i$, or adds a new
+    length if there is none. The answer is $n$ minus the number of lengths.
