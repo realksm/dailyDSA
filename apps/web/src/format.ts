@@ -24,6 +24,9 @@ const numFmt = new Intl.NumberFormat("en-IN");
 
 /** "Wed, 11 Nov" for a YYYY-MM-DD day. */
 export const fmtDay = (day: string) => dayFmt.format(new Date(`${day}T00:00:00Z`));
+const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+/** "11 November 2026" for a YYYY-MM-DD day. */
+export const fmtDate = (day: string) => dateFmt.format(new Date(`${day}T00:00:00Z`));
 export const fmtDayLong = (day: string) => dayLongFmt.format(new Date(`${day}T00:00:00Z`));
 
 /** "11 Nov, 14:32" (IST), with the year when it isn't this year. */
@@ -47,6 +50,9 @@ export function fmtKb(kb: number): string {
 }
 
 /** "today", "yesterday", "3 days ago" between two IST days. */
+/** Today in India, YYYY-MM-DD: the site's days are IST days. */
+export const istToday = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+
 export function daysAgo(day: string, today: string): string {
   const n = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000);
   if (n <= 0) return "today";

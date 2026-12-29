@@ -7,6 +7,7 @@ import { JAVA_MAIN_CLASS_MESSAGE, LANGS, javaHasMainClass, type SubmissionKind, 
 import { me, requireUser } from "../auth.js";
 import { badRequest, conflict, notFound, parse, tooManyRequests } from "../errors.js";
 import { loadExplainContext } from "../explain.js";
+import { runningAttemptFor } from "../final-test.js";
 import { istDate } from "../ist.js";
 import { openToSolvers, seesAllProblems } from "../problems.js";
 import { RateLimiter } from "../rate-limit.js";
@@ -39,16 +40,18 @@ export function submissionRoutes({ pool, now, onQueued, llm = null }: { pool: pg
     if (body.lang === "java" && !javaHasMainClass(body.code)) throw badRequest(JAVA_MAIN_CLASS_MESSAGE, "java_main_class");
     const user = me(req);
     // Same release rules as the problem page: unreleased problems are a plain 404.
-    const p = await pool.query<{ id: number }>(
-      `SELECT p.id FROM problems p WHERE p.slug = $1 AND ($3 OR ${openToSolvers("$2")})`,
-      [slug, istDate(now()), seesAllProblems(user.role)],
+    const p = await pool.query<{ id: number; attempt: number | null }>(
+      `SELECT x.id, x.attempt FROM (
+         SELECT p.id, ${runningAttemptFor("$4", "$5")} AS attempt, ($3 OR ${openToSolvers("$2", "$4")}) AS open FROM problems p WHERE p.slug = $1) x
+        WHERE x.open OR x.attempt IS NOT NULL`,
+      [slug, istDate(now()), seesAllProblems(user.role), user.id, now()],
     );
     const problemId = p.rows[0]?.id;
     if (problemId === undefined) throw notFound("No such problem.");
     if (await inFlight(pool, user.id)) throw conflict("Your last Run or Submit is still being judged.", "busy");
     if (!limiter.hit(String(user.id))) throw tooManyRequests(`One Run or Submit every ${SUBMIT_INTERVAL_MS / 1000} seconds, please.`);
     const id = await enqueue(pool, {
-      userId: user.id, problemId, kind, lang: body.lang, code: body.code, customInput: body.customInput || null,
+      userId: user.id, problemId, kind, lang: body.lang, code: body.code, customInput: body.customInput || null, testAttemptId: p.rows[0]!.attempt,
     });
     onQueued();
     return { id, status: "queued" } satisfies SubmissionQueued;

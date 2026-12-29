@@ -58,7 +58,7 @@ export async function loadExplainContext(db: pg.Pool | pg.ClientBase, id: number
        JOIN problems p ON p.id = s.problem_id
        LEFT JOIN patterns pt ON pt.slug = p.pattern_slug
        LEFT JOIN user_problems up ON up.user_id = s.user_id AND up.problem_id = p.id
-      WHERE s.id = $1 AND s.user_id = $2 AND ${openToSolvers("$3")}`,
+      WHERE s.id = $1 AND s.user_id = $2 AND s.test_attempt_id IS NULL AND ${openToSolvers("$3", "$2")}`,
     [id, userId, today],
   );
   const x = r.rows[0];

@@ -1,0 +1,22 @@
+title: Tank Relief
+kind: track
+memory_mb: 256
+samples: 2
+tests: 14
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: m, type: int }
+    - { name: a, type: "long[]", length: n }
+  returns: long
+hints:
+  - >-
+    Every minute you need the same thing: the largest value right now. The values change all the
+    time, so sorting once is not enough.
+  - >-
+    Put all the amounts into a max-heap. It always shows the largest one, and both taking it out
+    and adding a new value take only $O(\log n)$ steps.
+  - >-
+    Each minute: take the largest amount out, and put half of it, rounded down, back in. It doesn't
+    matter which of two equally full tanks you take. Keep the total up to date as you go, or add up
+    the heap at the end. Use 64-bit numbers.

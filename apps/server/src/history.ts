@@ -51,7 +51,7 @@ export async function history(db: Db, o: { userId: number; today: string }): Pro
        LEFT JOIN user_problems up ON up.problem_id = p.id AND up.user_id = $1
        LEFT JOIN patterns pt ON pt.slug = p.pattern_slug
        LEFT JOIN track_problems tp ON tp.problem_id = p.id
-      WHERE t.problem_id IS NOT NULL OR up.user_id IS NOT NULL
+      WHERE p.kind <> 'test' AND (t.problem_id IS NOT NULL OR up.user_id IS NOT NULL)
       ORDER BY last_at DESC NULLS LAST, p.id`,
     [o.userId, o.today],
   );
@@ -97,7 +97,7 @@ export async function listSubmissions(
   }>(
     `SELECT s.id, p.slug, p.title, s.kind, s.lang, s.status, s.verdict, s.max_cpu_ms, s.max_memory_kb, s.created_at, s.finished_at
        FROM submissions s JOIN problems p ON p.id = s.problem_id
-      WHERE ${cond.join(" AND ")}
+      WHERE p.kind <> 'test' AND ${cond.join(" AND ")}
       ORDER BY s.id DESC
       LIMIT $${params.push(o.limit + 1)}`,
     params,

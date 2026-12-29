@@ -1,0 +1,25 @@
+title: Bolt Packs
+kind: track
+memory_mb: 256
+samples: 2
+tests: 15
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: m, type: int }
+    - { name: size, type: "int[]", length: m }
+    - { name: price, type: "long[]", length: m }
+  returns: long
+hints:
+  - >-
+    Forget the voucher for a moment. The cheapest way to get exactly $x$ bolts ends with some pack
+    of $s$ bolts, and what comes before it is the cheapest way to get exactly $x - s$.
+  - >-
+    Finding the cheapest order first and then taking its dearest pack off is wrong: a dearer order
+    can be better once its big pack is free. So the voucher has to be part of the table: keep two
+    values per amount, voucher still in hand and voucher used.
+  - >-
+    With the voucher in hand, only paid packs lead to $x$. With the voucher used, the last pack was
+    either paid, coming from "used" at $x - s$, or it was the free one, coming from "in hand" at $x
+    - s$ at no cost. Mark amounts that can't be made with a value too big to be real, and print
+    $-1$ if $n$ is one of them. Use 64-bit numbers.

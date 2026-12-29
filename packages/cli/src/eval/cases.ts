@@ -206,6 +206,8 @@ export async function captureCase(gj: GoJudge, id: string, feature: EvalFeature 
   if (result.verdict !== spec.verdict) throw new ProblemError(`${id}: expected ${spec.verdict}, the judge says ${result.verdict}${t ? ` on test ${t.index + 1}` : ""}\n${(result.compileLog ?? t?.stderr ?? "").slice(0, 600)}`);
 
   const pk = (s: string | undefined) => (s === undefined ? undefined : pack(s));
+  // Captures are committed to this public repo, with the statement in them.
+  if (p.meta.kind === "test") throw new ProblemError(`${id}: ${p.slug} is a final-test problem and must not be captured here`);
   const captured: Captured = {
     spec: specHash(spec), title: p.meta.title, statement: p.statement, problemKind: p.meta.kind,
     patternName: STARTING_PATTERNS.find((x) => x.slug === p.pattern)?.name ?? null,

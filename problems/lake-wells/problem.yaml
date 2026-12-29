@@ -1,0 +1,12 @@
+title: Lake Wells
+kind: daily
+pool: weekend
+pattern: dp-1d  # hidden until solved
+memory_mb: 256
+samples: 2
+tests: 14
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: c, type: "long[]", length: n }
+  returns: long

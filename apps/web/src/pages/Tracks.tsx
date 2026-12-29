@@ -20,6 +20,7 @@ export function trackWhen(t: TrackSummary, today: string): string {
   const next = t.weeks.find((w) => w > today);
   if (past.length) return `Ran the week of ${fmtDay(past.at(-1)!)}${next ? ` · again from ${fmtDay(next)}` : ""}`;
   if (next) return `Scheduled for the week of ${fmtDay(next)}`;
+  if (t.ladder.every((s) => s.open)) return "Part of the certification programme";
   return "Not scheduled";
 }
 

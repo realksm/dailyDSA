@@ -10,9 +10,11 @@ import { usePhone } from "./phone";
 import { Link, match, NavLink, useRouter } from "./router";
 import { Account } from "./pages/Account";
 import { Admin } from "./pages/admin/Admin";
+import { CertificationsPage, useSiteFeatures } from "./pages/Certifications";
 import { Archive } from "./pages/Archive";
 import { ForgotPassword, Login, ResetPassword, Signup } from "./pages/AuthPages";
 import { HistoryPage } from "./pages/History";
+import { CertificatePage } from "./pages/Certificate";
 import { LaptopOnly, PhoneToday } from "./pages/PhoneHome";
 import { ProblemPage } from "./pages/Problem";
 import { SubmissionPage } from "./pages/Submission";
@@ -37,7 +39,10 @@ export function App() {
   // Signed out on a private page: go to login and come back afterwards.
   useEffect(() => {
     if (LANDING_ONLY) return;
-    if (user === null && !isPublic && path !== "/") {
+    if (user === null && !isPublic && path !== "/" && !path.startsWith("/certificates/")) {
+      // A referral link: its code is also an invite, so a newcomer can sign up with it (members log in from there).
+      const ref = path === "/certifications" && search.get("ref");
+      if (ref) return navigate(`/signup?code=${encodeURIComponent(ref)}&next=${encodeURIComponent(path + window.location.search)}`, { replace: true });
       navigate(`/login?next=${encodeURIComponent(path + window.location.search)}`, { replace: true });
     }
     // Signed in on login/signup: nothing to do there.
@@ -51,6 +56,9 @@ export function App() {
       </Suspense>
     );
   }
+
+  const cert = match("/certificates/:id", path);
+  if (cert) return <CertificatePage key={cert.id} id={cert.id!} />;
 
   if (user === undefined) {
     return (
@@ -95,6 +103,7 @@ function Routes(): ReactNode {
   if (phone) {
     if (match("/", path) || match("/tracks", path)) return <PhoneToday />;
     if ((m = match("/tracks/:pattern", path))) return <TrackPage key={m.pattern} pattern={m.pattern!} phone />;
+    if (match("/certifications", path)) return <CertificationsPage />;
     if (match("/account", path)) return <Account />;
     if (path.startsWith("/p/") || ["/archive", "/history", "/admin"].some((p) => path === p || path.startsWith(`${p}/`)) || path.startsWith("/submissions/")) return <LaptopOnly />;
     return <NotFound />;
@@ -102,6 +111,7 @@ function Routes(): ReactNode {
   if (match("/", path)) return <Today />;
   if (match("/archive", path)) return <Archive />;
   if ((m = match("/p/:slug", path))) return <ProblemPage key={m.slug} slug={m.slug!} />;
+  if (match("/certifications", path)) return <CertificationsPage />;
   if (match("/tracks", path)) return <TracksPage />;
   if ((m = match("/tracks/:pattern", path))) return <TrackPage key={m.pattern} pattern={m.pattern!} />;
   if (match("/history", path)) return <HistoryPage />;
@@ -128,6 +138,7 @@ function NotFound() {
 
 function TopBar() {
   const me = useMe();
+  const features = useSiteFeatures();
   const { logout } = useAuth();
   const [leaving, setLeaving] = useState(false);
   const phone = usePhone();
@@ -160,6 +171,7 @@ function TopBar() {
         <NavLink to="/" exact>Today</NavLink>
         <NavLink to="/archive">Archive</NavLink>
         <NavLink to="/tracks">Tracks</NavLink>
+        {features?.certifications && <NavLink to="/certifications">Certifications</NavLink>}
         <NavLink to="/history">History</NavLink>
         {isStaff(me) && <NavLink to="/admin">Admin</NavLink>}
       </nav>

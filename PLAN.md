@@ -346,3 +346,78 @@ Most of the time goes into steps 3 and 6 (content), not the code. In step 8 the 
 - **Health:** `/api/health` checks the database, go-judge and the LLM provider. When only the LLM fails, it reports degraded rather than down. Every service has a Docker healthcheck.
 - **Metrics:** `/metrics` (queue length, judge time, LLM latency, tokens and cost) plus an uptime check from outside the server.
 - **Logs:** structured JSON with a request id, kept by Docker log rotation.
+
+---
+
+## 16. Certifications (agreed 2026-12-29)
+
+A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of Internship**. Some graduates are then invited to work on the product for 3 more months, which extends the same certificate.
+
+### 16.1 Rules
+- **Paying enrols; it never issues a certificate.** Every certificate needs all the requirements of 16.3 and an admin's approval.
+- **The certificate says what was really done.** Part 1 is worded as training ("completed a 12-week internship in data structures and algorithms: training and assessment"). Only part 2 says the person worked on the product, with their role and dates.
+- Daily problems, tracks and streaks stay free and unchanged for everyone.
+
+### 16.2 The programme
+- **Weeks 1–8:** one pattern track a week (lesson + 5-problem ladder), counted from the member's own start date. Enrolled members open each track in their own week, whatever the site's weekly schedule says.
+- **Weeks 9–11:** mixed practice on daily problems from the archive.
+- **Week 12:** the final test, then the admin review.
+- Late is fine: the 12 weeks are a minimum, and a week stays open until its work is done.
+
+### 16.3 Requirements for part 1
+1. **Problems:** all 40 ladder problems solved, plus 15 mixed-practice problems. One whose solution was opened first counts once it is solved (again) 7 days later or more, and the reviewer sees that (2026-12-29); hints and AI help are allowed but shown to the reviewer.
+2. **Duration:** at least 12 weeks since enrolment, with a solve in at least 10 of them.
+3. **Final test:** 4 unseen problems in 3 hours, pass = 3 Accepted. Hints, solutions, coach and explainer are off, and the server keeps the time. Two attempts at least 7 days apart, with different problems.
+   - Opens on the first day of week 12, whatever the other progress is. Members see each verdict and can submit without limit; a failing hidden test shows its verdict but not its data.
+   - The clock can't be paused. A submission sent before the end counts, even if it is judged later. Ending early is allowed. Cancelling the enrolment ends a running test.
+   - Test submissions stay out of history, streaks and the 15 practice problems.
+4. **Admin review:** opens once 1–3 are met. The admin sees the solves, dates, hints, AI help, the test code and close copies of other submissions, then approves, or sends it back with a reason.
+   - Members enter the queue by themselves. After a send-back the member asks for another review. An approval needs the member's confirmed name, and nobody reviews their own work.
+
+### 16.4 Part 2: extension
+- An admin invites a graduate. Nobody is promised a place. While this part is on hold the offer doesn't mention it (2026-12-29).
+- The product work is paid.
+- After 3 months of work the admin records role, dates and a short summary, and approves. The certificate keeps its ID and now shows both parts.
+
+### 16.5 Certifications tab
+- **Everyone:** what the programme is, price, requirements, a **sample certificate** (marked SAMPLE, with a made-up name) and the **free trial**: week 1 in full. Solves from the trial count after enrolling.
+- **Enrolled:** current week, progress on each requirement, the final test, and the certificate once issued.
+- **How to pay** comes from `PROGRAMME_CONTACT` in the server's env. Without it, the page says enrolment isn't open yet.
+- Its switch is on Admin → Features (starts off). When off, the tab and enrolment are hidden; certificates already issued can still be checked.
+
+### 16.6 Payment
+- **Price:** ₹4,999, discounted to ₹2,999. ₹4,999 is shown crossed out: it was really charged before (user, 2026-12-29).
+- **First version:** the page explains how to pay, and an admin marks the member as paid (amount, date, reference). The site handles no card data.
+- **Referrals:** a member who brings in a buyer gets 20% of what the buyer paid without the tax in it, in whole rupees rounded down, paid outside the site. The admin enters the tax when enrolling (₹0 if none was charged).
+  - One level only: nothing is earned on people the buyer brings in later. No self-referral.
+  - Payable from the payment or the start, whichever is later. A cancelled enrolment pays nothing.
+  - An admin enters the referrer's email when enrolling and marks the reward paid. Each member has a personal link on the Certifications tab. Its code is an invite code of their own (50 sign-ups, an admin can change it or turn it off under Invite codes), so friends can sign up with it and are counted. Once invites go away, the link still says who brought them. Crediting: the first link a buyer opens before enrolling is credited, unless the admin enters someone else. The tab lists the member's rewards without the buyer's name.
+- **Later:** online payment, after go-live. It creates the same enrolment record, so nothing else changes.
+
+### 16.7 Certificate and checking it
+- Public page `/certificates/:id`, no login, with a long random ID: name, title, parts completed, dates, and valid or revoked. No email, scores or code. Not indexed by search engines.
+- PDF with the same facts, the ID and a QR code to that page.
+- The name is confirmed by the member before issue and fixed after it; an admin can correct it. An admin can revoke with a reason.
+
+### 16.8 Data and admin
+- New tables, each added in the step that uses it: `enrolments` (member, start, payment, cancelled; done), `test_attempts` + `test_attempt_problems` (start, end, problems; the result comes from `submissions.test_attempt_id`; done), `certificate_reviews` (decisions, reasons, who decided) + `enrolments.certificate_name` (done), `certificates` (public ID, dates, business and signer it was issued under, revoked; done; the parts come with step 5).
+- New admin tab **Certifications** (admins only): enrolments, mark as paid, review queue, extensions, revoke.
+
+### 16.9 Needed first
+- **The 8 tracks:** done 2026-12-29.
+- **A test bank:** at least 12 problems never shown elsewhere. This repo is public, so they are in the private repo `dailyDSA-tests` (done 2026-12-29: 12 problems, `kind: test`, two or fewer per pattern). `problems/README.md` says how the CLI uses it. Nothing about them belongs here: no names, no ideas, no eval captures.
+- **Go-live (7b)**, before anyone pays or a QR code is printed.
+
+### 16.10 Build order
+1. Enrolments, admin tab, mark as paid, feature switch (done 2026-12-29)
+2. Certifications tab, own-pace weeks, progress, free trial, sample, referral link (done 2026-12-29)
+3. Final test (done 2026-12-29)
+4. Review, certificate page, PDF, revoking (done 2026-12-29)
+5. Extension (part 2): on hold (user, 2026-12-29)
+6. Online payment
+
+### 16.11 To decide
+- The refund rule: none for now (user, 2026-12-29), so the page says nothing about refunds. If one comes, set `REFERRAL_HOLD_DAYS` to match.
+- Tax on referral rewards and what to tell referrers: ask the same adviser.
+- The registered business name for the certificate, and who signs (the user shares it later). Not registered yet (user, 2026-12-29): `CERT_BUSINESS_NAME` ("dailyDSA" while unset), `CERT_SIGNER_NAME` and `CERT_SIGNER_TITLE` in the environment. Until all three are set, every certificate is marked SAMPLE; the first start with all three makes the existing ones real.
+- The rules for interns who pay to join and then do paid product work (pay, contract, use of the word "internship"). Check with a local adviser before selling.

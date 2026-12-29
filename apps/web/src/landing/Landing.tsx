@@ -546,10 +546,12 @@ export default function Landing() {
               </article>
             ))}
           </div>
-          <p className="lp-planned">
-            <span className="lp-eyebrow">Planned next</span>
-            {PLANNED.map((p) => <span key={p} className="lp-chip lp-chip-muted">{p}</span>)}
-          </p>
+          {PLANNED.length > 0 && (
+            <p className="lp-planned">
+              <span className="lp-eyebrow">Planned next</span>
+              {PLANNED.map((p) => <span key={p} className="lp-chip lp-chip-muted">{p}</span>)}
+            </p>
+          )}
         </section>
 
         {/* 5 · Judge: heading on top, the run wide below */}

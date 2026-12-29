@@ -1,0 +1,22 @@
+title: Night Shifts
+kind: track
+memory_mb: 256
+samples: 2
+tests: 14
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: p, type: "long[]", length: n }
+  returns: long
+hints:
+  - >-
+    Go through the nights in order. One best total per night is not enough: whether you may work
+    tonight depends on how many nights in a row you have just worked.
+  - >-
+    Keep three best totals after each night: you were off tonight, you worked tonight but not the
+    night before, and you worked the last two nights.
+  - >-
+    Off tonight: the best of all three totals from the night before. First night in a row: the
+    "off" total plus $p_i$. Second in a row: the "first in a row" total plus $p_i$. Work out all
+    three from the old values before you overwrite any. The answer is the largest of the three at
+    the end.

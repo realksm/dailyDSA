@@ -3,21 +3,25 @@ import type pg from "pg";
 import { readSamples, type StoredTest } from "@dailydsa/judge";
 import { LANGS, editorTemplate, type InputSpec, type Lang, type ProblemKind, type ProblemView, type Role, type TimeLimits } from "@dailydsa/shared";
 
+import { finalTest, inRunningTest } from "./final-test.js";
+import { programmeOpens } from "./programme.js";
+
 type Db = pg.Pool | pg.PoolClient;
 
 /** Setters and admins see every problem (to check it before it goes out). */
 export const seesAllProblems = (role: Role) => role === "admin" || role === "setter";
 
 /**
- * SQL condition: problem `p` is open to solvers on IST day `$day`. A daily problem once it was
+ * SQL condition: problem `p` is open to member `user` on IST day `day`. A daily problem once it was
  * the daily on a day up to today (so future pins stay secret); a track problem once its ladder day
- * (Monday + position − 1) of any week its track ran has come. Retired problems stay open: the
+ * (Monday + position − 1) of any week its track ran has come, or once their certification programme opens its track. Retired problems stay open: the
  * archive and history still link to them.
  */
-export const openToSolvers = (day: string) => `(
+export const openToSolvers = (day: string, user: string) => `(
   EXISTS (SELECT 1 FROM daily_schedule d WHERE d.problem_id = p.id AND d.day <= ${day}::date)
   OR EXISTS (SELECT 1 FROM track_problems tp JOIN track_weeks w ON w.track_id = tp.track_id
-              WHERE tp.problem_id = p.id AND w.week_start + (tp.position - 1) <= ${day}::date))`;
+              WHERE tp.problem_id = p.id AND w.week_start + (tp.position - 1) <= ${day}::date)
+  OR EXISTS (SELECT 1 FROM track_problems tp WHERE tp.problem_id = p.id AND ${programmeOpens("tp.track_id", day, user)}))`;
 
 interface Row {
   id: number;
@@ -41,6 +45,7 @@ interface Row {
   submit_count: number | null;
   hints_used: number | null;
   position: number | null;
+  in_test: boolean;
   hint_count: number;
   revealed: string[];
   daily_days: string[];
@@ -67,7 +72,7 @@ function samples(dataDir: string, slug: string, hash: string, count: number): Pr
  */
 export async function problemView(
   db: Db,
-  o: { slug: string; user: { id: number; role: Role }; today: string; dataDir: string },
+  o: { slug: string; user: { id: number; role: Role }; today: string; now: Date; dataDir: string },
 ): Promise<ProblemView | undefined> {
   const r = await db.query<Row>(
     `SELECT p.id, p.slug, p.title, p.kind, p.statement_md, p.input_spec, p.time_limits, p.memory_mb, p.output_mb,
@@ -76,7 +81,7 @@ export async function problemView(
             EXISTS (SELECT 1 FROM tracks t JOIN track_weeks w ON w.track_id = t.id
                      WHERE t.pattern_slug = p.pattern_slug AND w.week_start <= $2::date) AS track_open,
             up.first_attempt_at, up.solved_at, up.solutions_unlocked_at, up.submit_count, up.hints_used, up.note,
-            tp.position,
+            tp.position, ${inRunningTest("$3", "$5")} AS in_test,
             (SELECT count(*)::int FROM problem_hints h WHERE h.problem_id = p.id) AS hint_count,
             coalesce((SELECT array_agg(h.body_md ORDER BY h.level) FROM problem_hints h
                        WHERE h.problem_id = p.id AND h.level <= coalesce(up.hints_used, 0)), '{}') AS revealed,
@@ -89,8 +94,8 @@ export async function problemView(
        LEFT JOIN patterns pt ON pt.slug = p.pattern_slug
        LEFT JOIN user_problems up ON up.problem_id = p.id AND up.user_id = $3
        LEFT JOIN track_problems tp ON tp.problem_id = p.id
-      WHERE p.slug = $1 AND ($4 OR ${openToSolvers("$2")})`,
-    [o.slug, o.today, o.user.id, seesAllProblems(o.user.role)],
+      WHERE p.slug = $1 AND ($4 OR ${openToSolvers("$2", "$3")} OR ${inRunningTest("$3", "$5")})`,
+    [o.slug, o.today, o.user.id, seesAllProblems(o.user.role), o.now],
   );
   const x = r.rows[0];
   if (!x) return undefined;
@@ -99,6 +104,10 @@ export async function problemView(
   const spec = x.input_spec ?? undefined;
   const unlocked = x.solved_at !== null || x.solutions_unlocked_at !== null;
   const showPattern = x.kind === "track" || unlocked;
+  // In a test, progress is the attempt's: the member's record (user_problems) stays out of it.
+  const running = x.in_test ? await finalTest(db, { userId: o.user.id, startsOn: null, today: o.today, now: o.now }) : null;
+  const test = running?.leftMs != null ? { leftMs: running.leftMs, problems: running.attempts.at(-1)!.problems } : null;
+  const inTest = test?.problems.find((q) => q.slug === x.slug);
   return {
     slug: x.slug,
     title: x.title,
@@ -108,7 +117,7 @@ export async function problemView(
     anyValidAnswer: x.has_checker,
     templates: Object.fromEntries(LANGS.map((l) => [l, editorTemplate(l, spec)])) as Record<Lang, string>,
     limits: { timeMs: x.time_limits, memoryMb: x.memory_mb, outputMb: x.output_mb },
-    status: x.solved_at ? "solved" : x.first_attempt_at || (x.submit_count ?? 0) > 0 ? "attempted" : "new",
+    status: inTest ? (inTest.solved ? "solved" : inTest.submits > 0 ? "attempted" : "new") : x.solved_at ? "solved" : x.first_attempt_at || (x.submit_count ?? 0) > 0 ? "attempted" : "new",
     solvedAt: x.solved_at ? x.solved_at.toISOString() : null,
     submits: x.submit_count ?? 0,
     solvedAfterSolutions: x.solved_at !== null && x.solutions_unlocked_at !== null && x.solutions_unlocked_at < x.solved_at,
@@ -119,5 +128,6 @@ export async function problemView(
     dailyDays: x.daily_days,
     lastCode: x.last_code,
     note: x.note,
+    test,
   };
 }

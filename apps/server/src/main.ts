@@ -5,6 +5,7 @@ import { createPool, migrate } from "@dailydsa/db";
 import { GoJudge } from "@dailydsa/judge";
 import { gatewayFromEnv, loadDotEnv, purgeOldLlmText } from "@dailydsa/llm";
 import { createApp } from "./app.js";
+import { signSamples } from "./certificates.js";
 import { purgeOldCoachMessages } from "./coach.js";
 import { loadConfig } from "./config.js";
 import { startDailyRollover } from "./daily.js";
@@ -19,6 +20,8 @@ const config = loadConfig();
 await migrate(config.databaseUrl);
 const pool = createPool(config.databaseUrl);
 const log = { info: console.log, error: console.error };
+const signed = await signSamples(pool, config.issuer);
+if (signed) log.info(`certificates: ${signed} samples are now issued by ${config.issuer.business}`);
 // The LLM gateway (PLAN §14.1); null = no provider configured, the AI features stay off.
 const llm = gatewayFromEnv(pool);
 log.info(llm ? `AI help on: ${llm.config.provider}, explainer model ${llm.config.features.explainer.model}, coach model ${llm.config.features.coach.model}` : "AI help off (no LLM_PROVIDER)");

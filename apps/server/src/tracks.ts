@@ -3,6 +3,7 @@
 import type pg from "pg";
 import { lessonSpotIt, type LadderStep, type Role, type SolveStatus, type TrackSummary, type TrackView } from "@dailydsa/shared";
 import { seesAllProblems } from "./problems.js";
+import { programmeOpens } from "./programme.js";
 
 type Db = pg.Pool | pg.PoolClient;
 
@@ -38,7 +39,8 @@ const status = (x: { solved_at: Date | null; first_attempt_at: Date | null; subm
 
 /**
  * Tracks as `user` sees them on IST day `today` (one, if `pattern` is given). Solvers only see a
- * track once one of its weeks has started; staff see every track. A ladder step is open by the
+ * track once one of its weeks has started, or by its address once their certification
+ * programme opens it (the library lists the site's schedule only); staff see every track. A ladder step is open by the
  * same rule as the problem page (`openToSolvers`): its ladder day of some week the track runs has
  * come. Locked steps hide the problem from solvers.
  */
@@ -55,14 +57,16 @@ async function loadTracks(
        FROM tracks t JOIN patterns pt ON pt.slug = t.pattern_slug
        LEFT JOIN lesson_reads lr ON lr.track_id = t.id AND lr.user_id = $4
       WHERE ($1::text IS NULL OR t.pattern_slug = $1)
-        AND ($3 OR EXISTS (SELECT 1 FROM track_weeks w WHERE w.track_id = t.id AND w.week_start <= $2::date))`,
+        AND ($3 OR EXISTS (SELECT 1 FROM track_weeks w WHERE w.track_id = t.id AND w.week_start <= $2::date)
+             OR ($1::text IS NOT NULL AND ${programmeOpens("t.id", "$2", "$4")}))`,
     [o.pattern ?? null, o.today, staff, o.user.id],
   );
   if (t.rowCount === 0) return [];
 
   const s = await db.query<StepRow>(
     `SELECT tp.track_id, tp.position, p.slug, p.title,
-            EXISTS (SELECT 1 FROM track_weeks w WHERE w.track_id = tp.track_id AND w.week_start + (tp.position - 1) <= $2::date) AS open,
+            EXISTS (SELECT 1 FROM track_weeks w WHERE w.track_id = tp.track_id AND w.week_start + (tp.position - 1) <= $2::date)
+              OR ${programmeOpens("tp.track_id", "$2", "$3")} AS open,
             (SELECT min(w.week_start + (tp.position - 1)) FROM track_weeks w
               WHERE w.track_id = tp.track_id AND w.week_start + (tp.position - 1) > $2::date)::text AS opens_on,
             up.solved_at, up.first_attempt_at, up.submit_count, up.hints_used,

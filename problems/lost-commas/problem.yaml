@@ -1,0 +1,24 @@
+title: Lost Commas
+kind: track
+memory_mb: 256
+samples: 2
+tests: 15
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: k, type: int }
+    - { name: s, type: string }
+  returns: int
+hints:
+  - >-
+    Build the list from left to right. How many ways there are to read the rest does not depend on
+    how you read the start, only on where you stopped.
+  - >-
+    Let $w_i$ be the number of ways to read the first $i$ digits, with $w_0 = 1$. Every number that
+    starts right after position $i$ and ends at position $j$ carries those $w_i$ ways over to
+    $w_j$.
+  - >-
+    From each start, add one digit at a time and stop as soon as the number is bigger than $k$.
+    That is at most $10$ digits. A start on the digit $0$ allows no number at all. Take the sums
+    modulo $10^9 + 7$, and keep the number itself in 64 bits: it can pass $k$ by a factor of ten
+    before you stop.

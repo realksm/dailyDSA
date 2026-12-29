@@ -1,0 +1,13 @@
+title: Grain Barn
+kind: daily
+pool: weekend
+pattern: dp-1d  # hidden until solved
+memory_mb: 256
+samples: 2
+tests: 15
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: k, type: int }
+    - { name: p, type: "long[]", length: n }
+  returns: long

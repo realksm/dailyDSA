@@ -1,0 +1,14 @@
+title: Gate Towns
+kind: daily
+pool: weekend
+pattern: heaps-top-k  # hidden until solved
+memory_mb: 256
+samples: 2
+tests: 15
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: m, type: int }
+    - { name: w, type: "int[]", length: n }
+    - { name: road, type: "int[][]", rows: m, cols: 3 }
+  returns: long

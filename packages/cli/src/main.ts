@@ -5,6 +5,7 @@
 //   pnpm dsa validate <slug>|--all    run the full validation (needs go-judge)
 //   pnpm dsa import <slug>|--all      upsert validated problems into the database (--all: every track's ladder + lesson too)
 //   pnpm dsa track new|add|check|import …   tracks: ladder file + lesson in problems/_tracks/ (see track.ts)
+//   … new|list|validate --all|import --all with --bank: the final test's problems, in the private repo (BANK_DIR)
 //   pnpm dsa admin create|reset-password …, pnpm dsa invite create …   (see accounts.ts)
 //   pnpm dsa llm ping [--feature <f>] [question…] | llm purge   (see llm.ts)
 //   pnpm dsa eval explainer [--replay|--live|--record|--capture]   (see eval/command.ts)
@@ -19,7 +20,7 @@ import { accountsCommand } from "./accounts.js";
 import { evalCommand } from "./eval/command.js";
 import { llmCommand } from "./llm.js";
 import { importProblem } from "./importer.js";
-import { PROBLEMS_DIR, ProblemError, listProblems, loadProblem } from "./problem.js";
+import { BANK_DIR, PROBLEMS_DIR, ProblemError, listProblems, loadProblem, problemDir } from "./problem.js";
 import { allTracks, checkTrack, createProblemFolder, importTrack, importTrackParts, scaffoldTrack, trackSummary, validationState } from "./track.js";
 import { ValidationError, validate } from "./validate.js";
 
@@ -28,8 +29,10 @@ loadDotEnv(path.join(PROBLEMS_DIR, "..", ".env")); // dev: the LLM key lives in 
 const [cmd, ...args] = process.argv.slice(2);
 const c = { green: (s: string) => `\x1b[32m${s}\x1b[0m`, red: (s: string) => `\x1b[31m${s}\x1b[0m`, dim: (s: string) => `\x1b[2m${s}\x1b[0m`, bold: (s: string) => `\x1b[1m${s}\x1b[0m` };
 
+const bank = args.includes("--bank");
+
 async function targets(): Promise<string[]> {
-  if (args.includes("--all")) return listProblems();
+  if (args.includes("--all")) return listProblems(bank ? BANK_DIR : PROBLEMS_DIR);
   const slugs = args.filter((a) => !a.startsWith("--"));
   if (!slugs.length) throw new ProblemError(`usage: pnpm dsa ${cmd} <slug>... | --all`);
   return slugs;
@@ -46,17 +49,17 @@ function splitWeekend(rest: string[]): { ladder: string[]; weekend: string[] } {
 async function main(): Promise<number> {
   switch (cmd) {
     case "list": {
-      for (const slug of await listProblems()) {
+      for (const slug of await listProblems(bank ? BANK_DIR : PROBLEMS_DIR)) {
         try {
           const p = await loadProblem(slug);
           const v = validationState(p);
-          const where = p.track ? `track ${p.track.pattern} #${p.track.position}` : `${p.meta.pool}${p.pattern ? ` (${p.pattern})` : ""}`;
+          const where = p.track ? `track ${p.track.pattern} #${p.track.position}` : `${p.meta.pool ?? p.meta.kind}${p.pattern ? ` (${p.pattern})` : ""}`;
           console.log(`${slug.padEnd(28)} ${where.padEnd(30)} ${v.ok ? c.green(v.text) : c.red(v.text)}`);
         } catch (e) {
           console.log(`${slug.padEnd(28)} ${c.red((e as Error).message.split("\n")[0]!)}`);
         }
       }
-      for (const pattern of await allTracks()) {
+      if (!bank) for (const pattern of await allTracks()) {
         const r = await checkTrack(pattern);
         const text = `${trackSummary(r)}${r.errors.length ? " — pnpm dsa track check " + pattern : ""}`;
         console.log(`${`_tracks/${pattern}`.padEnd(28)} ${"track".padEnd(30)} ${r.errors.length ? c.red(text) : r.warnings.length ? text : c.green(text)}`);
@@ -64,10 +67,17 @@ async function main(): Promise<number> {
       return 0;
     }
     case "new": {
-      const slug = args[0];
+      const slug = args.find((a) => a !== "--bank");
       if (!slug || !/^[a-z0-9][a-z0-9-]*$/.test(slug)) throw new ProblemError("usage: pnpm dsa new <slug>  (lowercase letters, digits, dashes)");
-      const dest = path.join(PROBLEMS_DIR, slug);
-      if (await stat(dest).then(() => true, () => false)) throw new ProblemError(`problems/${slug} already exists`);
+      const there = await problemDir(slug);
+      if (there) throw new ProblemError(`${there} already exists`);
+      if (bank) {
+        if (!(await stat(BANK_DIR).then(() => true, () => false))) throw new ProblemError(`no test bank at ${BANK_DIR} (clone the private repo there, or set TEST_BANK_DIR)`);
+        const yaml = (await readFile(path.join(PROBLEMS_DIR, "_template", "problem.yaml"), "utf8")).replace(/^kind:.*$/m, "kind: test").replace(/^pool:.*\n/m, "");
+        await createProblemFolder(slug, yaml, BANK_DIR);
+        console.log(`created ${path.join(BANK_DIR, slug)}: fill in every file, then: pnpm dsa validate ${slug}`);
+        return 0;
+      }
       await createProblemFolder(slug);
       console.log(`created problems/${slug} (a daily problem; track problems come from pnpm dsa track new|add) — fill in every file, then: pnpm dsa validate ${slug}
 (the refs are the editor template of the example input; after changing \`input:\` regenerate them with pnpm dsa template ${slug} cpp|java|py)`);
@@ -77,7 +87,7 @@ async function main(): Promise<number> {
       // Reads problem.yaml directly: loadProblem would refuse a ref that doesn't fit the template yet.
       const [slug, lang] = args;
       if (!slug || !(LANGS as readonly string[]).includes(lang ?? "")) throw new ProblemError("usage: pnpm dsa template <slug> cpp|java|py");
-      const yaml = await readFile(path.join(PROBLEMS_DIR, slug, "problem.yaml"), "utf8").catch(() => {
+      const yaml = await readFile(path.join((await problemDir(slug)) ?? PROBLEMS_DIR, "problem.yaml"), "utf8").catch(() => {
         throw new ProblemError(`no problems/${slug}/problem.yaml`);
       });
       const input = (parseYaml(yaml) as { input?: InputSpec } | null)?.input;
@@ -132,7 +142,7 @@ async function main(): Promise<number> {
         }
         // Each track problem's import already synced its ladder; this also catches removed
         // problems and imports every lesson.
-        if (args.includes("--all")) for (const pattern of await allTracks()) failed += await importTrackParts(db, pattern, logLine);
+        if (args.includes("--all") && !bank) for (const pattern of await allTracks()) failed += await importTrackParts(db, pattern, logLine);
       } finally {
         await db.end();
       }

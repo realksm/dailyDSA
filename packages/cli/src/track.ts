@@ -41,9 +41,9 @@ ${ladder.map((s) => `  - ${s}`).join("\n")}
  * template's), and ref.cpp/java/py written as the editor template of its `input:`, so the folder
  * loads at once and only solve() needs filling in. Used by `dsa new` and `dsa track new|add`.
  */
-export async function createProblemFolder(slug: string, yaml?: string): Promise<void> {
+export async function createProblemFolder(slug: string, yaml?: string, root = PROBLEMS_DIR): Promise<void> {
   const src = path.join(PROBLEMS_DIR, "_template");
-  const dir = path.join(PROBLEMS_DIR, slug);
+  const dir = path.join(root, slug);
   await cp(src, dir, { recursive: true });
   const text = yaml ?? (await readFile(path.join(src, "problem.yaml"), "utf8"));
   await writeFile(path.join(dir, "problem.yaml"), text);

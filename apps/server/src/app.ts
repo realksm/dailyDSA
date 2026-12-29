@@ -7,15 +7,18 @@ import type pg from "pg";
 import type { Gateway } from "@dailydsa/llm";
 import { loadUser } from "./auth.js";
 import type { Config } from "./config.js";
+import { testLockdown } from "./final-test.js";
 import { errorHandler, HttpError, notFoundHandler } from "./errors.js";
 import { createMailer, type Mailer } from "./mailer.js";
 import { adminRoutes } from "./routes/admin.js";
 import { authRoutes } from "./routes/auth.js";
 import { dailyRoutes } from "./routes/daily.js";
+import { certificateRoutes } from "./routes/certificates.js";
 import { coachRoutes } from "./routes/coach.js";
 import { explainRoutes } from "./routes/explain.js";
 import { healthRoutes } from "./routes/health.js";
 import { historyRoutes } from "./routes/history.js";
+import { programmeRoutes } from "./routes/programme.js";
 import { problemRoutes } from "./routes/problems.js";
 import { submissionRoutes } from "./routes/submissions.js";
 import { trackRoutes } from "./routes/tracks.js";
@@ -67,6 +70,7 @@ export function createApp(deps: AppDeps): express.Express {
   api.use(healthRoutes(pool));
   api.use(authRoutes({ pool, config, mailer: deps.mailer ?? createMailer(config), logError }));
   const now = deps.now ?? (() => new Date());
+  api.use(testLockdown(pool, now)); // before the routes it closes
   api.use(dailyRoutes({ pool, now }));
   api.use(problemRoutes({ pool, now, dataDir: config.dataDir }));
   api.use(submissionRoutes({ pool, now, onQueued: deps.onQueued ?? (() => {}), llm: deps.llm ?? null }));
@@ -74,7 +78,9 @@ export function createApp(deps: AppDeps): express.Express {
   api.use(coachRoutes({ pool, now, llm: deps.llm ?? null, logError, perDay: config.coachPerDay }));
   api.use(historyRoutes({ pool, now }));
   api.use(trackRoutes({ pool, now }));
-  api.use(adminRoutes({ pool, now, aiConfigured: !!deps.llm }));
+  api.use(programmeRoutes({ pool, now, contact: config.programmeContact }));
+  api.use(certificateRoutes({ pool, config }));
+  api.use(adminRoutes({ pool, now, aiConfigured: !!deps.llm, issuer: config.issuer }));
   for (const r of deps.routes ?? []) api.use(r);
   api.use(notFoundHandler);
 
@@ -105,6 +111,7 @@ function webApp(dir: string, appUrl: string): Router {
   r.use((req, res, next) => {
     if (req.method !== "GET" && req.method !== "HEAD") return next();
     pageHeaders(res);
+    if (req.path.startsWith("/certificates/")) res.setHeader("X-Robots-Tag", "noindex, nofollow"); // a member's name
     res.type("html").send(fs.readFileSync(index, "utf8").replaceAll('content="/og.png"', `content="${appUrl}/og.png"`));
   });
   return r;

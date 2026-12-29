@@ -149,6 +149,8 @@ export interface ProblemView {
   lastCode: Partial<Record<Lang, string>>;
   /** The user's private note ("what gave it away"); only they see it. Written once solved. */
   note: string | null;
+  /** In the member's running final test: the time left when this was sent, and the test's problems in order. */
+  test: { leftMs: number; problems: TestProblem[] } | null;
 }
 
 /** PUT /api/problems/:slug/note — once solved (else 403 `not_solved`); empty or blank clears it. Max 2000 characters. */
@@ -247,6 +249,224 @@ export interface CoachDone {
   left: number;
 }
 export const COACH_MAX_MESSAGE = 1000;
+
+/** What a certificate needs (PLAN §16.3). `againDays`: a problem whose solution was opened first counts once it is solved this much later. */
+export const PROGRAMME = { weeks: 12, trackWeeks: 8, ladderSize: 5, ladder: 40, practice: 15, activeWeeks: 10, againDays: 7 };
+
+/** The final test (PLAN §16.3): opens in week `week`; a second attempt waits `gapDays` and gets other problems. */
+export const FINAL_TEST = { week: 12, problems: 4, toPass: 3, hours: 3, attempts: 2, gapDays: 7 };
+
+export interface TestProblem {
+  slug: string;
+  title: string;
+  solved: boolean;
+  /** Submits so far, judged or not. */
+  submits: number;
+}
+
+export interface TestAttempt {
+  id: number;
+  startedAt: string;
+  /** When it ended or will end. */
+  endsAt: string;
+  running: boolean;
+  /** Over, but the judge still has something from it: the result can change. */
+  judging: boolean;
+  problems: TestProblem[];
+  solved: number;
+  passed: boolean;
+}
+
+/** An enrolled member's final test. Oldest attempt first. */
+export interface TestView {
+  /**
+   * locked: opens on `opensOn` (week 12, or the wait before a second attempt). preparing: not enough
+   * unseen problems yet. ready: can start now. running. passed. failed: no attempts left.
+   */
+  state: "locked" | "preparing" | "ready" | "running" | "passed" | "failed";
+  opensOn: string | null;
+  attemptsLeft: number;
+  /** While running: ms left when this was sent, so a wrong clock in the browser doesn't matter. */
+  leftMs: number | null;
+  attempts: TestAttempt[];
+}
+
+/** Admin review (PLAN §16.3), open once every other requirement is met. */
+export interface ReviewStatus {
+  /** not_ready: something is still missing. returned: sent back with `reason`, until the member asks again. */
+  state: "not_ready" | "waiting" | "returned" | "approved";
+  /** Name for the certificate, once the member has confirmed it. Only an admin can change it after that. */
+  name: string | null;
+  reason: string | null;
+  decidedAt: string | null;
+  /** Made on approval. `sample`: no business and signer were configured yet. */
+  certificate: { id: string; sample: boolean; revoked: { at: string; reason: string } | null } | null;
+}
+
+export const CERTIFICATE_TITLE = "Certificate of Internship";
+export const CERTIFICATE_TEXT = `completed a ${PROGRAMME.weeks}-week internship in data structures and algorithms: training and assessment.`;
+
+/** GET /api/certificates/:id, open to anyone with the ID (PLAN §16.7); /pdf has the same as a file. */
+export interface CertificateView {
+  id: string;
+  name: string;
+  /** IST days: the start of the programme, and the approval. */
+  startedOn: string;
+  completedOn: string;
+  status: "valid" | "revoked" | "sample";
+  issuer: string;
+  signer: { name: string; title: string };
+}
+
+/** GET /api/admin/reviews (admin): waiting ones first, then sent back, then approved. */
+export interface ReviewItem extends ReviewStatus {
+  enrolmentId: number;
+  user: { id: number; name: string; email: string };
+  startsOn: string;
+}
+
+export interface ReviewSolve {
+  slug: string;
+  title: string;
+  kind: "track" | "daily";
+  solvedAt: string;
+  lang: Lang;
+  submits: number;
+  /** Hints taken and AI used before it was solved. */
+  hints: number;
+  ai: boolean;
+  /** The solution was open: `solvedAt` is the solve that counts, PROGRAMME.againDays or more later. */
+  again: boolean;
+}
+
+export interface ReviewCode {
+  submissionId: number;
+  at: string;
+  lang: Lang;
+  verdict: Verdict | null;
+  code: string;
+}
+
+/** An accepted submission much like another member's on the same problem. */
+export interface ReviewCopy {
+  problem: { slug: string; title: string };
+  /** 0–100. `identical`: the same down to the names; only comments and spacing may differ. */
+  score: number;
+  identical: boolean;
+  mine: ReviewCode;
+  other: ReviewCode & { user: { id: number; name: string; email: string } };
+}
+
+/** GET /api/admin/reviews/:enrolmentId (admin): everything the decision rests on. */
+export interface ReviewDetail extends ReviewItem {
+  endsOn: string;
+  progress: ProgrammeView["progress"];
+  /** Problems solved in each week since the start, the last one being the current week. */
+  weeks: number[];
+  /** Oldest first. The code is the first accepted submission, or the last one when none was. */
+  tests: { startedAt: string; endsAt: string; solved: number; passed: boolean; problems: { title: string; submits: number; solved: boolean; code: ReviewCode | null }[] }[];
+  /** Those that count, newest first. */
+  solves: ReviewSolve[];
+  /** Most alike first, at most REVIEW_COPIES per problem; `moreCopies` were left out. */
+  copies: ReviewCopy[];
+  moreCopies: number;
+  /** Oldest first. */
+  decisions: { decision: "approved" | "returned"; reason: string | null; at: string; by: { id: number; name: string } | null; askedAgainAt: string | null }[];
+}
+/** Pairs of submissions this alike (percent) are shown to the reviewer. */
+export const REVIEW_ALIKE = 80;
+export const REVIEW_COPIES = 3;
+
+/** GET /api/features: optional tabs that are switched on. */
+export interface SiteFeatures {
+  certifications: boolean;
+}
+
+/** GET /api/programme (404 while the Certifications switch is off). */
+export interface ProgrammeView {
+  price: { list: number; now: number };
+  /** How to pay (PROGRAMME_CONTACT); null = enrolment isn't open yet. */
+  contact: string | null;
+  /** `endsOn`: the first day the 12 weeks are over. */
+  enrolment: { startsOn: string; endsOn: string } | null;
+  weeks: {
+    week: number;
+    pattern: { slug: string; name: string };
+    /** Its track is written. */
+    ready: boolean;
+    open: boolean;
+    /** Enrolled members only, while it isn't open. */
+    opensOn: string | null;
+    /** Solved without opening the solution first, or again PROGRAMME.againDays after opening it. */
+    solved: number;
+    /** Solution opened, so it doesn't count yet: a solve on `from` or later does. */
+    again: { slug: string; title: string; from: string }[];
+    total: number;
+  }[];
+  /** Out of PROGRAMME.*; practice and active weeks count from the start day. */
+  progress: { ladder: number; practice: number; activeWeeks: number };
+  /** Null for members who aren't enrolled. */
+  test: TestView | null;
+  /** Null for members who aren't enrolled. */
+  review: ReviewStatus | null;
+  referral: {
+    /** Also an invite code: friends can sign up with it. */
+    code: string;
+    /** Accounts made with it. */
+    joined: number;
+    rewards: { id: number; enrolledOn: string; amountInr: number; state: NonNullable<Enrolment["referral"]>["state"] }[];
+  };
+}
+
+/** Price of the certification programme in whole rupees (PLAN §16.6). */
+export const PROGRAMME_PRICE_INR = { list: 4999, now: 2999 };
+/** Sign-ups one member's referral code allows; an admin can change it per code (Admin → Invite codes). */
+export const REFERRAL_SIGNUPS = 50;
+/** Share of the amount paid, without tax, that goes to the member who referred the buyer. */
+export const REFERRAL_PERCENT = 20;
+/** Days the reward waits after the payment or the start, whichever is later. 0 while there is no refund rule. */
+export const REFERRAL_HOLD_DAYS = 0;
+/** Whole rupees, rounded down. */
+export const referralReward = (amountInr: number, taxInr: number) => Math.floor(((amountInr - taxInr) * REFERRAL_PERCENT) / 100);
+
+/** GET /api/admin/enrolments (admin): running ones first, then cancelled ones. */
+export interface Enrolment {
+  id: number;
+  user: { id: number; name: string; email: string };
+  /** IST day week 1 opens. */
+  startsOn: string;
+  amountInr: number;
+  /** Tax included in amountInr. */
+  taxInr: number;
+  paidOn: string;
+  reference: string;
+  createdAt: string;
+  createdBy: { id: number; name: string } | null;
+  cancelled: { at: string; reason: string } | null;
+  /** Final test: attempts used, most problems solved in one, and whether that passed. */
+  test: { attempts: number; best: number; passed: boolean };
+  referral: {
+    by: { id: number; name: string; email: string };
+    amountInr: number;
+    /** First IST day it can be paid. */
+    payableFrom: string;
+    /** "void": the enrolment was cancelled before the reward was paid. */
+    state: "waiting" | "due" | "paid" | "void";
+    paid: { at: string; reference: string } | null;
+  } | null;
+}
+
+/** POST /api/admin/enrolments: a member has paid (outside the site). */
+export interface EnrolRequest {
+  email: string;
+  startsOn: string;
+  amountInr: number;
+  taxInr: number;
+  paidOn: string;
+  reference: string;
+  /** Email of the member who brought them in; without it, whoever's referral link they opened first. */
+  referredBy?: string;
+}
 
 /** One switch on GET /api/admin/features (admin); PATCH /api/admin/features/:key {enabled} flips it. */
 export interface FeatureFlag {
@@ -390,6 +610,8 @@ export interface InviteCode {
   state: InviteState;
   createdBy: { id: number; name: string } | null;
   createdAt: string;
+  /** A member's referral code (createdBy is that member). */
+  referral: boolean;
 }
 
 /** GET /api/admin/problems (admin, setter): the whole bank, for pinning and overview. */

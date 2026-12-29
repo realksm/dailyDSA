@@ -1,18 +1,22 @@
-// The admin page API under /api/admin. Admins: users, invite codes, feature switches, track weeks.
+// The admin page API under /api/admin. Admins: users, invite codes, enrolments, certificate reviews, feature switches, track weeks.
 // Admins and setters: the problem bank, the schedule view, day pins (PLAN §1). Lessons come from git (dsa track import).
 // Only the future can be changed: today's problem and started weeks are already out.
 import { Router } from "express";
 import type pg from "pg";
 import { z } from "zod";
-import { setFeatureEnabled } from "@dailydsa/llm";
 import { ROLES, type FeatureFlags, type PasswordResetByAdmin, type Schedule } from "@dailydsa/shared";
 import {
-  adminUsers, bankDepth, deleteInvite, featureFlags, FLAG_KEYS, invites, pinDay, previewPicks, scheduleDays, scheduleWeek, staffProblems, staffTracks, trackWeeks,
+  adminUsers, bankDepth, deleteInvite, featureFlags, FLAG_KEYS, invites, pinDay, previewPicks, scheduleDays, scheduleWeek, setFlag, staffProblems, staffTracks, trackWeeks,
   unpinDay, unscheduleWeek, updateInvite, updateUser,
 } from "../admin.js";
 import { me, requireRole } from "../auth.js";
+import { hasValidCertificate, revokeCertificate } from "../certificates.js";
+import type { Config } from "../config.js";
+import { cancelEnrolment, enrol, enrolments, payReferral } from "../enrolments.js";
 import { badRequest, conflict, HttpError, notFound, parse } from "../errors.js";
 import { addDays, isDay, isoWeekday, istDate } from "../ist.js";
+import { correctName, decideReview, reviewDetail, reviews } from "../review.js";
+import { CertificateName } from "./certificate-name.js";
 import { createInvite, randomPassword, revokeSessions, setPassword } from "../users.js";
 
 const Day = z.string().refine(isDay, "Use a YYYY-MM-DD date.");
@@ -33,6 +37,22 @@ const InvitePatch = z
   .refine((o) => Object.values(o).some((v) => v !== undefined), "Nothing to change.");
 const FlagKeyParam = z.enum(FLAG_KEYS);
 const FlagPatch = z.object({ enabled: z.boolean() });
+const EnrolBody = z.object({
+  email: z.string().trim().min(3).max(254),
+  startsOn: Day,
+  amountInr: z.number().int().min(0).max(1_000_000),
+  taxInr: z.number().int().min(0),
+  paidOn: Day,
+  reference: z.string().trim().min(1, "Add the payment reference.").max(200),
+  referredBy: z.string().trim().min(3).max(254).optional(),
+}).refine((o) => o.taxInr <= o.amountInr, "The tax can't be more than the amount paid.");
+const ReferralPaidBody = z.object({ reference: z.string().trim().min(1, "Add the payment reference.").max(200) });
+const CancelBody = z.object({ reason: z.string().trim().min(1, "Say why.").max(500) });
+const DecisionBody = z.discriminatedUnion("decision", [
+  z.object({ decision: z.literal("approved") }),
+  z.object({ decision: z.literal("returned"), reason: z.string().trim().min(1, "Say why.").max(2000) }),
+]);
+const NameBody = z.object({ name: CertificateName });
 const PinBody = z.object({ slug: Slug });
 const WeekBody = z.object({ pattern: Slug });
 const ScheduleQuery = z.object({ from: Day.optional(), to: Day.optional() });
@@ -42,7 +62,7 @@ export const MAX_SCHEDULE_DAYS = 400;
 
 const notFuture = (what: string) => badRequest(`${what} is already out; only future days can be changed.`, "not_future");
 
-export function adminRoutes({ pool, now, aiConfigured }: { pool: pg.Pool; now: () => Date; aiConfigured: boolean }): Router {
+export function adminRoutes({ pool, now, aiConfigured, issuer }: { pool: pg.Pool; now: () => Date; aiConfigured: boolean; issuer: Config["issuer"] }): Router {
   const r = Router();
   const admin = requireRole("admin");
   const staff = requireRole("admin", "setter");
@@ -107,6 +127,80 @@ export function adminRoutes({ pool, now, aiConfigured }: { pool: pg.Pool; now: (
     res.status(204).end();
   });
 
+  // ───────────── enrolments in the certification programme (admin, PLAN §16) ─────────────
+
+  r.get("/admin/enrolments", admin, async (_req, res) => {
+    res.json(await enrolments(pool, today()));
+  });
+
+  r.post("/admin/enrolments", admin, async (req, res) => {
+    const body = parse(EnrolBody, req.body);
+    if (body.paidOn > today()) throw badRequest("The payment date is in the future.", "future_payment");
+    const made = await enrol(pool, body, me(req).id, today());
+    if (made === "no_user") throw notFound("No active account with this email. They need to sign up first.");
+    if (made === "enrolled") throw conflict("This member is already enrolled.", "already_enrolled");
+    if (made === "no_referrer") throw badRequest("No active account with the referrer's email.", "no_referrer");
+    if (made === "self_referral") throw badRequest("Members can't refer themselves.", "self_referral");
+    res.status(201).json(made);
+  });
+
+  r.post("/admin/enrolments/:id/referral-paid", admin, async (req, res) => {
+    const id = parse(Id, req.params.id);
+    const done = await payReferral(pool, id, parse(ReferralPaidBody, req.body).reference, me(req).id, today());
+    if (!done) throw conflict("There is no referral reward due on this enrolment.", "not_due");
+    res.json(done);
+  });
+
+  /** Refunds are paid outside the site; the row stays as a record. */
+  r.post("/admin/enrolments/:id/cancel", admin, async (req, res) => {
+    const id = parse(Id, req.params.id);
+    const { reason } = parse(CancelBody, req.body);
+    if (await hasValidCertificate(pool, id)) throw conflict("This member has a certificate. Revoke it first.", "has_certificate");
+    const done = await cancelEnrolment(pool, id, reason, me(req).id, today());
+    if (!done) throw notFound("No running enrolment with this id.");
+    res.json(done);
+  });
+
+  // ───────────── certificate reviews (admin, PLAN §16.3); :id is the enrolment ─────────────
+
+  r.get("/admin/reviews", admin, async (_req, res) => {
+    res.json(await reviews(pool, now()));
+  });
+
+  const detail = async (id: number) => {
+    const d = await reviewDetail(pool, id, now());
+    if (!d) throw notFound("No review for this enrolment.");
+    return d;
+  };
+
+  r.get("/admin/reviews/:id", admin, async (req, res) => {
+    res.json(await detail(parse(Id, req.params.id)));
+  });
+
+  r.post("/admin/reviews/:id/decision", admin, async (req, res) => {
+    const id = parse(Id, req.params.id);
+    const body = parse(DecisionBody, req.body);
+    const done = await decideReview(pool, { id, by: me(req).id, reason: body.decision === "returned" ? body.reason : null, now: now(), issuer });
+    if (done === "self") throw badRequest("You can't review your own work. Ask another admin.", "self");
+    if (done === "no_name") throw conflict("The member hasn't confirmed the name for the certificate yet.", "no_name");
+    if (done === "not_waiting") throw conflict("This enrolment isn't waiting for a review. Reload the page.", "not_waiting");
+    res.status(204).end();
+  });
+
+  /** For good: the public page says "revoked" and the PDF is gone. */
+  r.post("/admin/reviews/:id/revoke", admin, async (req, res) => {
+    const id = parse(Id, req.params.id);
+    if (!(await revokeCertificate(pool, id, parse(CancelBody, req.body).reason, me(req).id, now()))) throw conflict("There is no valid certificate to revoke.", "no_certificate");
+    res.status(204).end();
+  });
+
+  /** Corrects a name the member has confirmed. */
+  r.patch("/admin/reviews/:id/name", admin, async (req, res) => {
+    const id = parse(Id, req.params.id);
+    if (!(await correctName(pool, id, parse(NameBody, req.body).name))) throw conflict("The member hasn't confirmed a name yet.", "no_name");
+    res.status(204).end();
+  });
+
   // ───────────── feature switches (admin) ─────────────
 
   const flags = async (): Promise<FeatureFlags> => ({ aiConfigured, features: await featureFlags(pool) });
@@ -119,7 +213,7 @@ export function adminRoutes({ pool, now, aiConfigured }: { pool: pg.Pool; now: (
   r.patch("/admin/features/:key", admin, async (req, res) => {
     const key = parse(FlagKeyParam, req.params.key);
     const { enabled } = parse(FlagPatch, req.body);
-    await setFeatureEnabled(pool, key, enabled, me(req).id);
+    await setFlag(pool, key, enabled, me(req).id);
     res.json(await flags());
   });
 

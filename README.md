@@ -102,13 +102,17 @@ Pin a problem to a future day, choose which track runs each week, and manage pro
 **Tracks**
 - A lesson per pattern with KaTeX maths, code examples in all three languages and a step-through diagram
 - A five-problem ladder that opens one rung a day (Mon–Fri), with 3 hints per problem
-- Tracks so far: **two pointers, sliding window, prefix sums, binary search, monotonic stack** (25 ladder problems + 10 weekend problems + 24 weekday dailies)
+- Tracks so far: **two pointers, sliding window, prefix sums, binary search, monotonic stack, BFS / DFS, simple 1D DP, heaps / top-k** (40 ladder problems + 16 weekend problems + 24 weekday dailies)
 
 **Judge**
 - [go-judge](https://github.com/criyle/go-judge) sandbox: no network, CPU time and memory limits
 - Verdicts: AC, WA, RE, TLE, MLE, OLE, CE
 - Custom checkers for problems that accept more than one correct answer
 - Limits calibrated from each language's reference solution
+
+**Certification programme** (behind a feature switch)
+- 12 weeks at the member's own pace, a free first week, progress on every requirement, referral links
+- A timed final test: 4 unseen problems in 3 hours, picked from a private bank, with hints, solutions and AI help switched off while it runs
 
 **Accounts and admin**
 - Invite-only signup, password reset by email, rate-limited logins
@@ -168,7 +172,7 @@ Every problem lives in git as a folder under `problems/`: a `problem.yaml`, a Ma
 
 ## Status
 
-The platform and the first five tracks are built. Hosting is next, so the **live site is coming soon**. If you'd like an invite when it opens, reach out on GitHub.
+The platform and all eight starting tracks are built. Hosting is next, so the **live site is coming soon**. If you'd like an invite when it opens, reach out on GitHub.
 
 ---
 

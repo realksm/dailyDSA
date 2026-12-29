@@ -1,0 +1,22 @@
+title: Boat Hire
+kind: track
+memory_mb: 256
+samples: 2
+tests: 14
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: start, type: "int[]", length: n }
+    - { name: stay, type: "int[]", length: n }
+  returns: int
+hints:
+  - >-
+    Go through the groups in the order in which they arrive, so sort them by start time first. For
+    each group there is one question: is there a boat back at the pier?
+  - >-
+    Among all the boats on the lake, only the one that comes back first matters. If that one isn't
+    back yet, none is. Keep the return times in a min-heap.
+  - >-
+    For each group: if the smallest return time is at most the group's start, take it out, because
+    that boat is used again. Then add the group's own return time, start plus stay. Boats never
+    leave the heap in any other way, so its size at the end is the number of boats.

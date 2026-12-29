@@ -966,6 +966,7 @@ h1, h2 { font-weight: 800; letter-spacing: -0.035em; }
 .pd-win { fill: none; stroke: var(--primary); stroke-width: 2; }
 .pd-win[data-over] { stroke: var(--bad); stroke-dasharray: 5 4; }
 .pd-label { font: 600 11px var(--mono); fill: var(--primary-text); }
+.pd-axis { font: 500 10px var(--mono); fill: var(--muted); text-anchor: middle; }
 .pd-range { fill: var(--primary); }
 .pd-stack { fill: none; stroke: var(--line-strong); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .pd-cap { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--muted); min-height: 2.8em; }
@@ -1370,3 +1371,86 @@ span.lesson-rung[data-open] { color: var(--text); font-weight: 600; }
 .code-fold:hover { color: var(--text); }
 .code-fold .icon { width: 14px; height: 14px; transform: rotate(-90deg); }
 .code-fold[aria-expanded="true"] .icon { transform: none; }
+
+/* Certifications (PLAN §16) */
+.test-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 10px 28px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.test-links { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+.test-links .badge { min-width: 30px; justify-content: center; font-size: 14px; }
+.test-links [aria-current] { outline: 2px solid var(--primary); outline-offset: 1px; }
+.test-clock { font-weight: 700; font-size: 18px; }
+.test-clock[data-low] { color: var(--bad); }
+.test-problems li, .test-past li { padding: 6px 0; }
+.test-problems li > :last-child { margin-left: 10px; }
+.test-past { list-style: none; padding: 12px 0 0; margin: 16px 0 0; border-top: 1px solid var(--line); }
+.test-past li { display: flex; justify-content: space-between; gap: 12px; }
+.cert-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 24px; align-items: start; }
+.cert-grid > * { min-width: 0; }
+.cert-section h2 { font-size: 20px; margin-bottom: 12px; }
+.cert-price { font: 700 40px/1 var(--display); margin-bottom: 8px; }
+.cert-price s { font: 500 18px var(--font); color: var(--muted); }
+.cert-weeks { list-style: none; margin: 0; padding: 0; }
+.cert-weeks li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.cert-weeks li:first-child { border-top: 0; }
+.cert-weeks .when { width: 84px; flex: none; color: var(--muted); font-size: 13px; }
+.cert-weeks .what { flex: 1; min-width: 0; }
+.cert-again { display: block; margin-top: 2px; }
+.cert-reqs { display: flex; flex-direction: column; gap: 14px; }
+/* Drawn here and not by the browser: its own empty bar is solid white in dark mode. */
+.cert-reqs progress { appearance: none; display: block; width: 100%; height: 14px; margin-top: 6px; border: 1.5px solid var(--line-strong); border-radius: 5px; background: var(--sunk); overflow: hidden; }
+.cert-reqs progress::-webkit-progress-bar { background: var(--sunk); }
+.cert-reqs progress::-webkit-progress-value { background: var(--primary); }
+.cert-reqs progress::-moz-progress-bar { background: var(--primary); }
+.cert-reqs .row { justify-content: space-between; }
+/* The line of steps: .week-steps lying down. */
+.cert-steps { flex-flow: row wrap; gap: 10px 0; }
+.cert-steps li { align-items: center; gap: 8px; }
+.cert-steps li:not(:last-child)::after { content: ""; width: 24px; height: 1.5px; margin: 0 12px 0 4px; background: var(--line-strong); }
+.cert-steps li[data-s="todo"]:not([data-next]) .ws-t { color: var(--muted); font-weight: 500; }
+@media (max-width: 760px) { .cert-steps { column-gap: 16px; } .cert-steps li:not(:last-child)::after { display: none; } .cert-weeks li { gap: 8px; } .cert-weeks .when { width: 74px; white-space: nowrap; } }
+.card > .cert-steps { padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+.cert-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; }
+.cert-next h2 { font-size: 28px; margin-bottom: 4px; }
+.cert-own { display: flex; flex-direction: column; gap: 16px; max-width: 960px; }
+.cert-own h2 { font-size: 28px; margin-bottom: 0; }
+.cert-sample { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 32px; align-items: center; }
+@media (max-width: 760px) { .cert-sample { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
+/* The certificate, as on its PDF: always light paper, so no theme colours. Sizes follow the paper's own
+   width (cqw); below 560px it stops being A4 and stacks. */
+.cert-paper { container-type: inline-size; color: var(--c-ink); background: var(--c-paper); border: 2px solid var(--c-ink); outline: 1px solid var(--line-strong); border-radius: 4px; }
+.cert-inner { --p-muted: #574f6e; --p-brand: #5230e0; --p-bad: #b4251d; position: relative; display: flex; flex-direction: column; align-items: center; margin: 6px; padding: 28px 16px 20px; border: 1px solid var(--p-brand); text-align: center; }
+.cert-inner p { margin: 0; }
+.cert-inner .cert-meta { color: var(--p-muted); font-size: clamp(12px, 1.7cqw, 15px); }
+.cert-inner .cert-issuer { color: var(--p-muted); font-weight: 600; font-size: clamp(13px, 1.9cqw, 17px); }
+.cert-inner .cert-title { font: 800 clamp(26px, 5cqw, 46px)/1.12 var(--display); letter-spacing: -0.01em; margin: 12px 0 16px; }
+.cert-inner .cert-name { width: min(100%, 45cqw + 90px); margin: 6px 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--p-muted); color: var(--p-brand); font: 800 clamp(22px, 4.1cqw, 38px)/1.15 var(--display); overflow-wrap: anywhere; }
+.cert-inner .cert-text { max-width: 74cqw; margin-bottom: 8px; font-size: clamp(14px, 1.75cqw, 16px); }
+.cert-foot { display: flex; flex-direction: column; align-items: center; gap: 20px; width: 100%; margin-top: 28px; }
+.cert-sign { display: flex; flex-direction: column; min-width: min(100%, 220px); }
+.cert-sign strong { padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--c-ink); font-size: 17px; }
+.cert-qr { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.cert-qr img, .cert-qr-none { width: 104px; height: 104px; }
+.cert-qr-none { display: grid; place-items: center; border: 1.5px dashed var(--p-muted); color: var(--p-muted); font-size: 13px; }
+.cert-inner .cert-id { margin-top: 20px; font-size: 12.5px; overflow-wrap: anywhere; }
+/* Up in the corner and not across the sheet: the name stays readable. */
+.cert-inner .cert-stamp { margin-bottom: 14px; padding: 4px 12px; border: 2.5px solid var(--p-bad); border-radius: 6px; color: var(--p-bad); font: 800 18px/1.2 var(--display); letter-spacing: 0.08em; text-transform: uppercase; transform: rotate(-4deg); }
+@container (min-width: 560px) {
+  .cert-inner { aspect-ratio: 1.45; justify-content: flex-start; padding: 6cqw 6cqw 3cqw; }
+  .cert-foot { flex-direction: row; align-items: flex-end; justify-content: space-between; margin-top: auto; }
+  .cert-sign { min-width: 32cqw; text-align: left; }
+  .cert-inner .cert-id { margin-top: 1.5cqw; }
+  .cert-inner .cert-stamp { position: absolute; top: 3.4cqw; right: 3.4cqw; margin: 0; font-size: clamp(16px, 2.6cqw, 24px); transform: rotate(8deg); }
+}
+.cert-link { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.cert-link code { overflow-wrap: anywhere; }
+
+/* Certificate review (admin) */
+.review-facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 14px; }
+.review-list { list-style: none; margin: 0; padding: 0; }
+.review-list > li { padding: 12px 0; border-top: 1px solid var(--line); }
+.review-weeks { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.review-weeks li { display: flex; flex-direction: column; align-items: center; min-width: 48px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.review-weeks li[data-none] { color: var(--muted); background: var(--sunk); }
+
+/* A certificate's public page: opened from a QR code, so mostly on phones */
+body:has(.cert-page) { min-width: 0; }
+.cert-page { max-width: 960px; margin: 0 auto; padding: 32px 16px 64px; gap: 20px; }
