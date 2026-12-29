@@ -380,7 +380,7 @@ A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of
 - After 3 months of work the admin records role, dates and a short summary, and approves. The certificate keeps its ID and now shows both parts.
 
 ### 16.5 Certifications tab
-- **Everyone:** what the programme is, price, requirements, a **sample certificate** (marked SAMPLE, with a made-up name) and the **free trial**: week 1 in full. Solves from the trial count after enrolling.
+- **Everyone:** what the programme is, price, requirements, a **sample certificate** (marked SAMPLE, with a made-up name; its QR code opens a public page at `/certificates/SAMPLE-0000`) and the **free trial**: week 1 in full. Solves from the trial count after enrolling.
 - **Enrolled:** current week, progress on each requirement, the final test, and the certificate once issued.
 - **How to pay** comes from `PROGRAMME_CONTACT` in the server's env. Without it, the page says enrolment isn't open yet.
 - **Landing page** (2026-12-29): signed-out visitors see the offer there while the switch is on, and can request an invite; an admin sends the code from Admin → Invite codes. Sign-up stays invite-only for now.

@@ -1428,8 +1428,7 @@ span.lesson-rung[data-open] { color: var(--text); font-weight: 600; }
 .cert-sign { display: flex; flex-direction: column; min-width: min(100%, 220px); }
 .cert-sign strong { padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--c-ink); font-size: 17px; }
 .cert-qr { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.cert-qr img, .cert-qr-none { width: 104px; height: 104px; }
-.cert-qr-none { display: grid; place-items: center; border: 1.5px dashed var(--p-muted); color: var(--p-muted); font-size: 13px; }
+.cert-qr img { width: 104px; height: 104px; }
 .cert-inner .cert-id { margin-top: 20px; font-size: 12.5px; overflow-wrap: anywhere; }
 /* Up in the corner and not across the sheet: the name stays readable. */
 .cert-inner .cert-stamp { margin-bottom: 14px; padding: 4px 12px; border: 2.5px solid var(--p-bad); border-radius: 6px; color: var(--p-bad); font: 800 18px/1.2 var(--display); letter-spacing: 0.08em; text-transform: uppercase; transform: rotate(-4deg); }

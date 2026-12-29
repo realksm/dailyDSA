@@ -318,6 +318,12 @@ export interface CertificateView {
   signer: { name: string; title: string };
 }
 
+/** The made-up certificate shown before anyone has one. It has a public page, a PDF and a QR code like a real one. */
+export const SAMPLE_CERTIFICATE: CertificateView = {
+  id: "SAMPLE-0000", name: "Sample Student", startedOn: "2026-01-05", completedOn: "2026-03-30", status: "sample",
+  issuer: "dailyDSA", signer: { name: "Sample Signatory", title: "Programme Director" },
+};
+
 /** GET /api/admin/reviews (admin): waiting ones first, then sent back, then approved. */
 export interface ReviewItem extends ReviewStatus {
   enrolmentId: number;

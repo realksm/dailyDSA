@@ -10,3 +10,4 @@
 2026-11-12 pending-review surface=all        axis=logo       choice="mark: three day squares stepping up, top one lime"  reason="user: do all of them (audit item 4); replaces three bars in a tile"
 2026-11-12 kept     surface=landing        axis=hierarchy  choice="no numbered eyebrows; only 'The judge' keeps one"  reason="user: do all of them"
 2026-12-29 pending-review surface=landing        axis=structure  choice="certificate section after tracks; 2 full + 6 compact track cards; invite form in the closing card"  reason="user: do all of them, invite-only stays"
+2026-12-29 pending-review surface=landing        axis=structure  choice="certificate section as a story: weeks line fills, test panel, certificate completes itself, then price"  reason="user: do it all (design review items 1-8); not yet seen by the user"
