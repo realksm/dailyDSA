@@ -221,6 +221,9 @@ describe.skipIf(!dbUp)("certificate review (needs db + migration 022)", () => {
       expect((await request(app).get("/api/certificates/DSA-NOPE")).status).toBe(404);
       const file = await pdf();
       expect(file.headers["content-type"]).toBe("application/pdf");
+      const qr = await request(app).get(`/api/certificates/${id}/qr.svg`).buffer(true);
+      expect(qr.headers["content-type"]).toContain("image/svg+xml");
+      expect(String(qr.body?.length ? qr.body : qr.text)).toContain("<svg");
       expect((file.body as Buffer).subarray(0, 5).toString()).toBe("%PDF-");
 
       // A business and a signer are configured: samples become real once, then stay as they are.

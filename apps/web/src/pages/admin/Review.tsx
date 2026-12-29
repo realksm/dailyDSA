@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { FINAL_TEST, LANG_LABEL, PROGRAMME, REVIEW_ALIKE, type ReviewDetail } from "@dailydsa/shared";
 import { api } from "../../api";
 import { useMe } from "../../auth";
-import { useConfirm } from "../../components/Confirm";
+import { useAskText, useConfirm } from "../../components/Confirm";
 import { CodeDiff, CodeEditor } from "../../components/LazyEditor";
 import { LoadError, Notice, SkeletonRows, useLoad, VerdictBadge } from "../../components/ui";
 import { fmtDay, fmtStamp } from "../../format";
@@ -184,15 +184,22 @@ function Fold({ head, label, children }: { head: ReactNode; label: string; child
 
 function CertName({ d, reload }: { d: ReviewDetail; reload: () => void }) {
   const a = useAction(reload);
+  const askText = useAskText();
   if (!d.name) return <p className="small">Name for the certificate: <span className="badge badge-warn">Not confirmed by the member yet</span></p>;
+  const correct = async () => {
+    const name = await askText({
+      title: "Correct the name",
+      body: d.certificate ? "The certificate, its public page and its PDF change at once. A PDF downloaded before keeps the old name." : undefined,
+      input: { label: "Name for the certificate", value: d.name!, minLength: 2, maxLength: 80 },
+      confirmLabel: "Save name",
+    });
+    if (name && name !== d.name) void a.act("name", () => api.admin.correctCertificateName(d.enrolmentId, name));
+  };
   return (
     <>
       <p className="small">
         Name for the certificate: <strong>{d.name}</strong>{" "}
-        <button className="btn btn-sm btn-ghost" disabled={a.busy !== null} onClick={() => {
-          const name = prompt("Correct the name for the certificate:", d.name!)?.trim();
-          if (name && name !== d.name) void a.act("name", () => api.admin.correctCertificateName(d.enrolmentId, name));
-        }}>Correct…</button>
+        <button className="btn btn-sm btn-ghost" disabled={a.busy !== null} onClick={() => void correct()}>Correct…</button>
       </p>
       {a.error && <Notice>{a.error}</Notice>}
     </>
@@ -201,8 +208,19 @@ function CertName({ d, reload }: { d: ReviewDetail; reload: () => void }) {
 
 function Issued({ d, reload }: { d: ReviewDetail; reload: () => void }) {
   const a = useAction(reload);
+  const askText = useAskText();
   const c = d.certificate;
   if (!c) return null;
+  const revoke = async () => {
+    const reason = await askText({
+      title: `Revoke ${d.name}'s certificate?`,
+      body: "This is for good. The public page will say it is revoked, and the PDF is no longer available there.",
+      input: { label: "Reason, shown to the member", maxLength: 500, multiline: true },
+      confirmLabel: "Revoke for good",
+      danger: true,
+    });
+    if (reason) void a.act("revoke", () => api.admin.revokeCertificate(d.enrolmentId, reason));
+  };
   return (
     <>
       <p className="small">
@@ -210,10 +228,7 @@ function Issued({ d, reload }: { d: ReviewDetail; reload: () => void }) {
         {c.revoked ? <><span className="badge badge-bad">Revoked</span> <span className="muted">{fmtStamp(c.revoked.at)}: {c.revoked.reason}</span></> : (
           <>
             {c.sample && <span className="badge badge-warn">Sample</span>}{" "}
-            <button className="btn btn-sm btn-ghost btn-danger" disabled={a.busy !== null} onClick={() => {
-              const reason = prompt(`Revoke ${d.name}'s certificate for good? The member sees this reason:`)?.trim();
-              if (reason) void a.act("revoke", () => api.admin.revokeCertificate(d.enrolmentId, reason));
-            }}>Revoke…</button>
+            <button className="btn btn-sm btn-ghost btn-danger" disabled={a.busy !== null} onClick={() => void revoke()}>Revoke…</button>
           </>
         )}
       </p>

@@ -1,5 +1,5 @@
 // The final test (PLAN §16.3): the card on the Certifications tab, and the bar above a test problem's statement.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FINAL_TEST, type ProblemView, type ProgrammeView, type TestAttempt, type TestView } from "@dailydsa/shared";
 import { api, errorMessage } from "../api";
 import { fmtDay, fmtStamp } from "../format";
@@ -59,7 +59,8 @@ export function TestBar({ slug, test }: { slug: string; test: NonNullable<Proble
 const result = (a: TestAttempt) =>
   a.judging ? "Still judging" : a.passed ? "Passed" : "Not passed";
 
-export function FinalTestCard({ t, onView, reload }: { t: TestView; onView: (v: ProgrammeView) => void; reload: () => void }) {
+/** `steps`: the line of programme steps, given when this card is the top one. */
+export function FinalTestCard({ t, onView, reload, steps }: { t: TestView; onView: (v: ProgrammeView) => void; reload: () => void; steps?: ReactNode }) {
   const ask = useConfirm();
   const phone = usePhone();
   const [busy, setBusy] = useState(false);
@@ -109,7 +110,8 @@ export function FinalTestCard({ t, onView, reload }: { t: TestView; onView: (v: 
   };
 
   return (
-    <section className="card card-pad cert-section">
+    <section className={`card card-pad cert-section${steps && (t.state === "ready" || t.state === "running") ? " card-hero" : ""}`}>
+      {steps}
       <h2>Final test</h2>
       {error && <div style={{ marginBottom: 12 }}><Notice>{error}</Notice></div>}
       {running ? (

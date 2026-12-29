@@ -1,11 +1,13 @@
 // The Certifications tab (PLAN §16.5): the programme, its free first week, a sample certificate, an
 // enrolled member's progress, and referral links.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { PROGRAMME, REFERRAL_PERCENT, type ProgrammeView, type SiteFeatures } from "@dailydsa/shared";
 import { api } from "../api";
-import { ReviewCard } from "../components/CertificateReview";
+import { CertPaper } from "../components/CertPaper";
+import { OwnCertificate, ReviewCard } from "../components/CertificateReview";
 import { FinalTestCard } from "../components/FinalTest";
-import { CopyButton, LoadError, SkeletonRows, useLoad, useTitle } from "../components/ui";
+import { Icon } from "../components/Icon";
+import { CopyButton, LoadError, SkeletonRows, StatusDot, useLoad, useTitle } from "../components/ui";
 import { fmtDay, fmtNum } from "../format";
 import { Link, useRouter } from "../router";
 
@@ -44,23 +46,86 @@ export function CertificationsPage() {
 }
 
 function Programme({ v, onView, reload }: { v: ProgrammeView; onView: (v: ProgrammeView) => void; reload: () => void }) {
-  // From the moment it can be started, the test is what the member came for: it goes first.
-  const testFirst = v.test && v.test.state !== "locked";
-  const test = v.test && <div className="cert-grid"><FinalTestCard t={v.test} onView={onView} reload={reload} /></div>;
+  // One card on top says what comes next, with the line of steps: the certificate, the review, the test
+  // (from the moment it can be started until it is passed), or the next problems.
+  const review = v.review && v.review.state !== "not_ready" ? v.review : null;
+  const cert = review?.certificate && !review.certificate.revoked ? review.certificate : null;
+  const testFirst = !review && v.test && v.test.state !== "locked" && v.test.state !== "passed";
+  const steps = <Steps v={v} />;
+  const test = v.test && <FinalTestCard t={v.test} onView={onView} reload={reload} steps={testFirst ? steps : undefined} />;
   return (
     <div className="stack" style={{ gap: 32 }}>
-      {v.review && v.review.state !== "not_ready" && <ReviewCard r={v.review} onView={onView} />}
-      {testFirst && test}
+      {cert ? <>{steps}<OwnCertificate id={cert.id} /></>
+        : review ? <ReviewCard r={review} onView={onView} steps={steps} />
+        : testFirst ? test
+        : v.enrolment && <NextStep v={v} steps={steps} />}
       <div className="cert-grid">
         {v.enrolment ? <Progress v={v} /> : <Offer v={v} />}
         <Weeks v={v} />
       </div>
       {!testFirst && test}
-      <div className="cert-grid">
-        <Sample />
-        <Referral v={v} />
-      </div>
+      {!cert && <Sample />}
+      <Referral v={v} />
     </div>
+  );
+}
+
+/** The whole way in one line. The first step that isn't done is the current one. */
+function Steps({ v }: { v: ProgrammeView }) {
+  const { ladder, practice } = v.progress, tries = v.test?.attempts.length ?? 0;
+  const cert = v.review?.certificate;
+  const state = (done: boolean, begun: boolean) => (done ? "done" : begun ? "doing" : "todo");
+  const steps: [string, string][] = [
+    ["Tracks", state(ladder >= PROGRAMME.ladder, ladder > 0)],
+    ["Practice", state(practice >= PROGRAMME.practice, practice > 0)],
+    ["Test", state(v.test?.state === "passed", tries > 0)],
+    ["Review", state(v.review?.state === "approved", (v.review?.state ?? "not_ready") !== "not_ready")],
+    ["Certificate", state(!!cert && !cert.revoked, false)],
+  ];
+  const next = steps.findIndex(([, s]) => s !== "done");
+  return (
+    <ol className="week-steps cert-steps" aria-label="Steps to the certificate">
+      {steps.map(([title, s], i) => (
+        <li key={title} data-s={s} data-next={i === next || undefined} aria-current={i === next ? "step" : undefined}>
+          <span className="ws-n" aria-hidden>{s === "done" ? <Icon name="check" /> : i + 1}</span>
+          <span className="ws-t">{title}</span>
+          {s === "done" && <span className="sr-only">, done</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+type Next = { title: string; sub: string; to?: string };
+
+/** What an enrolled member does now, while neither the test nor the review is on. */
+function nextStep(v: ProgrammeView): Next {
+  const { ladder, practice, activeWeeks } = v.progress;
+  const week = v.weeks.find((w) => w.ready && w.open && w.solved < w.total);
+  if (week) return { title: `Week ${week.week}: ${week.pattern.name}`, sub: `${week.solved} of ${week.total} solved`, to: `/tracks/${week.pattern.slug}` };
+  const later = v.weeks.find((w) => w.ready && !w.open && w.opensOn);
+  const opens = later ? ` Week ${later.week}, ${later.pattern.name}, opens ${fmtDay(later.opensOn!)}.` : "";
+  if (practice < PROGRAMME.practice) return { title: "Practice problems", sub: `${practice} of ${PROGRAMME.practice} solved.${opens}`, to: "/archive" };
+  if (later) return { title: `Week ${later.week}: ${later.pattern.name}`, sub: `Opens ${fmtDay(later.opensOn!)}. You are up to date until then.` };
+  if (ladder < PROGRAMME.ladder) return { title: "More weeks are coming", sub: "You have solved every track problem that is out." };
+  if (activeWeeks < PROGRAMME.activeWeeks) return { title: "Keep solving each week", sub: `${activeWeeks} of ${PROGRAMME.activeWeeks} active weeks. Any problem you solve makes the week count.`, to: "/archive" };
+  if (v.test?.state === "locked") return { title: "Final test", sub: `Opens ${fmtDay(v.test.opensOn!)}. Everything before it is done.` };
+  return { title: "Admin review", sub: `Starts once the ${PROGRAMME.weeks} weeks are over, on ${fmtDay(v.enrolment!.endsOn)}. Everything before it is done.` };
+}
+
+function NextStep({ v, steps }: { v: ProgrammeView; steps: ReactNode }) {
+  const n = nextStep(v);
+  return (
+    <section className={`card card-pad cert-section${n.to ? " card-hero" : ""}`}>
+      {steps}
+      <div className="cert-next">
+        <div>
+          <h2>{n.title}</h2>
+          <p>{n.sub}</p>
+        </div>
+        {n.to && <Link to={n.to} className="btn btn-primary btn-lg">Continue</Link>}
+      </div>
+    </section>
   );
 }
 
@@ -120,6 +185,7 @@ function Weeks({ v }: { v: ProgrammeView }) {
       <ol className="cert-weeks">
         {v.weeks.map((w) => (
           <li key={w.week}>
+            <StatusDot status={w.total > 0 && w.solved >= w.total ? "solved" : w.solved > 0 ? "attempted" : "new"} />
             <span className="when">Week {w.week}</span>
             <span className="what">{w.open ? <Link to={`/tracks/${w.pattern.slug}`}>{w.pattern.name}</Link> : w.pattern.name}</span>
             {!w.ready ? <span className="badge">Coming soon</span>
@@ -128,8 +194,8 @@ function Weeks({ v }: { v: ProgrammeView }) {
             {w.week === 1 && !v.enrolment && <span className="badge badge-ok">Free</span>}
           </li>
         ))}
-        <li><span className="when">Weeks {PROGRAMME.trackWeeks + 1}–{PROGRAMME.weeks - 1}</span><span className="what">Mixed practice</span></li>
-        <li><span className="when">Week {PROGRAMME.weeks}</span><span className="what">Final test and review</span></li>
+        <li><StatusDot status={v.progress.practice >= PROGRAMME.practice ? "solved" : v.progress.practice > 0 ? "attempted" : "new"} /><span className="when">Weeks {PROGRAMME.trackWeeks + 1}–{PROGRAMME.weeks - 1}</span><span className="what">Mixed practice</span></li>
+        <li><StatusDot status={v.review?.state === "approved" ? "solved" : v.test?.attempts.length ? "attempted" : "new"} /><span className="when">Week {PROGRAMME.weeks}</span><span className="what">Final test and review</span></li>
       </ol>
     </section>
   );
@@ -138,17 +204,15 @@ function Weeks({ v }: { v: ProgrammeView }) {
 function Sample() {
   return (
     <section className="cert-section">
-      <h2>Sample certificate</h2>
-      <div className="cert-paper" role="img" aria-label="Sample of the Certificate of Internship, made out to a made-up name">
-        <span className="cert-mark">SAMPLE</span>
-        <p className="small muted">dailyDSA</p>
-        <h3>Certificate of Internship</h3>
-        <p className="small muted">This certifies that</p>
-        <p className="name">Sample Student</p>
-        <p>completed a {PROGRAMME.weeks}-week internship in data structures and algorithms: training and assessment.</p>
-        <p className="small muted" style={{ marginTop: 16 }}>Certificate ID: SAMPLE-0000 · not a real certificate</p>
+      <h2>What you get</h2>
+      <div className="cert-sample">
+        <div role="img" aria-label="Sample of the Certificate of Internship, made out to a made-up name"><CertPaper /></div>
+        <ul>
+          <li>A PDF to print or send, with a QR code</li>
+          <li>A public page with its own link, where anyone can check that it is real</li>
+          <li>Your name, the dates and the ID, the same in both</li>
+        </ul>
       </div>
-      <p className="muted small" style={{ marginTop: 8 }}>Real ones come as a PDF with a QR code to a public page where anyone can check them.</p>
     </section>
   );
 }
@@ -160,20 +224,26 @@ function Referral({ v }: { v: ProgrammeView }) {
   return (
     <section className="card card-pad cert-section">
       <h2>Bring a friend, get {REFERRAL_PERCENT}%</h2>
-      <p>When someone enrols through your link, you get {REFERRAL_PERCENT}% of what they paid, without the tax.</p>
-      <p className="cert-link" style={{ margin: "12px 0" }}><code>{link}</code><CopyButton text={link} label="Copy link" /></p>
-      <p className="muted small">New friends can sign up through it, no other invite needed. If someone opens links from several people, the first one counts.</p>
-      <p style={{ marginTop: 12 }}><strong className="num">{v.referral.joined}</strong> joined with your code · <strong className="num">{v.referral.rewards.filter((r) => r.state !== "void").length}</strong> enrolled</p>
-      {v.referral.rewards.length > 0 && (
-        <ul className="cert-weeks" style={{ marginTop: 12 }}>
-          {v.referral.rewards.map((r) => (
-            <li key={r.id}>
-              <span className="what">₹{fmtNum(r.amountInr)} <span className="small muted">for {fmtDay(r.enrolledOn)}</span></span>
-              <span className={`badge ${STATE[r.state][1]}`}>{STATE[r.state][0]}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="cert-grid">
+        <div>
+          <p>When someone enrols through your link, you get {REFERRAL_PERCENT}% of what they paid, without the tax.</p>
+          <p className="cert-link" style={{ margin: "12px 0" }}><code>{link}</code><CopyButton className="btn" text={link} label="Copy link" /></p>
+          <p className="muted small">New friends can sign up through it, no other invite needed. If someone opens links from several people, the first one counts.</p>
+        </div>
+        <div>
+          <p><strong className="num">{v.referral.joined}</strong> joined with your code · <strong className="num">{v.referral.rewards.filter((r) => r.state !== "void").length}</strong> enrolled</p>
+          {v.referral.rewards.length > 0 && (
+            <ul className="cert-weeks" style={{ marginTop: 12 }}>
+              {v.referral.rewards.map((r) => (
+                <li key={r.id}>
+                  <span className="what">₹{fmtNum(r.amountInr)} <span className="small muted">for {fmtDay(r.enrolledOn)}</span></span>
+                  <span className={`badge ${STATE[r.state][1]}`}>{STATE[r.state][0]}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
     </section>
   );
 }

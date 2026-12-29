@@ -14,6 +14,9 @@ type Font = keyof typeof FONTS;
 const INK = "#15112a", MUTED = "#5d5875", ACCENT = "#5b3df5", BAD = "#c2321f";
 const day = (d: string) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
 
+/** The code on the PDF, for the public page. Drawn without a margin: the paper around it is empty. */
+export const certificateQr = (url: string): Promise<string> => QRCode.toString(url, { type: "svg", errorCorrectionLevel: "M", margin: 0, color: { dark: INK, light: "#0000" } });
+
 export function certificatePdf(c: CertificateView, url: string): Promise<Buffer> {
   const doc = new PDFDocument({ size: "A4", layout: "landscape", margin: 0, info: { Title: `${CERTIFICATE_TITLE}: ${c.name}`, Author: c.issuer, Subject: c.id } });
   const chunks: Buffer[] = [];

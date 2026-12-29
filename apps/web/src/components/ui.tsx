@@ -109,12 +109,12 @@ export function VerdictBadge({ verdict, short }: { verdict: Verdict; short?: boo
   );
 }
 
-export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
+export function CopyButton({ text, label = "Copy", className = "copy-btn" }: { text: string; label?: string; className?: string }) {
   const [done, setDone] = useState(false);
   return (
     <button
       type="button"
-      className="copy-btn"
+      className={className}
       onClick={() => {
         void navigator.clipboard.writeText(text).then(() => {
           setDone(true);

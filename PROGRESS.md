@@ -365,6 +365,12 @@ Target 24 = **3 per pattern**: 17 new (3 two pointers, 2 for each other pattern)
 
 ## Session log
 
+- **2026-12-29 (70)** — **Certificate screens, UI/UX pass**: 13 of the 14 changes from the review. The user left out the phone line breaks ("15 / 15" and the certificate ID).
+  - **Certifications tab:** one card on top says what comes next (next problems, test, review), with the line Tracks → Practice → Test → Review → Certificate. Once there is a certificate, it is shown large there instead, and the sample is gone. Finished weeks have the lime square, the referral card is last, and the progress bars are drawn by us (the browser's empty bar is solid white in dark mode).
+  - **The certificate** (`CertPaper.tsx`) looks like the PDF on the tab, the sample and the public page: light paper in both themes. SAMPLE / REVOKED is a stamp in the corner, not across the name. New `GET /api/certificates/:id/qr.svg`.
+  - **Public page:** says who issued it to whom and when, and what it took. **Add to LinkedIn** is on the member's tab, only for a signed certificate, not a sample.
+  - **After a send-back** "Ask for another review" is the only main button.
+  - **Dialogs:** `useAskText()` in `Confirm.tsx` replaces `prompt()` for "Correct name" and "Revoke". Three `prompt()`s are left: invite code uses, referral payment, cancelling an enrolment.
 - **2026-12-29 (69)** — **Certificates** (the rest of PLAN §16.10 step 4), migration 022.
   - **Issuing** (`certificates.ts`): approving a review makes the certificate, with a random ID (`DSA-` + 20 characters). Business and signer come from `CERT_BUSINESS_NAME`, `CERT_SIGNER_NAME`, `CERT_SIGNER_TITLE`. Until all three are set it is a **sample**, marked on the page and the PDF. `signSamples` at boot turns samples into real ones; a real one keeps the business and signer it was issued under.
   - **Checking:** public page `/certificates/:id` and `GET /api/certificates/:id`, no login, also with the switch off, `noindex` in header and page. No email, scores, code or revoke reason.
