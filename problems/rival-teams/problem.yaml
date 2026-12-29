@@ -1,0 +1,13 @@
+title: Rival Teams
+kind: daily
+pool: weekend
+pattern: bfs-dfs   # hidden until solved
+memory_mb: 256
+samples: 2
+tests: 15
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: m, type: int }
+    - { name: pairs, type: "int[][]", rows: m, cols: 2 }
+  returns: int

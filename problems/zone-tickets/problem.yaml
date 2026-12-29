@@ -1,0 +1,23 @@
+title: Zone Tickets
+kind: track
+memory_mb: 256
+samples: 2
+tests: 14
+input:
+  vars:
+    - { name: r, type: int }
+    - { name: c, type: int }
+    - { name: grid, type: "string[]", length: r }
+  returns: int
+hints:
+  - >-
+    Think of every block as a node. A step inside a zone costs 0 tickets and a step into another
+    zone costs 1. You want the cheapest route, not the one with the fewest steps.
+  - >-
+    A plain queue goes wrong here, because a free step should be explored before a paid one that was
+    found earlier. Keep the fewest tickets known for each block, and a queue that stays ordered by
+    tickets.
+  - >-
+    Use a double-ended queue. When you reach a block more cheaply than before, put it at the
+    **front** if the step was free and at the **back** if it cost a ticket. The queue then only ever
+    holds two neighbouring ticket counts, in order, so no heap is needed: $O(r \cdot c)$.

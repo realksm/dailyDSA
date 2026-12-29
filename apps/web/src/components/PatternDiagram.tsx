@@ -230,6 +230,55 @@ const monotonicStack: Diagram<MsFrame> = {
   },
 };
 
+// ── BFS: fewest steps on a small map, one distance at a time ──
+const BF_MAP = ["S..#E", ".#...", "...#."];
+const BF_COLS = BF_MAP[0]!.length;
+interface BfFrame { step: number; path?: number[] }
+/** Steps to every square (−1 = wall), and the squares of one shortest route. */
+const BF = (() => {
+  const flat = BF_MAP.join("");
+  const start = flat.indexOf("S"), goal = flat.indexOf("E");
+  const dist = [...flat].map(() => -1), from = [...dist];
+  dist[start] = 0;
+  const queue = [start];
+  for (const at of queue) {
+    const x = at % BF_COLS;
+    for (const nb of [at - BF_COLS, x < BF_COLS - 1 ? at + 1 : -1, at + BF_COLS, x > 0 ? at - 1 : -1]) {
+      if (nb < 0 || nb >= flat.length || flat[nb] === "#" || dist[nb] !== -1) continue;
+      dist[nb] = dist[at]! + 1;
+      from[nb] = at;
+      queue.push(nb);
+    }
+  }
+  const path = [];
+  for (let at = goal; at !== -1; at = from[at]!) path.push(at);
+  return { flat, dist, path, goal: dist[goal]!, open: queue.length };
+})();
+const breadthFirst: Diagram<BfFrame> = {
+  summary: `Breadth-first search on a small map: from the start S, it numbers all squares 1 step away, then 2, and so on, until it reaches the exit E after ${BF.goal} steps.`,
+  w: 300, h: 84,
+  frames: [...Array.from({ length: BF.goal + 1 }, (_, step) => ({ step })), { step: BF.goal, path: BF.path }],
+  draw: ({ step, path }) => (
+    <>
+      {[...BF.flat].map((ch, i) => {
+        const d = BF.dist[i]!, reached = d >= 0 && d <= step;
+        return (
+          <Cell key={i} x={7 + (i % BF_COLS) * 58} y={3 + Math.floor(i / BF_COLS) * 27} w={54} h={24}
+            v={ch === "#" ? "" : ch === "S" ? "S" : ch === "E" && !reached ? "E" : reached ? d : ""}
+            tone={ch === "#" ? "dead" : path ? (path.includes(i) ? "found" : "soft") : ch === "E" && reached ? "found" : d === step ? "on" : reached ? "soft" : "idle"} />
+        );
+      })}
+    </>
+  ),
+  caption: ({ step, path }) => {
+    if (path) return `Following the numbers back gives a shortest route. ${BF.open} squares, each visited once.`;
+    if (step === 0) return "S is 0 steps away. Put it in the queue.";
+    if (step === BF.goal) return `E is reached at step ${step}. Nothing closer was skipped, so ${step} is the fewest.`;
+    const n = BF.dist.filter((d) => d === step).length;
+    return n === 1 ? `Step ${step}: one new square next to the ${step - 1}s.` : `Step ${step}: ${n} new squares next to the ${step === 1 ? "start" : `${step - 1}s`}, all at the same distance.`;
+  },
+};
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const DIAGRAMS: Record<string, Diagram<any>> = {
   "two-pointers": twoPointers,
@@ -237,6 +286,7 @@ const DIAGRAMS: Record<string, Diagram<any>> = {
   "prefix-sums": prefixSums,
   "binary-search-answer": binarySearch,
   "monotonic-stack": monotonicStack,
+  "bfs-dfs": breadthFirst,
 };
 
 export const hasDiagram = (pattern: string) => pattern in DIAGRAMS;

@@ -1,0 +1,24 @@
+title: Wall Breaker
+kind: track
+memory_mb: 256
+samples: 2
+tests: 15
+input:
+  vars:
+    - { name: r, type: int }
+    - { name: c, type: int }
+    - { name: k, type: int }
+    - { name: grid, type: "string[]", length: r }
+  returns: int
+hints:
+  - >-
+    It is still a fewest-steps question, so breadth-first search. But the square alone doesn't
+    describe where you are: arriving with charges to spare is different from arriving with none.
+  - >-
+    Search over states (square, walls broken so far). A step onto a floor square keeps the second
+    number, and a step onto a wall raises it by one, as long as it stays at most $k$.
+  - >-
+    The queue visits states in order of steps. So a visit to a square is only useful if it has
+    broken **fewer** walls than every earlier visit to that square: otherwise the earlier one was at
+    least as good in both ways. Store that smallest number per square. At most $k + 1$ visits per
+    square: $O(r \cdot c \cdot k)$.

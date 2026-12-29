@@ -1,0 +1,23 @@
+title: Club Circles
+kind: track
+memory_mb: 256
+samples: 2
+tests: 13
+input:
+  vars:
+    - { name: n, type: int }
+    - { name: m, type: int }
+    - { name: pairs, type: "int[][]", rows: m, cols: 2 }
+  returns: int
+hints:
+  - >-
+    This is flood fill without a map: the students are the nodes and each friendship joins two of
+    them. A circle is a connected group, and you want the size of the biggest one.
+  - >-
+    On a map the neighbours are given by the position. Here you need a list of friends for every
+    student: for a pair $a, b$, add $b$ to the list of $a$ and $a$ to the list of $b$. Also keep a
+    visited mark per student.
+  - >-
+    Go through the students. From each unvisited one, visit its whole circle with a stack or a queue
+    over the friend lists, counting as you go, and keep the largest count. Avoid recursion: a circle
+    can be a chain of $2 \cdot 10^5$ students. In total $O(n + m)$.

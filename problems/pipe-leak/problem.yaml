@@ -1,0 +1,22 @@
+title: Pipe Leak
+kind: track
+memory_mb: 256
+samples: 2
+tests: 14
+input:
+  vars:
+    - { name: r, type: int }
+    - { name: c, type: int }
+    - { name: grid, type: "string[]", length: r }
+  returns: int
+hints:
+  - >-
+    Each room is wet after as many minutes as its distance to the nearest leak. So this is a
+    shortest-distance question, with several places to start from.
+  - >-
+    Don't search from each leak separately. Put all the leaks into one queue at minute 0 and let the
+    search spread from all of them together. Store for each room the minute it gets wet.
+  - >-
+    A room next to a wet one gets wet one minute later, unless it already is. The first minute
+    written is the earliest, because the queue hands rooms out in order of time. The answer is the
+    largest minute written, or $-1$ if a room was never reached.

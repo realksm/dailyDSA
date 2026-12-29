@@ -1,0 +1,8 @@
+# The BFS / DFS track's ladder, easiest first: #1 opens on Monday of the track's week,
+# #2 on Tuesday, … #5 on Friday. Reordering needs no re-validation; then run: pnpm dsa track import bfs-dfs
+ladder:
+  - pond-survey
+  - club-circles
+  - pipe-leak
+  - zone-tickets
+  - wall-breaker

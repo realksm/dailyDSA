@@ -1,0 +1,23 @@
+title: Pond Survey
+kind: track
+memory_mb: 256
+samples: 2
+tests: 13
+input:
+  vars:
+    - { name: r, type: int }
+    - { name: c, type: int }
+    - { name: grid, type: "string[]", length: r }
+  returns: "int[]"
+  join: spaces
+hints:
+  - >-
+    Treat every water square as a node, joined to the water squares above, below, left and right of
+    it. A pond is then one connected group of nodes.
+  - >-
+    Scan the map square by square and keep a record of the water squares you have already visited.
+    Meeting an unvisited one means you have found a new pond.
+  - >-
+    From that square, visit the whole pond with a stack or a queue: take a square out, add its
+    unvisited water neighbours and mark them as you add them. The number of squares you marked is
+    the pond's size. Every square is marked once, so the work is $O(r \cdot c)$.
