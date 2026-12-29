@@ -413,7 +413,7 @@ A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of
 2. Certifications tab, own-pace weeks, progress, free trial, sample, referral link (done 2026-12-29)
 3. Final test (done 2026-12-29)
 4. Review, certificate page, PDF, revoking (done 2026-12-29)
-5. Extension (part 2)
+5. Extension (part 2): on hold (user, 2026-12-29)
 6. Online payment
 
 ### 16.11 To decide
