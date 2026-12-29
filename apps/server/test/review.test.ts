@@ -7,14 +7,15 @@ import { afterAll, describe, expect, it } from "vitest";
 import { createPool } from "@dailydsa/db";
 import { PROGRAMME, type ProgrammeView, type ReviewDetail, type ReviewItem } from "@dailydsa/shared";
 import { createApp } from "../src/app.js";
+import { signSamples } from "../src/certificates.js";
 import { loadConfig } from "../src/config.js";
 import { addDays } from "../src/ist.js";
 import { memoryMailer } from "../src/mailer.js";
 import { createUser } from "../src/users.js";
 
-const config = loadConfig({ NODE_ENV: "test" });
+const config = loadConfig({ NODE_ENV: "test", APP_URL: "https://dsa.example" });
 const pool = createPool(config.databaseUrl);
-const dbUp = await pool.query("SELECT 1 FROM certificate_reviews LIMIT 1").then(() => true, () => false);
+const dbUp = await pool.query("SELECT 1 FROM certificates LIMIT 1").then(() => true, () => false);
 afterAll(() => pool.end());
 
 const START = "2030-01-07";
@@ -109,15 +110,15 @@ async function harness(db: pg.PoolClient) {
   const queue = async () => (await admin.agent.get("/api/admin/reviews")).body as ReviewItem[];
   const detail = async (id: number) => (await admin.agent.get(`/api/admin/reviews/${id}`)).body as ReviewDetail;
   const decide = (id: number, reason?: string, who = admin) => who.agent.post(`/api/admin/reviews/${id}/decision`).send(reason === undefined ? { decision: "approved" } : { decision: "returned", reason });
-  return { db, clock, problem, ladder, dailies, bank, signIn, submission, enrol, finished, admin, queue, detail, decide };
+  return { app, db, clock, problem, ladder, dailies, bank, signIn, submission, enrol, finished, admin, queue, detail, decide };
 }
 type H = Awaited<ReturnType<typeof harness>>;
 
-describe.skipIf(!dbUp)("certificate review (needs db + migration 021)", () => {
+describe.skipIf(!dbUp)("certificate review (needs db + migration 022)", () => {
   it("opens only when the problems, the weeks and the test are all done", () =>
     sandbox(async ({ db, clock, finished, queue, detail, decide, admin, ladder, dailies }) => {
       const m = await finished();
-      expect(await m.review()).toEqual({ state: "waiting", name: null, reason: null, decidedAt: null });
+      expect(await m.review()).toEqual({ state: "waiting", name: null, reason: null, decidedAt: null, certificate: null });
       expect(await queue()).toEqual([expect.objectContaining({ enrolmentId: m.enrolment, state: "waiting", user: { id: m.user.id, name: "Asha", email: m.user.email } })]);
 
       const without = async (sql: string, args: unknown[]) => {
@@ -152,13 +153,13 @@ describe.skipIf(!dbUp)("certificate review (needs db + migration 021)", () => {
       expect((await decide(m.enrolment)).body.error.code).toBe("no_name");
       expect((await admin.agent.patch(`/api/admin/reviews/${m.enrolment}/name`).send({ name: "Asha Rao" })).status).toBe(409); // the member goes first
       const setName = (name: string) => m.agent.post("/api/programme/review/name").send({ name });
-      for (const bad of ["", "A", "x".repeat(81), "<b>Asha</b>", "123 Asha"]) expect((await setName(bad)).status).toBe(400);
+      for (const bad of ["", "A", "x".repeat(81), "<b>Asha</b>", "123 Asha", "आशा राव"]) expect((await setName(bad)).status).toBe(400);
       expect(((await setName("  Asha   R. O'Rao ")).body as ProgrammeView).review).toMatchObject({ state: "waiting", name: "Asha R. O'Rao" });
       expect((await setName("Someone Else")).status).toBe(409);
-      expect((await admin.agent.patch(`/api/admin/reviews/${m.enrolment}/name`).send({ name: "आशा राव" })).status).toBe(204);
+      expect((await admin.agent.patch(`/api/admin/reviews/${m.enrolment}/name`).send({ name: "Āśā Rao" })).status).toBe(204);
 
       expect((await decide(m.enrolment)).status).toBe(204);
-      expect(await m.review()).toMatchObject({ state: "approved", name: "आशा राव", reason: null });
+      expect(await m.review()).toMatchObject({ state: "approved", name: "Āśā Rao", reason: null });
       expect((await decide(m.enrolment)).body.error.code).toBe("not_waiting");
       expect((await decide(m.enrolment, "changed my mind")).body.error.code).toBe("not_waiting");
       expect((await m.agent.post("/api/programme/review/again").send({})).status).toBe(409);
@@ -173,7 +174,7 @@ describe.skipIf(!dbUp)("certificate review (needs db + migration 021)", () => {
       expect((await decide(m.enrolment, "   ")).status).toBe(400);
       expect((await m.agent.post("/api/programme/review/again").send({})).status).toBe(409);
       expect((await decide(m.enrolment, "Explain Even Stacks.")).status).toBe(204);
-      expect(await m.review()).toEqual({ state: "returned", name: null, reason: "Explain Even Stacks.", decidedAt: clock.t.toISOString() });
+      expect(await m.review()).toEqual({ state: "returned", name: null, reason: "Explain Even Stacks.", decidedAt: clock.t.toISOString(), certificate: null });
       expect((await decide(m.enrolment, "again")).body.error.code).toBe("not_waiting");
       clock.t = at(addDays(DONE, 2));
       expect(((await m.agent.post("/api/programme/review/again").send({})).body as ProgrammeView).review).toMatchObject({ state: "waiting", reason: null });
@@ -200,6 +201,48 @@ describe.skipIf(!dbUp)("certificate review (needs db + migration 021)", () => {
       }
       expect((await admin.agent.get("/api/admin/reviews/999999999")).status).toBe(404);
       expect((await decide(m.enrolment)).status).toBe(204);
+    }));
+
+  it("makes a certificate anyone can check, until it is revoked", () =>
+    sandbox(async ({ app, db, finished, detail, decide, admin }) => {
+      const m = await finished();
+      await m.agent.post("/api/programme/review/name").send({ name: "Āśā Nguyễn" });
+      expect((await decide(m.enrolment)).status).toBe(204);
+      const { certificate } = (await m.review())!;
+      expect(certificate).toEqual({ id: expect.stringMatching(/^DSA(-[2-9A-Z]{5}){4}$/), sample: true, revoked: null });
+      const id = certificate!.id;
+      await db.query("UPDATE site_features SET enabled = false WHERE feature = 'certifications'"); // issued ones can still be checked
+      const page = () => request(app).get(`/api/certificates/${id}`), pdf = () => request(app).get(`/api/certificates/${id}/pdf`).buffer(true);
+
+      const r = await page();
+      expect(r.headers["x-robots-tag"]).toContain("noindex");
+      expect(r.body).toEqual({ id, name: "Āśā Nguyễn", startedOn: START, completedOn: DONE, status: "sample", issuer: "dailyDSA", signer: { name: "Sample Signatory", title: "Programme Director" } });
+      expect((await request(app).get(`/api/certificates/${id.toLowerCase()}`)).status).toBe(200);
+      expect((await request(app).get("/api/certificates/DSA-NOPE")).status).toBe(404);
+      const file = await pdf();
+      expect(file.headers["content-type"]).toBe("application/pdf");
+      expect((file.body as Buffer).subarray(0, 5).toString()).toBe("%PDF-");
+
+      // A business and a signer are configured: samples become real once, then stay as they are.
+      const real = loadConfig({ NODE_ENV: "test", CERT_BUSINESS_NAME: "Acme LLP", CERT_SIGNER_NAME: "R. Rao", CERT_SIGNER_TITLE: "Partner" }).issuer;
+      expect(await signSamples(db, config.issuer)).toBe(0);
+      expect(await signSamples(db, real)).toBeGreaterThan(0);
+      await signSamples(db, { ...real, business: "Other" });
+      expect((await page()).body).toMatchObject({ status: "valid", issuer: "Acme LLP", signer: { name: "R. Rao", title: "Partner" } });
+
+      const cancel = () => admin.agent.post(`/api/admin/enrolments/${m.enrolment}/cancel`).send({ reason: "x" });
+      const revoke = (reason: string, who = admin) => who.agent.post(`/api/admin/reviews/${m.enrolment}/revoke`).send({ reason });
+      expect((await cancel()).body.error.code).toBe("has_certificate");
+      expect((await revoke("x", m as unknown as typeof admin)).status).toBe(403);
+      expect((await revoke(" ")).status).toBe(400);
+      expect((await revoke("Copied work.")).status).toBe(204);
+      expect((await revoke("Again")).status).toBe(409);
+      expect((await page()).body.status).toBe("revoked");
+      expect(JSON.stringify((await page()).body)).not.toContain("Copied");
+      expect((await pdf()).status).toBe(410);
+      expect((await detail(m.enrolment)).certificate).toMatchObject({ id, revoked: { reason: "Copied work." } });
+      expect((await cancel()).status).toBe(200);
+      expect((await page()).body.status).toBe("revoked");
     }));
 
   it("shows the help, the test code and the weeks", () =>

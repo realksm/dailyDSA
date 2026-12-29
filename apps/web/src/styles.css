@@ -1410,3 +1410,11 @@ span.lesson-rung[data-open] { color: var(--text); font-weight: 600; }
 .review-weeks { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .review-weeks li { display: flex; flex-direction: column; align-items: center; min-width: 48px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r-sm); }
 .review-weeks li[data-none] { color: var(--muted); background: var(--sunk); }
+
+/* A certificate's public page: opened from a QR code, so mostly on phones */
+body:has(.cert-page) { min-width: 0; }
+.cert-page { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; gap: 20px; }
+.cert-page .cert-paper { padding: 48px 28px; }
+.cert-page .cert-paper h2 { font: 700 clamp(26px, 6vw, 38px)/1.15 var(--display); margin: 4px 0 20px; }
+.cert-page .cert-paper .name { font-size: clamp(22px, 5vw, 32px); overflow-wrap: anywhere; }
+@media (max-width: 560px) { .cert-page .cert-mark { font-size: 52px; } }

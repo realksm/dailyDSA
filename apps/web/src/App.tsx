@@ -14,6 +14,7 @@ import { CertificationsPage, useSiteFeatures } from "./pages/Certifications";
 import { Archive } from "./pages/Archive";
 import { ForgotPassword, Login, ResetPassword, Signup } from "./pages/AuthPages";
 import { HistoryPage } from "./pages/History";
+import { CertificatePage } from "./pages/Certificate";
 import { LaptopOnly, PhoneToday } from "./pages/PhoneHome";
 import { ProblemPage } from "./pages/Problem";
 import { SubmissionPage } from "./pages/Submission";
@@ -38,7 +39,7 @@ export function App() {
   // Signed out on a private page: go to login and come back afterwards.
   useEffect(() => {
     if (LANDING_ONLY) return;
-    if (user === null && !isPublic && path !== "/") {
+    if (user === null && !isPublic && path !== "/" && !path.startsWith("/certificates/")) {
       // A referral link: its code is also an invite, so a newcomer can sign up with it (members log in from there).
       const ref = path === "/certifications" && search.get("ref");
       if (ref) return navigate(`/signup?code=${encodeURIComponent(ref)}&next=${encodeURIComponent(path + window.location.search)}`, { replace: true });
@@ -55,6 +56,9 @@ export function App() {
       </Suspense>
     );
   }
+
+  const cert = match("/certificates/:id", path);
+  if (cert) return <CertificatePage key={cert.id} id={cert.id!} />;
 
   if (user === undefined) {
     return (

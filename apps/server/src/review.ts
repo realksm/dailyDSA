@@ -5,6 +5,8 @@ import {
   editorTemplate, FINAL_TEST, PROGRAMME, REVIEW_ALIKE, REVIEW_COPIES,
   type InputSpec, type Lang, type ReviewCode, type ReviewCopy, type ReviewDetail, type ReviewItem, type ReviewSolve, type ReviewStatus, type Verdict,
 } from "@dailydsa/shared";
+import { issueCertificate } from "./certificates.js";
+import type { Config } from "./config.js";
 import { addDays, istDate } from "./ist.js";
 import { OWN_SOLVE, programmeProgress, SOLVED_DAY } from "./programme.js";
 import { compare, fingerprint } from "./similarity.js";
@@ -34,16 +36,17 @@ async function requirementsMet(db: Db, o: Who): Promise<boolean> {
 }
 
 export async function reviewStatus(db: Db, o: Who): Promise<ReviewStatus> {
-  const r = await db.query<{ name: string | null; decision: "approved" | "returned" | null; reason: string | null; decided_at: Date | null; asked_again_at: Date | null }>(
-    `SELECT e.certificate_name AS name, v.decision, v.reason, v.decided_at, v.asked_again_at
-       FROM enrolments e LEFT JOIN LATERAL (SELECT * FROM certificate_reviews WHERE enrolment_id = e.id ORDER BY id DESC LIMIT 1) v ON true
+  const r = await db.query<{ name: string | null; decision: "approved" | "returned" | null; reason: string | null; decided_at: Date | null; asked_again_at: Date | null; cert_id: string | null; sample: boolean; revoked_at: Date | null; revoke_reason: string }>(
+    `SELECT e.certificate_name AS name, v.decision, v.reason, v.decided_at, v.asked_again_at, c.id AS cert_id, c.issuer IS NULL AS sample, c.revoked_at, c.revoke_reason
+       FROM enrolments e LEFT JOIN certificates c ON c.enrolment_id = e.id LEFT JOIN LATERAL (SELECT * FROM certificate_reviews WHERE enrolment_id = e.id ORDER BY id DESC LIMIT 1) v ON true
       WHERE e.id = $1`,
     [o.enrolmentId],
   );
   const v = r.rows[0]!;
+  const certificate = v.cert_id === null ? null : { id: v.cert_id, sample: v.sample, revoked: v.revoked_at ? { at: v.revoked_at.toISOString(), reason: v.revoke_reason } : null };
   // An approval stands, whatever changes in the tracks later.
-  if (v.decision && !v.asked_again_at) return { state: v.decision, name: v.name, reason: v.reason, decidedAt: v.decided_at!.toISOString() };
-  return { state: (await requirementsMet(db, o)) ? "waiting" : "not_ready", name: v.name, reason: null, decidedAt: null };
+  if (v.decision && !v.asked_again_at) return { state: v.decision, name: v.name, reason: v.reason, decidedAt: v.decided_at!.toISOString(), certificate };
+  return { state: (await requirementsMet(db, o)) ? "waiting" : "not_ready", name: v.name, reason: null, decidedAt: null, certificate };
 }
 
 const ORDER = { waiting: 0, returned: 1, approved: 2, not_ready: 3 };
@@ -178,8 +181,8 @@ async function closeCopies(db: Db, userId: number, problemIds: number[]): Promis
 }
 const mostAlike = (a: ReviewCopy, b: ReviewCopy) => Number(b.identical) - Number(a.identical) || b.score - a.score;
 
-/** `reason` null approves; otherwise it goes back to the member with it. */
-export async function decideReview(pool: pg.Pool, o: { id: number; by: number; reason: string | null; now: Date }): Promise<"ok" | "self" | "no_name" | "not_waiting"> {
+/** `reason` null approves, which makes the certificate; otherwise it goes back to the member with it. */
+export async function decideReview(pool: pg.Pool, o: { id: number; by: number; reason: string | null; now: Date; issuer: Config["issuer"] }): Promise<"ok" | "self" | "no_name" | "not_waiting"> {
   const db = await pool.connect();
   try {
     await db.query("BEGIN");
@@ -189,6 +192,7 @@ export async function decideReview(pool: pg.Pool, o: { id: number; by: number; r
     if (!bad) {
       await db.query("INSERT INTO certificate_reviews (enrolment_id, decision, reason, decided_at, decided_by) VALUES ($1, $2, $3, $4, $5)",
         [o.id, o.reason === null ? "approved" : "returned", o.reason, o.now, o.by]);
+      if (o.reason === null) await issueCertificate(db, o.id, o.issuer, o.now);
     }
     await db.query("COMMIT");
     return bad ?? "ok";

@@ -13,6 +13,7 @@ import { createMailer, type Mailer } from "./mailer.js";
 import { adminRoutes } from "./routes/admin.js";
 import { authRoutes } from "./routes/auth.js";
 import { dailyRoutes } from "./routes/daily.js";
+import { certificateRoutes } from "./routes/certificates.js";
 import { coachRoutes } from "./routes/coach.js";
 import { explainRoutes } from "./routes/explain.js";
 import { healthRoutes } from "./routes/health.js";
@@ -78,7 +79,8 @@ export function createApp(deps: AppDeps): express.Express {
   api.use(historyRoutes({ pool, now }));
   api.use(trackRoutes({ pool, now }));
   api.use(programmeRoutes({ pool, now, contact: config.programmeContact }));
-  api.use(adminRoutes({ pool, now, aiConfigured: !!deps.llm }));
+  api.use(certificateRoutes({ pool, config }));
+  api.use(adminRoutes({ pool, now, aiConfigured: !!deps.llm, issuer: config.issuer }));
   for (const r of deps.routes ?? []) api.use(r);
   api.use(notFoundHandler);
 
@@ -109,6 +111,7 @@ function webApp(dir: string, appUrl: string): Router {
   r.use((req, res, next) => {
     if (req.method !== "GET" && req.method !== "HEAD") return next();
     pageHeaders(res);
+    if (req.path.startsWith("/certificates/")) res.setHeader("X-Robots-Tag", "noindex, nofollow"); // a member's name
     res.type("html").send(fs.readFileSync(index, "utf8").replaceAll('content="/og.png"', `content="${appUrl}/og.png"`));
   });
   return r;

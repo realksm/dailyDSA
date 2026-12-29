@@ -4,7 +4,8 @@ import type { ProgrammeView, ReviewStatus } from "@dailydsa/shared";
 import { api, errorMessage } from "../api";
 import { useMe } from "../auth";
 import { useConfirm } from "./Confirm";
-import { Field, Notice } from "./ui";
+import { Link } from "../router";
+import { CopyButton, Field, Notice } from "./ui";
 
 export function ReviewCard({ r, onView }: { r: ReviewStatus; onView: (v: ProgrammeView) => void }) {
   const ask = useConfirm();
@@ -32,9 +33,19 @@ export function ReviewCard({ r, onView }: { r: ReviewStatus; onView: (v: Program
 
   return (
     <section className="card card-pad cert-section">
-      <h2>{r.state === "approved" ? "Your work is approved" : r.state === "returned" ? "Your review was sent back" : "Your work is waiting for review"}</h2>
+      <h2>{r.certificate?.revoked ? "Your certificate was revoked" : r.state === "approved" ? "Your work is approved" : r.state === "returned" ? "Your review was sent back" : "Your work is waiting for review"}</h2>
       <div className="stack" style={{ gap: 16 }}>
-        {r.state === "approved" && <p>Certificate coming: it will appear on this page when it is ready.</p>}
+        {r.certificate?.revoked && <Notice><span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{r.certificate.revoked.reason}</span></Notice>}
+        {r.certificate && !r.certificate.revoked && (
+          <>
+            <p>{r.certificate.sample ? "Your certificate is still marked as a sample: the business that issues it has to sign it first. The link stays the same." : "Your certificate is ready. Anyone with the link can check it."}</p>
+            <div className="row row-wrap" style={{ gap: 12 }}>
+              <Link className="btn btn-primary" to={`/certificates/${r.certificate.id}`}>Open certificate</Link>
+              <a className="btn" href={`/api/certificates/${r.certificate.id}/pdf`} download>Download PDF</a>
+              <CopyButton text={`${window.location.origin}/certificates/${r.certificate.id}`} label="Copy link" />
+            </div>
+          </>
+        )}
         {r.state === "waiting" && <p>You have met every requirement. An admin now looks at your solutions, your test, and the hints and AI help you used.{!r.name && " Confirm your name below: it is needed before the approval."}</p>}
         {r.state === "returned" && (
           <>

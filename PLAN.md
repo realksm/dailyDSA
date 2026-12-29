@@ -400,7 +400,7 @@ A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of
 - The name is confirmed by the member before issue and fixed after it; an admin can correct it. An admin can revoke with a reason.
 
 ### 16.8 Data and admin
-- New tables, each added in the step that uses it: `enrolments` (member, start, payment, cancelled; done), `test_attempts` + `test_attempt_problems` (start, end, problems; the result comes from `submissions.test_attempt_id`; done), `certificate_reviews` (decisions, reasons, who decided) + `enrolments.certificate_name` (done), `certificates` (public ID, name, status, parts, who approved).
+- New tables, each added in the step that uses it: `enrolments` (member, start, payment, cancelled; done), `test_attempts` + `test_attempt_problems` (start, end, problems; the result comes from `submissions.test_attempt_id`; done), `certificate_reviews` (decisions, reasons, who decided) + `enrolments.certificate_name` (done), `certificates` (public ID, dates, business and signer it was issued under, revoked; done; the parts come with step 5).
 - New admin tab **Certifications** (admins only): enrolments, mark as paid, review queue, extensions, revoke.
 
 ### 16.9 Needed first
@@ -412,12 +412,12 @@ A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of
 1. Enrolments, admin tab, mark as paid, feature switch (done 2026-12-29)
 2. Certifications tab, own-pace weeks, progress, free trial, sample, referral link (done 2026-12-29)
 3. Final test (done 2026-12-29)
-4. Review (done 2026-12-29), certificate page, PDF
+4. Review, certificate page, PDF, revoking (done 2026-12-29)
 5. Extension (part 2)
 6. Online payment
 
 ### 16.11 To decide
 - The refund rule: none for now (user, 2026-12-29), so the page says nothing about refunds. If one comes, set `REFERRAL_HOLD_DAYS` to match.
 - Tax on referral rewards and what to tell referrers: ask the same adviser.
-- The registered business name for the certificate, and who signs (the user shares it later). Needed before the certificate page and PDF (the rest of build step 4).
+- The registered business name for the certificate, and who signs (the user shares it later). Not registered yet (user, 2026-12-29): `CERT_BUSINESS_NAME` ("dailyDSA" while unset), `CERT_SIGNER_NAME` and `CERT_SIGNER_TITLE` in the environment. Until all three are set, every certificate is marked SAMPLE; the first start with all three makes the existing ones real.
 - The rules for interns who pay to join and then do paid product work (pay, contract, use of the word "internship"). Check with a local adviser before selling.

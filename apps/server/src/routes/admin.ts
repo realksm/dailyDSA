@@ -10,6 +10,8 @@ import {
   unpinDay, unscheduleWeek, updateInvite, updateUser,
 } from "../admin.js";
 import { me, requireRole } from "../auth.js";
+import { hasValidCertificate, revokeCertificate } from "../certificates.js";
+import type { Config } from "../config.js";
 import { cancelEnrolment, enrol, enrolments, payReferral } from "../enrolments.js";
 import { badRequest, conflict, HttpError, notFound, parse } from "../errors.js";
 import { addDays, isDay, isoWeekday, istDate } from "../ist.js";
@@ -60,7 +62,7 @@ export const MAX_SCHEDULE_DAYS = 400;
 
 const notFuture = (what: string) => badRequest(`${what} is already out; only future days can be changed.`, "not_future");
 
-export function adminRoutes({ pool, now, aiConfigured }: { pool: pg.Pool; now: () => Date; aiConfigured: boolean }): Router {
+export function adminRoutes({ pool, now, aiConfigured, issuer }: { pool: pg.Pool; now: () => Date; aiConfigured: boolean; issuer: Config["issuer"] }): Router {
   const r = Router();
   const admin = requireRole("admin");
   const staff = requireRole("admin", "setter");
@@ -152,7 +154,9 @@ export function adminRoutes({ pool, now, aiConfigured }: { pool: pg.Pool; now: (
   /** Refunds are paid outside the site; the row stays as a record. */
   r.post("/admin/enrolments/:id/cancel", admin, async (req, res) => {
     const id = parse(Id, req.params.id);
-    const done = await cancelEnrolment(pool, id, parse(CancelBody, req.body).reason, me(req).id, today());
+    const { reason } = parse(CancelBody, req.body);
+    if (await hasValidCertificate(pool, id)) throw conflict("This member has a certificate. Revoke it first.", "has_certificate");
+    const done = await cancelEnrolment(pool, id, reason, me(req).id, today());
     if (!done) throw notFound("No running enrolment with this id.");
     res.json(done);
   });
@@ -176,10 +180,17 @@ export function adminRoutes({ pool, now, aiConfigured }: { pool: pg.Pool; now: (
   r.post("/admin/reviews/:id/decision", admin, async (req, res) => {
     const id = parse(Id, req.params.id);
     const body = parse(DecisionBody, req.body);
-    const done = await decideReview(pool, { id, by: me(req).id, reason: body.decision === "returned" ? body.reason : null, now: now() });
+    const done = await decideReview(pool, { id, by: me(req).id, reason: body.decision === "returned" ? body.reason : null, now: now(), issuer });
     if (done === "self") throw badRequest("You can't review your own work. Ask another admin.", "self");
     if (done === "no_name") throw conflict("The member hasn't confirmed the name for the certificate yet.", "no_name");
     if (done === "not_waiting") throw conflict("This enrolment isn't waiting for a review. Reload the page.", "not_waiting");
+    res.status(204).end();
+  });
+
+  /** For good: the public page says "revoked" and the PDF is gone. */
+  r.post("/admin/reviews/:id/revoke", admin, async (req, res) => {
+    const id = parse(Id, req.params.id);
+    if (!(await revokeCertificate(pool, id, parse(CancelBody, req.body).reason, me(req).id, now()))) throw conflict("There is no valid certificate to revoke.", "no_certificate");
     res.status(204).end();
   });
 

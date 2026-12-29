@@ -299,6 +299,23 @@ export interface ReviewStatus {
   name: string | null;
   reason: string | null;
   decidedAt: string | null;
+  /** Made on approval. `sample`: no business and signer were configured yet. */
+  certificate: { id: string; sample: boolean; revoked: { at: string; reason: string } | null } | null;
+}
+
+export const CERTIFICATE_TITLE = "Certificate of Internship";
+export const CERTIFICATE_TEXT = `completed a ${PROGRAMME.weeks}-week internship in data structures and algorithms: training and assessment.`;
+
+/** GET /api/certificates/:id, open to anyone with the ID (PLAN §16.7); /pdf has the same as a file. */
+export interface CertificateView {
+  id: string;
+  name: string;
+  /** IST days: the start of the programme, and the approval. */
+  startedOn: string;
+  completedOn: string;
+  status: "valid" | "revoked" | "sample";
+  issuer: string;
+  signer: { name: string; title: string };
 }
 
 /** GET /api/admin/reviews (admin): waiting ones first, then sent back, then approved. */

@@ -24,6 +24,9 @@ const numFmt = new Intl.NumberFormat("en-IN");
 
 /** "Wed, 11 Nov" for a YYYY-MM-DD day. */
 export const fmtDay = (day: string) => dayFmt.format(new Date(`${day}T00:00:00Z`));
+const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+/** "11 November 2026" for a YYYY-MM-DD day. */
+export const fmtDate = (day: string) => dateFmt.format(new Date(`${day}T00:00:00Z`));
 export const fmtDayLong = (day: string) => dayLongFmt.format(new Date(`${day}T00:00:00Z`));
 
 /** "11 Nov, 14:32" (IST), with the year when it isn't this year. */

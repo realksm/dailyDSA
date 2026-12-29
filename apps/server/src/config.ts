@@ -26,6 +26,10 @@ const env = z.object({
   COACH_MESSAGES_PER_DAY: z.coerce.number().int().positive().default(30),
   /** How to pay for the certification programme, shown to members, e.g. "Pay by UPI to x@bank, then write to y@z". Unset = enrolment isn't open. */
   PROGRAMME_CONTACT: z.string().trim().max(500).optional(),
+  /** The registered business on certificates, and who signs. Until all three are set, certificates are marked as samples (PLAN §16.7). */
+  CERT_BUSINESS_NAME: z.string().trim().max(80).optional(),
+  CERT_SIGNER_NAME: z.string().trim().max(80).optional(),
+  CERT_SIGNER_TITLE: z.string().trim().max(80).optional(),
   MAIL_FROM: z.string().default("dailyDSA <no-reply@localhost>"),
 });
 
@@ -43,6 +47,7 @@ export interface Config {
   mailFrom: string;
   coachPerDay: number;
   programmeContact: string | null;
+  issuer: { business: string; signerName: string; signerTitle: string; sample: boolean };
 }
 
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
@@ -67,5 +72,11 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     mailFrom: e.MAIL_FROM,
     coachPerDay: e.COACH_MESSAGES_PER_DAY,
     programmeContact: e.PROGRAMME_CONTACT || null,
+    issuer: {
+      business: e.CERT_BUSINESS_NAME || "dailyDSA",
+      signerName: e.CERT_SIGNER_NAME || "Sample Signatory",
+      signerTitle: e.CERT_SIGNER_TITLE || "Programme Director",
+      sample: !(e.CERT_BUSINESS_NAME && e.CERT_SIGNER_NAME && e.CERT_SIGNER_TITLE),
+    },
   };
 }

@@ -75,6 +75,7 @@ function Review({ d, reload }: { d: ReviewDetail; reload: () => void }) {
           <li><b className="num">{helped}</b> solved with AI help</li>
         </ul>
         <CertName d={d} reload={reload} />
+        <Issued d={d} reload={reload} />
       </section>
 
       {d.state === "waiting" && <Decide d={d} reload={reload} />}
@@ -198,6 +199,29 @@ function CertName({ d, reload }: { d: ReviewDetail; reload: () => void }) {
   );
 }
 
+function Issued({ d, reload }: { d: ReviewDetail; reload: () => void }) {
+  const a = useAction(reload);
+  const c = d.certificate;
+  if (!c) return null;
+  return (
+    <>
+      <p className="small">
+        Certificate: <Link to={`/certificates/${c.id}`}>{c.id}</Link>{" "}
+        {c.revoked ? <><span className="badge badge-bad">Revoked</span> <span className="muted">{fmtStamp(c.revoked.at)}: {c.revoked.reason}</span></> : (
+          <>
+            {c.sample && <span className="badge badge-warn">Sample</span>}{" "}
+            <button className="btn btn-sm btn-ghost btn-danger" disabled={a.busy !== null} onClick={() => {
+              const reason = prompt(`Revoke ${d.name}'s certificate for good? The member sees this reason:`)?.trim();
+              if (reason) void a.act("revoke", () => api.admin.revokeCertificate(d.enrolmentId, reason));
+            }}>Revoke…</button>
+          </>
+        )}
+      </p>
+      {a.error && <Notice>{a.error}</Notice>}
+    </>
+  );
+}
+
 function Decide({ d, reload }: { d: ReviewDetail; reload: () => void }) {
   const ask = useConfirm();
   const me = useMe();
@@ -205,7 +229,7 @@ function Decide({ d, reload }: { d: ReviewDetail; reload: () => void }) {
   const [reason, setReason] = useState("");
   if (me.id === d.user.id) return <Notice tone="info">This is your own work: another admin has to review it.</Notice>;
   const approve = async () => {
-    if (await ask({ title: `Approve ${d.name}?`, body: "The member sees the approval at once. It can't be undone here.", confirmLabel: "Approve" })) {
+    if (await ask({ title: `Approve ${d.name}?`, body: "This makes the certificate, and the member sees it at once. It can only be revoked after that.", confirmLabel: "Approve" })) {
       void a.act("approve", () => api.admin.decideReview(d.enrolmentId, { decision: "approved" }));
     }
   };
