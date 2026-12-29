@@ -365,6 +365,7 @@ Target 24 = **3 per pattern**: 17 new (3 two pointers, 2 for each other pattern)
 
 ## Session log
 
+- **2026-12-29 (75)** — **The public Vercel page shows the certificate section and the sample AI explanation** (branch `landing-public-certificate`, user's decision; the ₹2,999 and struck-out ₹4,999 are now public). "Opening soon" replaces the buttons, the QR code is a picture (`landing/sample-qr.svg`; scanning it opens the landing page until there is a server), and there is no invite form. In this build the Certifications switch has no effect.
 - **2026-12-29 (74)** — **Landing page flow** (branch `landing-flow`, user: "do 1 to 5" after a full-page design review).
   - The certificate comes after the streak, right above the invite form (menu order too).
   - "Four steps" (`landing/Day.tsx`): one sticky problem screen that changes with the step being read; on phones it sticks under the menu.

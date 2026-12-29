@@ -2,8 +2,8 @@
 import { CERTIFICATE_TEXT, CERTIFICATE_TITLE, SAMPLE_CERTIFICATE, type CertificateView } from "@dailydsa/shared";
 import { fmtDate } from "../format";
 
-/** Without `c`: the sample, made out to nobody real. */
-export function CertPaper({ c = SAMPLE_CERTIFICATE }: { c?: CertificateView }) {
+/** Without `c`: the sample, made out to nobody real. `qr`: a picture to use where there is no server to draw it. */
+export function CertPaper({ c = SAMPLE_CERTIFICATE, qr }: { c?: CertificateView; qr?: string }) {
   return (
     <div className="cert-paper">
       <div className="cert-inner">
@@ -20,7 +20,7 @@ export function CertPaper({ c = SAMPLE_CERTIFICATE }: { c?: CertificateView }) {
             <span className="cert-meta">{c.signer.title}<br />{c.issuer}</span>
           </p>
           <div className="cert-qr">
-            <img src={`/api/certificates/${c.id}/qr.svg`} width={104} height={104} alt="QR code to this certificate's public page" />
+            <img src={qr ?? `/api/certificates/${c.id}/qr.svg`} width={104} height={104} alt="QR code to this certificate's public page" />
             <span className="cert-meta">Scan to check it</span>
           </div>
         </div>

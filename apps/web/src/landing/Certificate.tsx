@@ -1,12 +1,14 @@
 // The certification programme on the landing page, told as one story: the 12 weeks fill in, week 12 is the final test,
 // the certificate completes itself, and only then the price, what stays free, and questions.
-// Shown only while Admin → Features → Certifications is on. All numbers come from the shared programme rules.
+// Shown only while Admin → Features → Certifications is on, and always in the landing-only build (to read, nothing to click). All numbers come from the shared programme rules.
 import { FINAL_TEST, PROGRAMME, PROGRAMME_PRICE_INR, SAMPLE_CERTIFICATE } from "@dailydsa/shared";
 import { gsap } from "gsap";
 import type { ReactNode } from "react";
 import { CertPaper } from "../components/CertPaper";
 import { ICONS } from "../icons";
 import { Link } from "../router";
+import { LANDING_ONLY } from "../site";
+import sampleQr from "./sample-qr.svg";
 import { Split } from "./Split";
 
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
@@ -100,11 +102,11 @@ export function Certificate({ cta }: { cta: ReactNode }) {
       </div>
 
       <div className="lp-cert-show">
-        <div role="img" aria-label="Sample of the Certificate of Internship, made out to a made-up name"><CertPaper /></div>
+        <div role="img" aria-label="Sample of the Certificate of Internship, made out to a made-up name"><CertPaper qr={LANDING_ONLY ? sampleQr : undefined} /></div>
         <div>
           <h3>Anyone can check it.</h3>
           <p>Each certificate has its own ID, QR code and public page that says whether it's valid. An employer needs no account to open it.</p>
-          <p>Scan the sample, or <Link to={`/certificates/${SAMPLE_CERTIFICATE.id}`}>open its page</Link>.</p>
+          {!LANDING_ONLY && <p>Scan the sample, or <Link to={`/certificates/${SAMPLE_CERTIFICATE.id}`}>open its page</Link>.</p>}
         </div>
       </div>
 
