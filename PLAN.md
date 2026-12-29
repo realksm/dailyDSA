@@ -372,6 +372,7 @@ A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of
    - The clock can't be paused. A submission sent before the end counts, even if it is judged later. Ending early is allowed. Cancelling the enrolment ends a running test.
    - Test submissions stay out of history, streaks and the 15 practice problems.
 4. **Admin review:** opens once 1–3 are met. The admin sees the solves, dates, hints, AI help, the test code and close copies of other submissions, then approves, or sends it back with a reason.
+   - Members enter the queue by themselves. After a send-back the member asks for another review. An approval needs the member's confirmed name, and nobody reviews their own work.
 
 ### 16.4 Part 2: extension
 - An admin invites a graduate. Nobody is promised a place, and the page says so before payment.
@@ -399,7 +400,7 @@ A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of
 - The name is confirmed by the member before issue and fixed after it; an admin can correct it. An admin can revoke with a reason.
 
 ### 16.8 Data and admin
-- New tables, each added in the step that uses it: `enrolments` (member, start, payment, cancelled; done), `test_attempts` + `test_attempt_problems` (start, end, problems; the result comes from `submissions.test_attempt_id`; done), `certificates` (public ID, name, status, parts, who approved).
+- New tables, each added in the step that uses it: `enrolments` (member, start, payment, cancelled; done), `test_attempts` + `test_attempt_problems` (start, end, problems; the result comes from `submissions.test_attempt_id`; done), `certificate_reviews` (decisions, reasons, who decided) + `enrolments.certificate_name` (done), `certificates` (public ID, name, status, parts, who approved).
 - New admin tab **Certifications** (admins only): enrolments, mark as paid, review queue, extensions, revoke.
 
 ### 16.9 Needed first
@@ -411,12 +412,12 @@ A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of
 1. Enrolments, admin tab, mark as paid, feature switch (done 2026-12-29)
 2. Certifications tab, own-pace weeks, progress, free trial, sample, referral link (done 2026-12-29)
 3. Final test (done 2026-12-29)
-4. Review, certificate page, PDF
+4. Review (done 2026-12-29), certificate page, PDF
 5. Extension (part 2)
 6. Online payment
 
 ### 16.11 To decide
 - The refund rule: none for now (user, 2026-12-29), so the page says nothing about refunds. If one comes, set `REFERRAL_HOLD_DAYS` to match.
 - Tax on referral rewards and what to tell referrers: ask the same adviser.
-- The registered business name for the certificate, and who signs (the user shares it later). Needed before build step 4.
+- The registered business name for the certificate, and who signs (the user shares it later). Needed before the certificate page and PDF (the rest of build step 4).
 - The rules for interns who pay to join and then do paid product work (pay, contract, use of the word "internship"). Check with a local adviser before selling.

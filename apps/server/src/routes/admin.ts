@@ -1,4 +1,4 @@
-// The admin page API under /api/admin. Admins: users, invite codes, enrolments, feature switches, track weeks.
+// The admin page API under /api/admin. Admins: users, invite codes, enrolments, certificate reviews, feature switches, track weeks.
 // Admins and setters: the problem bank, the schedule view, day pins (PLAN §1). Lessons come from git (dsa track import).
 // Only the future can be changed: today's problem and started weeks are already out.
 import { Router } from "express";
@@ -13,6 +13,8 @@ import { me, requireRole } from "../auth.js";
 import { cancelEnrolment, enrol, enrolments, payReferral } from "../enrolments.js";
 import { badRequest, conflict, HttpError, notFound, parse } from "../errors.js";
 import { addDays, isDay, isoWeekday, istDate } from "../ist.js";
+import { correctName, decideReview, reviewDetail, reviews } from "../review.js";
+import { CertificateName } from "./certificate-name.js";
 import { createInvite, randomPassword, revokeSessions, setPassword } from "../users.js";
 
 const Day = z.string().refine(isDay, "Use a YYYY-MM-DD date.");
@@ -44,6 +46,11 @@ const EnrolBody = z.object({
 }).refine((o) => o.taxInr <= o.amountInr, "The tax can't be more than the amount paid.");
 const ReferralPaidBody = z.object({ reference: z.string().trim().min(1, "Add the payment reference.").max(200) });
 const CancelBody = z.object({ reason: z.string().trim().min(1, "Say why.").max(500) });
+const DecisionBody = z.discriminatedUnion("decision", [
+  z.object({ decision: z.literal("approved") }),
+  z.object({ decision: z.literal("returned"), reason: z.string().trim().min(1, "Say why.").max(2000) }),
+]);
+const NameBody = z.object({ name: CertificateName });
 const PinBody = z.object({ slug: Slug });
 const WeekBody = z.object({ pattern: Slug });
 const ScheduleQuery = z.object({ from: Day.optional(), to: Day.optional() });
@@ -148,6 +155,39 @@ export function adminRoutes({ pool, now, aiConfigured }: { pool: pg.Pool; now: (
     const done = await cancelEnrolment(pool, id, parse(CancelBody, req.body).reason, me(req).id, today());
     if (!done) throw notFound("No running enrolment with this id.");
     res.json(done);
+  });
+
+  // ───────────── certificate reviews (admin, PLAN §16.3); :id is the enrolment ─────────────
+
+  r.get("/admin/reviews", admin, async (_req, res) => {
+    res.json(await reviews(pool, now()));
+  });
+
+  const detail = async (id: number) => {
+    const d = await reviewDetail(pool, id, now());
+    if (!d) throw notFound("No review for this enrolment.");
+    return d;
+  };
+
+  r.get("/admin/reviews/:id", admin, async (req, res) => {
+    res.json(await detail(parse(Id, req.params.id)));
+  });
+
+  r.post("/admin/reviews/:id/decision", admin, async (req, res) => {
+    const id = parse(Id, req.params.id);
+    const body = parse(DecisionBody, req.body);
+    const done = await decideReview(pool, { id, by: me(req).id, reason: body.decision === "returned" ? body.reason : null, now: now() });
+    if (done === "self") throw badRequest("You can't review your own work. Ask another admin.", "self");
+    if (done === "no_name") throw conflict("The member hasn't confirmed the name for the certificate yet.", "no_name");
+    if (done === "not_waiting") throw conflict("This enrolment isn't waiting for a review. Reload the page.", "not_waiting");
+    res.status(204).end();
+  });
+
+  /** Corrects a name the member has confirmed. */
+  r.patch("/admin/reviews/:id/name", admin, async (req, res) => {
+    const id = parse(Id, req.params.id);
+    if (!(await correctName(pool, id, parse(NameBody, req.body).name))) throw conflict("The member hasn't confirmed a name yet.", "no_name");
+    res.status(204).end();
   });
 
   // ───────────── feature switches (admin) ─────────────

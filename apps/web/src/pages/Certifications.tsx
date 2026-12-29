@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { PROGRAMME, REFERRAL_PERCENT, type ProgrammeView, type SiteFeatures } from "@dailydsa/shared";
 import { api } from "../api";
+import { ReviewCard } from "../components/CertificateReview";
 import { FinalTestCard } from "../components/FinalTest";
 import { CopyButton, LoadError, SkeletonRows, useLoad, useTitle } from "../components/ui";
 import { fmtDay, fmtNum } from "../format";
@@ -48,6 +49,7 @@ function Programme({ v, onView, reload }: { v: ProgrammeView; onView: (v: Progra
   const test = v.test && <div className="cert-grid"><FinalTestCard t={v.test} onView={onView} reload={reload} /></div>;
   return (
     <div className="stack" style={{ gap: 32 }}>
+      {v.review && v.review.state !== "not_ready" && <ReviewCard r={v.review} onView={onView} />}
       {testFirst && test}
       <div className="cert-grid">
         {v.enrolment ? <Progress v={v} /> : <Offer v={v} />}
@@ -84,6 +86,7 @@ function Offer({ v }: { v: ProgrammeView }) {
 }
 
 const TEST_STATE = { locked: "Not open yet", preparing: "Being prepared", ready: "Ready to start", running: "Running", failed: "Not passed" };
+const REVIEW_STATE = { not_ready: ["When all of this is done", ""], waiting: ["Waiting", "badge-warn"], returned: ["Sent back", "badge-bad"], approved: ["Approved", "badge-ok"] } as const;
 
 function Progress({ v }: { v: ProgrammeView }) {
   const rows: [string, number, number][] = [
@@ -103,7 +106,7 @@ function Progress({ v }: { v: ProgrammeView }) {
           </div>
         ))}
         <div className="row"><span>Final test</span>{v.test?.state === "passed" ? <span className="badge badge-ok">Passed</span> : <span className="badge">{v.test ? TEST_STATE[v.test.state] : "Not open yet"}</span>}</div>
-        <div className="row"><span>Admin review</span><span className="badge">After the test</span></div>
+        <div className="row"><span>Admin review</span><span className={`badge ${REVIEW_STATE[v.review?.state ?? "not_ready"][1]}`}>{REVIEW_STATE[v.review?.state ?? "not_ready"][0]}</span></div>
       </div>
       <p className="muted small" style={{ marginTop: 16 }}>Problems solved after opening their solution don't count. Practise on dailies from the <Link to="/archive">Archive</Link>.</p>
     </section>

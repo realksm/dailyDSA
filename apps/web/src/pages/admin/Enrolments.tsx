@@ -5,6 +5,7 @@ import { api } from "../../api";
 import { fmtDay, fmtNum, fmtStamp } from "../../format";
 import { LoadError, Notice, SkeletonRows, useLoad } from "../../components/ui";
 import { useAction } from "./Admin";
+import { ReviewQueue } from "./Review";
 
 const istToday = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 const blank = () => ({ email: "", amount: String(PROGRAMME_PRICE_INR.now), tax: "", paidOn: istToday(), startsOn: istToday(), reference: "", referredBy: "" });
@@ -19,6 +20,7 @@ export function EnrolmentsTab() {
   if (list.error) return <LoadError error={list.error} retry={list.reload} />;
   return (
     <div className="stack" style={{ gap: 24 }}>
+      <ReviewQueue />
       <section className="card card-pad">
         <h2 style={{ fontSize: 16, marginBottom: 4 }}>Enrol a member who has paid</h2>
         <p className="small muted" style={{ marginBottom: 16 }}>Enrolling starts the 12-week programme. It doesn't issue a certificate. A referrer gets {REFERRAL_PERCENT}% of the amount paid without tax.</p>

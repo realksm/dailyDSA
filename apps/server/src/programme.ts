@@ -5,6 +5,7 @@ import { PROGRAMME, PROGRAMME_PRICE_INR, REFERRAL_SIGNUPS, type ProgrammeView } 
 import { enrolments } from "./enrolments.js";
 import { finalTest } from "./final-test.js";
 import { addDays } from "./ist.js";
+import { reviewStatus } from "./review.js";
 import { createInvite } from "./users.js";
 
 type Db = pg.Pool | pg.PoolClient;
@@ -27,14 +28,32 @@ export async function certificationsOn(db: Db): Promise<boolean> {
   return r.rows[0]?.enabled ?? false;
 }
 
+/** SQL: `up` was solved without opening the solutions first (the button sets solutions_unlocked_at, solving never does). */
+export const OWN_SOLVE = "up.solved_at IS NOT NULL AND (up.solutions_unlocked_at IS NULL OR up.solutions_unlocked_at >= up.solved_at)";
+/** SQL: IST day `up` was solved. */
+export const SOLVED_DAY = "(up.solved_at AT TIME ZONE 'Asia/Kolkata')::date";
+
+/** Practice and active weeks count from `startsOn`; they are 0 without one. */
+export async function programmeProgress(db: Db, userId: number, startsOn: string | null): Promise<ProgrammeView["progress"]> {
+  const r = await db.query<ProgrammeView["progress"]>(
+    `SELECT (SELECT count(*)::int FROM programme_weeks pw JOIN tracks t ON t.pattern_slug = pw.pattern_slug
+               JOIN track_problems tp ON tp.track_id = t.id JOIN user_problems up ON up.problem_id = tp.problem_id
+              WHERE up.user_id = $1 AND ${OWN_SOLVE}) AS ladder,
+            (count(*) FILTER (WHERE p.kind = 'daily' AND ${OWN_SOLVE}))::int AS practice,
+            count(DISTINCT (${SOLVED_DAY} - $2::date) / 7)::int AS "activeWeeks"
+       FROM user_problems up JOIN problems p ON p.id = up.problem_id
+      WHERE up.user_id = $1 AND ${SOLVED_DAY} >= $2::date`,
+    [userId, startsOn],
+  );
+  return r.rows[0]!;
+}
+
 export async function programmeView(db: Db, o: { userId: number; today: string; now: Date; contact: string | null }): Promise<ProgrammeView> {
-  const e = await db.query<{ starts_on: string }>("SELECT starts_on FROM enrolments WHERE user_id = $1 AND cancelled_at IS NULL", [o.userId]);
+  const e = await db.query<{ id: number; starts_on: string }>("SELECT id, starts_on FROM enrolments WHERE user_id = $1 AND cancelled_at IS NULL", [o.userId]);
   const startsOn = e.rows[0]?.starts_on ?? null;
 
-  // Solved without opening the solutions first (the button sets solutions_unlocked_at, solving never does).
-  const own = "up.solved_at IS NOT NULL AND (up.solutions_unlocked_at IS NULL OR up.solutions_unlocked_at >= up.solved_at)";
   const w = await db.query<{ week: number; slug: string; name: string; total: number; solved: number; open: boolean }>(
-    `SELECT pw.week, pt.slug, pt.name, count(tp.problem_id)::int AS total, (count(*) FILTER (WHERE ${own}))::int AS solved,
+    `SELECT pw.week, pt.slug, pt.name, count(tp.problem_id)::int AS total, (count(*) FILTER (WHERE ${OWN_SOLVE}))::int AS solved,
             ${programmeOpens("t.id", "$2", "$1")} AS open
        FROM programme_weeks pw JOIN patterns pt ON pt.slug = pw.pattern_slug
        LEFT JOIN tracks t ON t.pattern_slug = pw.pattern_slug
@@ -42,13 +61,6 @@ export async function programmeView(db: Db, o: { userId: number; today: string; 
        LEFT JOIN user_problems up ON up.problem_id = tp.problem_id AND up.user_id = $1
       GROUP BY pw.week, pt.slug, pt.name, t.id ORDER BY pw.week`,
     [o.userId, o.today],
-  );
-  const p = await db.query<{ practice: number; active: number }>(
-    `SELECT (count(*) FILTER (WHERE p.kind = 'daily' AND ${own}))::int AS practice,
-            count(DISTINCT ((up.solved_at AT TIME ZONE 'Asia/Kolkata')::date - $2::date) / 7)::int AS active
-       FROM user_problems up JOIN problems p ON p.id = up.problem_id
-      WHERE up.user_id = $1 AND (up.solved_at AT TIME ZONE 'Asia/Kolkata')::date >= $2::date`,
-    [o.userId, startsOn],
   );
   return {
     price: PROGRAMME_PRICE_INR,
@@ -58,12 +70,9 @@ export async function programmeView(db: Db, o: { userId: number; today: string; 
       week: x.week, pattern: { slug: x.slug, name: x.name }, ready: x.total === PROGRAMME.ladderSize, open: x.open,
       opensOn: startsOn && !x.open ? addDays(startsOn, 7 * (x.week - 1)) : null, solved: x.solved, total: PROGRAMME.ladderSize,
     })),
-    progress: {
-      ladder: w.rows.reduce((n, x) => n + x.solved, 0),
-      practice: p.rows[0]!.practice,
-      activeWeeks: p.rows[0]!.active,
-    },
+    progress: await programmeProgress(db, o.userId, startsOn),
     test: startsOn ? await finalTest(db, { userId: o.userId, startsOn, today: o.today, now: o.now }) : null,
+    review: startsOn ? await reviewStatus(db, { enrolmentId: e.rows[0]!.id, userId: o.userId, startsOn, now: o.now }) : null,
     referral: { ...(await referralCode(db, o.userId)), rewards: await rewards(db, o.userId, o.today) },
   };
 }

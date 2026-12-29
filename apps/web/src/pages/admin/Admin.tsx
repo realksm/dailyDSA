@@ -13,6 +13,7 @@ import { Icon } from "../../components/Icon";
 import { Link, useRouter } from "../../router";
 import { EnrolmentsTab } from "./Enrolments";
 import { TracksTab } from "./Lessons";
+import { ReviewPage } from "./Review";
 
 type Tab = "schedule" | "problems" | "tracks" | "users" | "invites" | "certifications" | "features";
 
@@ -21,7 +22,7 @@ export function Admin() {
   const { path, navigate } = useRouter();
   const isAdmin = me.role === "admin";
   const tabs: [Tab, string][] = [["schedule", "Schedule"], ["problems", "Problems"], ["tracks", "Tracks"], ...(isAdmin ? ([["users", "Users"], ["invites", "Invite codes"], ["certifications", "Certifications"], ["features", "Features"]] as [Tab, string][]) : [])];
-  const want = path.split("/")[2] as Tab | undefined;
+  const [, , want, sub] = path.split("/") as [string, string, Tab?, string?];
   const tab: Tab = tabs.some(([t]) => t === want) ? want! : "schedule";
   useTitle(`Admin · ${tabs.find(([t]) => t === tab)![1]}`);
 
@@ -39,7 +40,7 @@ export function Admin() {
       {tab === "tracks" && <TracksTab />}
       {tab === "users" && isAdmin && <UsersTab />}
       {tab === "invites" && isAdmin && <InvitesTab />}
-      {tab === "certifications" && isAdmin && <EnrolmentsTab />}
+      {tab === "certifications" && isAdmin && (/^\d+$/.test(sub ?? "") ? <ReviewPage key={sub} id={Number(sub)} /> : <EnrolmentsTab />)}
       {tab === "features" && isAdmin && <FeaturesTab />}
     </main>
   );

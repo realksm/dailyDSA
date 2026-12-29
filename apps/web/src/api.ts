@@ -2,7 +2,7 @@
 // server's { error: { code, message, details } } body (packages/shared/src/api.ts).
 import type {
   AdminUser, DailyArchive, DailyEntry, DailyToday, History, InviteCode, Lang, LessonRead, Me, MeSettings, MeStreak, PasswordResetByAdmin,
-  CoachRequest, CoachView, Enrolment, EnrolRequest, ExplainEventName, FeatureFlags, ProblemView, ProgrammeView, Role, Schedule, Solutions, ScheduleDay, StaffProblem, StaffTrack, SiteFeatures, SubmissionKind, SubmissionList,
+  CoachRequest, CoachView, Enrolment, EnrolRequest, ExplainEventName, FeatureFlags, ProblemView, ProgrammeView, ReviewDetail, ReviewItem, Role, Schedule, Solutions, ScheduleDay, StaffProblem, StaffTrack, SiteFeatures, SubmissionKind, SubmissionList,
   SubmissionQueued, SubmissionView, TrackLibrary, TrackView, TrackWeek, WeeklyRecap,
 } from "@dailydsa/shared";
 
@@ -151,6 +151,8 @@ export const api = {
   programme: () => call<ProgrammeView>("GET", "/programme"),
   claimReferral: (code: string) => call<void>("POST", "/programme/referral", { code }),
 
+  confirmCertificateName: (name: string) => call<ProgrammeView>("POST", "/programme/review/name", { name }),
+  askReviewAgain: () => call<ProgrammeView>("POST", "/programme/review/again", {}),
   startTest: () => call<ProgrammeView>("POST", "/programme/test/start", {}),
   finishTest: () => call<void>("POST", "/programme/test/finish", {}),
 
@@ -173,6 +175,10 @@ export const api = {
     enrol: (body: EnrolRequest) => call<Enrolment>("POST", "/admin/enrolments", body),
     cancelEnrolment: (id: number, reason: string) => call<Enrolment>("POST", `/admin/enrolments/${id}/cancel`, { reason }),
     payReferral: (id: number, reference: string) => call<Enrolment>("POST", `/admin/enrolments/${id}/referral-paid`, { reference }),
+    reviews: () => call<ReviewItem[]>("GET", "/admin/reviews"),
+    review: (id: number) => call<ReviewDetail>("GET", `/admin/reviews/${id}`),
+    decideReview: (id: number, b: { decision: "approved" } | { decision: "returned"; reason: string }) => call<void>("POST", `/admin/reviews/${id}/decision`, b),
+    correctCertificateName: (id: number, name: string) => call<void>("PATCH", `/admin/reviews/${id}/name`, { name }),
     features: () => call<FeatureFlags>("GET", "/admin/features"),
     setFeature: (key: string, enabled: boolean) => call<FeatureFlags>("PATCH", `/admin/features/${enc(key)}`, { enabled }),
     problems: () => call<StaffProblem[]>("GET", "/admin/problems"),

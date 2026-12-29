@@ -291,6 +291,73 @@ export interface TestView {
   attempts: TestAttempt[];
 }
 
+/** Admin review (PLAN §16.3), open once every other requirement is met. */
+export interface ReviewStatus {
+  /** not_ready: something is still missing. returned: sent back with `reason`, until the member asks again. */
+  state: "not_ready" | "waiting" | "returned" | "approved";
+  /** Name for the certificate, once the member has confirmed it. Only an admin can change it after that. */
+  name: string | null;
+  reason: string | null;
+  decidedAt: string | null;
+}
+
+/** GET /api/admin/reviews (admin): waiting ones first, then sent back, then approved. */
+export interface ReviewItem extends ReviewStatus {
+  enrolmentId: number;
+  user: { id: number; name: string; email: string };
+  startsOn: string;
+}
+
+export interface ReviewSolve {
+  slug: string;
+  title: string;
+  kind: "track" | "daily";
+  solvedAt: string;
+  lang: Lang;
+  submits: number;
+  /** Hints taken and AI used before it was solved. */
+  hints: number;
+  ai: boolean;
+}
+
+export interface ReviewCode {
+  submissionId: number;
+  at: string;
+  lang: Lang;
+  verdict: Verdict | null;
+  code: string;
+}
+
+/** An accepted submission much like another member's on the same problem. */
+export interface ReviewCopy {
+  problem: { slug: string; title: string };
+  /** 0–100. `identical`: the same down to the names; only comments and spacing may differ. */
+  score: number;
+  identical: boolean;
+  mine: ReviewCode;
+  other: ReviewCode & { user: { id: number; name: string; email: string } };
+}
+
+/** GET /api/admin/reviews/:enrolmentId (admin): everything the decision rests on. */
+export interface ReviewDetail extends ReviewItem {
+  endsOn: string;
+  progress: ProgrammeView["progress"];
+  /** Problems solved in each week since the start, the last one being the current week. */
+  weeks: number[];
+  /** Oldest first. The code is the first accepted submission, or the last one when none was. */
+  tests: { startedAt: string; endsAt: string; solved: number; passed: boolean; problems: { title: string; submits: number; solved: boolean; code: ReviewCode | null }[] }[];
+  /** Those that count, newest first. */
+  solves: ReviewSolve[];
+  /** Most alike first, at most REVIEW_COPIES per problem; `moreCopies` were left out. */
+  copies: ReviewCopy[];
+  moreCopies: number;
+  /** Oldest first. */
+  decisions: { decision: "approved" | "returned"; reason: string | null; at: string; by: { id: number; name: string } | null; askedAgainAt: string | null }[];
+}
+/** Pairs of submissions this alike (percent) are shown to the reviewer. */
+export const REVIEW_ALIKE = 80;
+export const REVIEW_COPIES = 3;
+
 /** GET /api/features: optional tabs that are switched on. */
 export interface SiteFeatures {
   certifications: boolean;
@@ -319,6 +386,8 @@ export interface ProgrammeView {
   progress: { ladder: number; practice: number; activeWeeks: number };
   /** Null for members who aren't enrolled. */
   test: TestView | null;
+  /** Null for members who aren't enrolled. */
+  review: ReviewStatus | null;
   referral: {
     /** Also an invite code: friends can sign up with it. */
     code: string;

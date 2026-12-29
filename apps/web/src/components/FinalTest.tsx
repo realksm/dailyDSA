@@ -128,7 +128,7 @@ export function FinalTestCard({ t, onView, reload }: { t: TestView; onView: (v: 
         </>
       ) : (
         <>
-          {t.state === "passed" && <p>You passed. The next step is the review of your work by an admin.</p>}
+          {t.state === "passed" && <p>You passed.</p>}
           {t.state === "failed" && <p>Both attempts are used{judging ? "; the last submissions are still being judged" : ""}.</p>}
           {(t.state === "locked" || t.state === "ready" || t.state === "preparing") && (
             <>
