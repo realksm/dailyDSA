@@ -391,7 +391,7 @@ A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of
 - The name is confirmed by the member before issue and fixed after it; an admin can correct it. An admin can revoke with a reason.
 
 ### 16.8 Data and admin
-- New tables: `enrolments` (member, start, status, payment details), `test_attempts` (start, end, problems, result), `certificates` (public ID, name, status, parts, who approved).
+- New tables, each added in the step that uses it: `enrolments` (member, start, payment, cancelled; done), `test_attempts` (start, end, problems, result), `certificates` (public ID, name, status, parts, who approved).
 - New admin tab **Certifications** (admins only): enrolments, mark as paid, review queue, extensions, revoke.
 
 ### 16.9 Needed first
@@ -400,7 +400,7 @@ A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of
 - **Go-live (7b)**, before anyone pays or a QR code is printed.
 
 ### 16.10 Build order
-1. Tables, admin tab, mark as paid, feature switch
+1. Enrolments, admin tab, mark as paid, feature switch (done 2026-12-29)
 2. Certifications tab, own-pace weeks, progress, free trial, sample
 3. Final test
 4. Review, certificate page, PDF

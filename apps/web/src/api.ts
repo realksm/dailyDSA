@@ -2,7 +2,7 @@
 // server's { error: { code, message, details } } body (packages/shared/src/api.ts).
 import type {
   AdminUser, DailyArchive, DailyEntry, DailyToday, History, InviteCode, Lang, LessonRead, Me, MeSettings, MeStreak, PasswordResetByAdmin,
-  CoachRequest, CoachView, ExplainEventName, FeatureFlags, ProblemView, Role, Schedule, Solutions, ScheduleDay, StaffProblem, StaffTrack, SubmissionKind, SubmissionList,
+  CoachRequest, CoachView, Enrolment, EnrolRequest, ExplainEventName, FeatureFlags, ProblemView, Role, Schedule, Solutions, ScheduleDay, StaffProblem, StaffTrack, SubmissionKind, SubmissionList,
   SubmissionQueued, SubmissionView, TrackLibrary, TrackView, TrackWeek, WeeklyRecap,
 } from "@dailydsa/shared";
 
@@ -161,6 +161,9 @@ export const api = {
     updateInvite: (code: string, patch: { disabled?: boolean; maxUses?: number; expiresAt?: string | null }) =>
       call<InviteCode>("PATCH", `/admin/invites/${enc(code)}`, patch),
     deleteInvite: (code: string) => call<void>("DELETE", `/admin/invites/${enc(code)}`),
+    enrolments: () => call<Enrolment[]>("GET", "/admin/enrolments"),
+    enrol: (body: EnrolRequest) => call<Enrolment>("POST", "/admin/enrolments", body),
+    cancelEnrolment: (id: number, reason: string) => call<Enrolment>("POST", `/admin/enrolments/${id}/cancel`, { reason }),
     features: () => call<FeatureFlags>("GET", "/admin/features"),
     setFeature: (key: string, enabled: boolean) => call<FeatureFlags>("PATCH", `/admin/features/${enc(key)}`, { enabled }),
     problems: () => call<StaffProblem[]>("GET", "/admin/problems"),

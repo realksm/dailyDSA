@@ -11,22 +11,23 @@ import { TabInk } from "../../components/TabInk";
 import { Select } from "../../components/Select";
 import { Icon } from "../../components/Icon";
 import { Link, useRouter } from "../../router";
+import { EnrolmentsTab } from "./Enrolments";
 import { TracksTab } from "./Lessons";
 
-type Tab = "schedule" | "problems" | "tracks" | "users" | "invites" | "features";
+type Tab = "schedule" | "problems" | "tracks" | "users" | "invites" | "certifications" | "features";
 
 export function Admin() {
   const me = useMe();
   const { path, navigate } = useRouter();
   const isAdmin = me.role === "admin";
-  const tabs: [Tab, string][] = [["schedule", "Schedule"], ["problems", "Problems"], ["tracks", "Tracks"], ...(isAdmin ? ([["users", "Users"], ["invites", "Invite codes"], ["features", "Features"]] as [Tab, string][]) : [])];
+  const tabs: [Tab, string][] = [["schedule", "Schedule"], ["problems", "Problems"], ["tracks", "Tracks"], ...(isAdmin ? ([["users", "Users"], ["invites", "Invite codes"], ["certifications", "Certifications"], ["features", "Features"]] as [Tab, string][]) : [])];
   const want = path.split("/")[2] as Tab | undefined;
   const tab: Tab = tabs.some(([t]) => t === want) ? want! : "schedule";
   useTitle(`Admin · ${tabs.find(([t]) => t === tab)![1]}`);
 
   return (
     <main className="page">
-      <div className="page-head"><div><h1>Admin</h1><p>{isAdmin ? "Schedule, problems, lessons, users, invites and features." : "Schedule, problem bank and lessons."}</p></div></div>
+      <div className="page-head"><div><h1>Admin</h1><p>{isAdmin ? "Schedule, problems, lessons, users, invites, enrolments and features." : "Schedule, problem bank and lessons."}</p></div></div>
       <div className="tabs admin-tabs" role="tablist">
         {tabs.map(([t, label]) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => navigate(`/admin/${t}`, { replace: true })}>{label}</button>
@@ -38,13 +39,14 @@ export function Admin() {
       {tab === "tracks" && <TracksTab />}
       {tab === "users" && isAdmin && <UsersTab />}
       {tab === "invites" && isAdmin && <InvitesTab />}
+      {tab === "certifications" && isAdmin && <EnrolmentsTab />}
       {tab === "features" && isAdmin && <FeaturesTab />}
     </main>
   );
 }
 
 /** Runs a mutation, shows its error, and reloads on success. */
-function useAction(after: () => void) {
+export function useAction(after: () => void) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   async function act(key: string, fn: () => Promise<unknown>) {

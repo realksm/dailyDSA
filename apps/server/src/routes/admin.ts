@@ -1,16 +1,16 @@
-// The admin page API under /api/admin. Admins: users, invite codes, feature switches, track weeks.
+// The admin page API under /api/admin. Admins: users, invite codes, enrolments, feature switches, track weeks.
 // Admins and setters: the problem bank, the schedule view, day pins (PLAN §1). Lessons come from git (dsa track import).
 // Only the future can be changed: today's problem and started weeks are already out.
 import { Router } from "express";
 import type pg from "pg";
 import { z } from "zod";
-import { setFeatureEnabled } from "@dailydsa/llm";
 import { ROLES, type FeatureFlags, type PasswordResetByAdmin, type Schedule } from "@dailydsa/shared";
 import {
-  adminUsers, bankDepth, deleteInvite, featureFlags, FLAG_KEYS, invites, pinDay, previewPicks, scheduleDays, scheduleWeek, staffProblems, staffTracks, trackWeeks,
+  adminUsers, bankDepth, deleteInvite, featureFlags, FLAG_KEYS, invites, pinDay, previewPicks, scheduleDays, scheduleWeek, setFlag, staffProblems, staffTracks, trackWeeks,
   unpinDay, unscheduleWeek, updateInvite, updateUser,
 } from "../admin.js";
 import { me, requireRole } from "../auth.js";
+import { cancelEnrolment, enrol, enrolments } from "../enrolments.js";
 import { badRequest, conflict, HttpError, notFound, parse } from "../errors.js";
 import { addDays, isDay, isoWeekday, istDate } from "../ist.js";
 import { createInvite, randomPassword, revokeSessions, setPassword } from "../users.js";
@@ -33,6 +33,14 @@ const InvitePatch = z
   .refine((o) => Object.values(o).some((v) => v !== undefined), "Nothing to change.");
 const FlagKeyParam = z.enum(FLAG_KEYS);
 const FlagPatch = z.object({ enabled: z.boolean() });
+const EnrolBody = z.object({
+  email: z.string().trim().min(3).max(254),
+  startsOn: Day,
+  amountInr: z.number().int().min(0).max(1_000_000),
+  paidOn: Day,
+  reference: z.string().trim().min(1, "Add the payment reference.").max(200),
+});
+const CancelBody = z.object({ reason: z.string().trim().min(1, "Say why.").max(500) });
 const PinBody = z.object({ slug: Slug });
 const WeekBody = z.object({ pattern: Slug });
 const ScheduleQuery = z.object({ from: Day.optional(), to: Day.optional() });
@@ -107,6 +115,29 @@ export function adminRoutes({ pool, now, aiConfigured }: { pool: pg.Pool; now: (
     res.status(204).end();
   });
 
+  // ───────────── enrolments in the certification programme (admin, PLAN §16) ─────────────
+
+  r.get("/admin/enrolments", admin, async (_req, res) => {
+    res.json(await enrolments(pool));
+  });
+
+  r.post("/admin/enrolments", admin, async (req, res) => {
+    const body = parse(EnrolBody, req.body);
+    if (body.paidOn > today()) throw badRequest("The payment date is in the future.", "future_payment");
+    const made = await enrol(pool, body, me(req).id);
+    if (made === "no_user") throw notFound("No active account with this email. They need to sign up first.");
+    if (made === "enrolled") throw conflict("This member is already enrolled.", "already_enrolled");
+    res.status(201).json(made);
+  });
+
+  /** Refunds are paid outside the site; the row stays as a record. */
+  r.post("/admin/enrolments/:id/cancel", admin, async (req, res) => {
+    const id = parse(Id, req.params.id);
+    const done = await cancelEnrolment(pool, id, parse(CancelBody, req.body).reason, me(req).id);
+    if (!done) throw notFound("No running enrolment with this id.");
+    res.json(done);
+  });
+
   // ───────────── feature switches (admin) ─────────────
 
   const flags = async (): Promise<FeatureFlags> => ({ aiConfigured, features: await featureFlags(pool) });
@@ -119,7 +150,7 @@ export function adminRoutes({ pool, now, aiConfigured }: { pool: pg.Pool; now: (
   r.patch("/admin/features/:key", admin, async (req, res) => {
     const key = parse(FlagKeyParam, req.params.key);
     const { enabled } = parse(FlagPatch, req.body);
-    await setFeatureEnabled(pool, key, enabled, me(req).id);
+    await setFlag(pool, key, enabled, me(req).id);
     res.json(await flags());
   });
 

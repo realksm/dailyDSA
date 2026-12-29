@@ -5,7 +5,7 @@ import type pg from "pg";
 import request from "supertest";
 import { afterAll, describe, expect, it } from "vitest";
 import { createPool } from "@dailydsa/db";
-import type { AdminUser, FeatureFlags, InviteCode, Role, Schedule, StaffProblem } from "@dailydsa/shared";
+import type { AdminUser, Enrolment, FeatureFlags, InviteCode, Role, Schedule, StaffProblem } from "@dailydsa/shared";
 import { createApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
 import { addDays } from "../src/ist.js";
@@ -78,7 +78,7 @@ describe.skipIf(!dbUp)("admin API", () => {
       const solver = await signIn("solver");
       const setter = await signIn("setter");
       const admin = await signIn("admin");
-      const adminOnly = ["/api/admin/users", "/api/admin/invites", "/api/admin/features"];
+      const adminOnly = ["/api/admin/users", "/api/admin/invites", "/api/admin/features", "/api/admin/enrolments"];
       const staff = ["/api/admin/problems", "/api/admin/tracks", "/api/admin/schedule"];
       for (const url of [...adminOnly, ...staff]) {
         expect((await request(app).get(url)).status).toBe(401);
@@ -103,11 +103,45 @@ describe.skipIf(!dbUp)("admin API", () => {
       await admin.agent.patch("/api/admin/features/coach").send({ enabled: false });
       const now = (await admin.agent.get("/api/admin/features")).body as FeatureFlags;
       expect(coach(now)!.enabled).toBe(false);
-      expect(now.features.map((f) => f.key)).toEqual(["coach", "explainer"]);
+      expect(now.features.map((f) => f.key)).toEqual(["certifications", "coach", "explainer"]);
+      const certs = (b: FeatureFlags) => b.features.find((f) => f.key === "certifications")!.enabled;
+      expect(certs((await admin.agent.patch("/api/admin/features/certifications").send({ enabled: true })).body)).toBe(true);
+      expect(certs((await admin.agent.patch("/api/admin/features/certifications").send({ enabled: false })).body)).toBe(false);
 
       expect((await setter.agent.patch("/api/admin/features/coach").send({ enabled: true })).status).toBe(403);
       expect((await admin.agent.patch("/api/admin/features/nope").send({ enabled: true })).status).toBe(400);
       expect((await admin.agent.patch("/api/admin/features/coach").send({})).status).toBe(400);
+    }));
+
+  it("enrols a member who paid, once at a time, and keeps cancelled enrolments", () =>
+    sandbox(async (db) => {
+      const { signIn } = harness(db, { t: at(MON) });
+      const admin = await signIn("admin");
+      const solver = await signIn("solver");
+      const body = { email: solver.email.toUpperCase(), startsOn: addDays(MON, 7), amountInr: 2999, paidOn: MON, reference: " UPI 123 " };
+      const post = (over = {}) => admin.agent.post("/api/admin/enrolments").send({ ...body, ...over });
+
+      expect((await solver.agent.post("/api/admin/enrolments").send(body)).status).toBe(403);
+      expect((await post({ email: "nobody@admin-test.local" })).status).toBe(404);
+      expect((await post({ paidOn: addDays(MON, 1) })).body.error.code).toBe("future_payment");
+      expect((await post({ reference: "  " })).body.error.code).toBe("invalid_request");
+      expect((await post({ amountInr: 29.5 })).body.error.code).toBe("invalid_request");
+
+      const made = await post();
+      expect(made.status).toBe(201);
+      expect(made.body).toMatchObject({ user: { id: solver.user.id }, startsOn: addDays(MON, 7), amountInr: 2999, paidOn: MON, reference: "UPI 123", createdBy: { id: admin.user.id }, cancelled: null });
+      expect((await post()).body.error.code).toBe("already_enrolled");
+
+      const cancel = (reason: string) => admin.agent.post(`/api/admin/enrolments/${made.body.id}/cancel`).send({ reason });
+      expect((await cancel("")).status).toBe(400);
+      expect((await cancel("Refunded")).body.cancelled.reason).toBe("Refunded");
+      expect((await cancel("Again")).status).toBe(404);
+      expect((await post()).status).toBe(201); // can join again
+      const mine = ((await admin.agent.get("/api/admin/enrolments")).body as Enrolment[]).filter((e) => e.user.id === solver.user.id);
+      expect(mine.map((e) => !!e.cancelled)).toEqual([false, true]);
+
+      await db.query("UPDATE users SET disabled = true WHERE id = $1", [solver.user.id]);
+      expect((await post()).status).toBe(404);
     }));
 
   it("changes roles, disables accounts and resets passwords, but never your own", () =>

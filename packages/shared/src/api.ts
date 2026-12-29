@@ -248,6 +248,32 @@ export interface CoachDone {
 }
 export const COACH_MAX_MESSAGE = 1000;
 
+/** Price of the certification programme in whole rupees (PLAN §16.6). */
+export const PROGRAMME_PRICE_INR = { list: 4999, now: 2999 };
+
+/** GET /api/admin/enrolments (admin): running ones first, then cancelled ones. */
+export interface Enrolment {
+  id: number;
+  user: { id: number; name: string; email: string };
+  /** IST day week 1 opens. */
+  startsOn: string;
+  amountInr: number;
+  paidOn: string;
+  reference: string;
+  createdAt: string;
+  createdBy: { id: number; name: string } | null;
+  cancelled: { at: string; reason: string } | null;
+}
+
+/** POST /api/admin/enrolments: a member has paid (outside the site). */
+export interface EnrolRequest {
+  email: string;
+  startsOn: string;
+  amountInr: number;
+  paidOn: string;
+  reference: string;
+}
+
 /** One switch on GET /api/admin/features (admin); PATCH /api/admin/features/:key {enabled} flips it. */
 export interface FeatureFlag {
   key: string;

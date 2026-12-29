@@ -1,7 +1,7 @@
 // Admin page data (PLAN §1, §2, §5): users, invite codes, the problem bank, the daily schedule
 // with pins, and which track runs which week. Routes and guards are in routes/admin.ts.
 import type pg from "pg";
-import type { Feature } from "@dailydsa/llm";
+import { setFeatureEnabled, type Feature } from "@dailydsa/llm";
 import type {
   AdminUser, BankDepth, FeatureFlag, InviteCode, InviteState, Pool, ProblemKind, Role, ScheduleDay, StaffProblem, StaffTrack, TrackWeek,
 } from "@dailydsa/shared";
@@ -43,19 +43,19 @@ export async function updateUser(db: Db, id: number, o: { role?: Role; disabled?
 
 // ───────────── invite codes ─────────────
 
-/** Expiry is judged by the database clock, the same one signup uses. */
-/** Switches for the features that exist; the other rows of llm_features get one when they are built. */
+/** Switches for the features that exist: AI ones in llm_features (other rows there get one when built), the rest in site_features. */
 export const FLAGS = {
+  certifications: { name: "Certifications", description: "The Certifications tab for members. Not built yet, so this changes nothing for now." },
   coach: { name: "AI coach", description: "The Coach tab on problem pages. When off, the tab is hidden; past conversations are kept as usual." },
   explainer: { name: "Explain this failure", description: "The Explain button on failing Runs and Submits. When off, the button is hidden." },
-} satisfies Partial<Record<Feature, { name: string; description: string }>>;
+} satisfies Partial<Record<Feature | "certifications", { name: string; description: string }>>;
 export type FlagKey = keyof typeof FLAGS;
 export const FLAG_KEYS = Object.keys(FLAGS) as FlagKey[];
 
 export async function featureFlags(db: Db): Promise<FeatureFlag[]> {
   const r = await db.query<{ feature: FlagKey; enabled: boolean; updated_at: Date; by_id: number | null; by_name: string | null }>(
     `SELECT f.feature, f.enabled, f.updated_at, u.id AS by_id, u.name AS by_name
-       FROM llm_features f LEFT JOIN users u ON u.id = f.updated_by
+       FROM (SELECT feature, enabled, updated_at, updated_by FROM llm_features UNION ALL SELECT feature, enabled, updated_at, updated_by FROM site_features) f LEFT JOIN users u ON u.id = f.updated_by
       WHERE f.feature = ANY($1) ORDER BY f.feature`,
     [FLAG_KEYS],
   );
@@ -65,6 +65,12 @@ export async function featureFlags(db: Db): Promise<FeatureFlag[]> {
   }));
 }
 
+export async function setFlag(db: Db, key: FlagKey, enabled: boolean, by: number): Promise<void> {
+  if (key !== "certifications") return setFeatureEnabled(db, key, enabled, by);
+  await db.query("UPDATE site_features SET enabled = $2, updated_by = $3, updated_at = now() WHERE feature = $1", [key, enabled, by]);
+}
+
+/** Expiry is judged by the database clock, the same one signup uses. */
 export async function invites(db: Db, code?: string): Promise<InviteCode[]> {
   const r = await db.query<{
     code: string; role: Role; max_uses: number; uses: number; expires_at: Date | null; disabled: boolean; expired: boolean;
