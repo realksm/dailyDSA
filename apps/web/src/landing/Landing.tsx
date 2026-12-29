@@ -183,15 +183,19 @@ function SubmitRun({ explain }: { explain: boolean }) {
   );
 }
 
-/** Section choreography: heading words first, then the section's supporting pieces. */
+/** Section choreography: heading words first, then the section's supporting pieces. The certificate section is left
+ *  out unless it's the scope: it has its own effect, and animating it twice would leave it hidden. */
 function revealSections(scope: Element) {
+  const mine = (e: Element) => (e.closest("#certificate") ?? scope) === scope;
   scope.querySelectorAll<HTMLElement>("[data-split-reveal]").forEach((h) => {
+    if (!mine(h)) return;
     gsap.from(h.querySelectorAll(".wi"), {
       yPercent: 110, duration: 0.8, stagger: 0.045, ease: "power3.out",
       scrollTrigger: { trigger: h, start: "top 85%", once: true },
     });
   });
   scope.querySelectorAll<HTMLElement>("[data-reveal-group]").forEach((g) => {
+    if (!mine(g)) return;
     // Opacity only (not visibility), so links inside stay focusable before they're revealed.
     gsap.from(g.querySelectorAll(":scope > *"), {
       y: 28, opacity: 0, duration: 0.7, stagger: 0.08, ease: "power3.out",
@@ -213,8 +217,8 @@ export default function Landing() {
     return q ? `${path}?${q}` : path;
   };
   const signupTo = to("/signup");
-  // Null until the server answers (never, in the landing-only build): the optional parts stay out until then.
-  const [features, setFeatures] = useState<LandingFeatures | null>(null);
+  // Null until the server answers: the optional parts stay out until then. The landing-only build has no server and shows both.
+  const [features, setFeatures] = useState<LandingFeatures | null>(LANDING_ONLY ? { certifications: true, explainer: true } : null);
   const [wantsCertificate, setWantsCertificate] = useState(false);
   useEffect(() => {
     if (LANDING_ONLY) return;
@@ -602,7 +606,9 @@ export default function Landing() {
 
         {/* 7 · The certificate, right above the form its button leads to */}
         {certifications && (
-          <Certificate cta={signedIn ? (
+          <Certificate cta={LANDING_ONLY ? (
+            <p className="lp-soon lp-soon-lg"><Icon name="clock" />Opening soon</p>
+          ) : signedIn ? (
             <div className="lp-cta"><Link to="/certifications" className="btn btn-primary btn-lg">Try week 1 free<Icon name="arrow" className="lp-icon lp-arrow" /></Link></div>
           ) : code ? (
             <div className="lp-cta"><Link to={to("/signup", next ?? "/certifications")} className="btn btn-primary btn-lg">Try week 1 free<Icon name="arrow" className="lp-icon lp-arrow" /></Link></div>
