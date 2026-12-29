@@ -346,3 +346,69 @@ Most of the time goes into steps 3 and 6 (content), not the code. In step 8 the 
 - **Health:** `/api/health` checks the database, go-judge and the LLM provider. When only the LLM fails, it reports degraded rather than down. Every service has a Docker healthcheck.
 - **Metrics:** `/metrics` (queue length, judge time, LLM latency, tokens and cost) plus an uptime check from outside the server.
 - **Logs:** structured JSON with a request id, kept by Docker log rotation.
+
+---
+
+## 16. Certifications (agreed 2026-12-29)
+
+A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of Internship**. Some graduates are then invited to work on the product for 3 more months, which extends the same certificate.
+
+### 16.1 Rules
+- **Paying enrols; it never issues a certificate.** Every certificate needs all the requirements of 16.3 and an admin's approval.
+- **The certificate says what was really done.** Part 1 is worded as training ("completed a 12-week internship in data structures and algorithms: training and assessment"). Only part 2 says the person worked on the product, with their role and dates.
+- Daily problems, tracks and streaks stay free and unchanged for everyone.
+
+### 16.2 The programme
+- **Weeks 1–8:** one pattern track a week (lesson + 5-problem ladder), counted from the member's own start date. Enrolled members open each track in their own week, whatever the site's weekly schedule says.
+- **Weeks 9–11:** mixed practice on daily problems from the archive.
+- **Week 12:** the final test, then the admin review.
+- Late is fine: the 12 weeks are a minimum, and a week stays open until its work is done.
+
+### 16.3 Requirements for part 1
+1. **Problems:** all 40 ladder problems solved, plus 15 mixed-practice problems. One solved after opening its solution doesn't count; hints and AI help are allowed but shown to the reviewer.
+2. **Duration:** at least 12 weeks since enrolment, with a solve in at least 10 of them.
+3. **Final test:** 4 unseen problems in 3 hours, pass = 3 Accepted. Hints, solutions, coach and explainer are off, and the server keeps the time. Two attempts at least 7 days apart, with different problems.
+4. **Admin review:** opens once 1–3 are met. The admin sees the solves, dates, hints, AI help, the test code and close copies of other submissions, then approves, or sends it back with a reason.
+
+### 16.4 Part 2: extension
+- An admin invites a graduate. Nobody is promised a place, and the page says so before payment.
+- The product work is paid.
+- After 3 months of work the admin records role, dates and a short summary, and approves. The certificate keeps its ID and now shows both parts.
+
+### 16.5 Certifications tab
+- **Everyone:** what the programme is, price, requirements, a **sample certificate** (marked SAMPLE, with a made-up name) and the **free trial**: week 1 in full. Solves from the trial count after enrolling.
+- **Enrolled:** current week, progress on each requirement, the final test, and the certificate once issued.
+- Its switch is on Admin → Features (starts off). When off, the tab and enrolment are hidden; certificates already issued can still be checked.
+
+### 16.6 Payment
+- **Price:** ₹4,999, discounted to ₹2,999.
+- **First version:** the page explains how to pay, and an admin marks the member as paid (amount, date, reference). The site handles no card data.
+- **Later:** online payment, after go-live. It creates the same enrolment record, so nothing else changes.
+
+### 16.7 Certificate and checking it
+- Public page `/certificates/:id`, no login, with a long random ID: name, title, parts completed, dates, and valid or revoked. No email, scores or code. Not indexed by search engines.
+- PDF with the same facts, the ID and a QR code to that page.
+- The name is confirmed by the member before issue and fixed after it; an admin can correct it. An admin can revoke with a reason.
+
+### 16.8 Data and admin
+- New tables: `enrolments` (member, start, status, payment details), `test_attempts` (start, end, problems, result), `certificates` (public ID, name, status, parts, who approved).
+- New admin tab **Certifications** (admins only): enrolments, mark as paid, review queue, extensions, revoke.
+
+### 16.9 Needed first
+- **The last 3 tracks:** BFS / DFS, simple 1D DP, heaps / top-k. Only 5 of the 8 exist.
+- **A test bank:** at least 12 problems never shown elsewhere. This repo is public, so they must be kept outside it.
+- **Go-live (7b)**, before anyone pays or a QR code is printed.
+
+### 16.10 Build order
+1. Tables, admin tab, mark as paid, feature switch
+2. Certifications tab, own-pace weeks, progress, free trial, sample
+3. Final test
+4. Review, certificate page, PDF
+5. Extension (part 2)
+6. Online payment
+
+### 16.11 To decide
+- The refund rule.
+- The registered business name for the certificate, and who signs (the user shares it later). Needed before build step 4.
+- Whether ₹4,999 is shown as a struck-out price: only if it is a price really charged at some time.
+- The rules for interns who pay to join and then do paid product work (pay, contract, use of the word "internship"). Check with a local adviser before selling.
