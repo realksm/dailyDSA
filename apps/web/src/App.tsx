@@ -39,6 +39,9 @@ export function App() {
   useEffect(() => {
     if (LANDING_ONLY) return;
     if (user === null && !isPublic && path !== "/") {
+      // A referral link: its code is also an invite, so a newcomer can sign up with it (members log in from there).
+      const ref = path === "/certifications" && search.get("ref");
+      if (ref) return navigate(`/signup?code=${encodeURIComponent(ref)}&next=${encodeURIComponent(path + window.location.search)}`, { replace: true });
       navigate(`/login?next=${encodeURIComponent(path + window.location.search)}`, { replace: true });
     }
     // Signed in on login/signup: nothing to do there.

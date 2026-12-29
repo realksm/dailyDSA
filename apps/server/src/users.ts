@@ -43,7 +43,7 @@ export async function createUser(db: Db, u: { email: string; name: string; passw
   }
 }
 
-/** Signup: the invite decides the role; its use is counted in the same transaction (row-locked). */
+/** Signup: the invite decides the role; its use is counted in the same transaction (row-locked). A referral code also says who brought them in. */
 export async function signupWithInvite(pool: pg.Pool, u: { email: string; name: string; password: string; inviteCode: string }): Promise<Me> {
   const hash = await hashPassword(u.password); // slow: do it before taking the lock
   const client = await pool.connect();
@@ -61,7 +61,8 @@ export async function signupWithInvite(pool: pg.Pool, u: { email: string; name: 
     let me: Me;
     try {
       const r = await client.query<Me>(
-        `INSERT INTO users (email, name, password_hash, role, invite_code) VALUES ($1, $2, $3, $4, $5) RETURNING ${ME_COLUMNS}`,
+        `INSERT INTO users (email, name, password_hash, role, invite_code, referred_by)
+         VALUES ($1, $2, $3, $4, $5, (SELECT r.id FROM users r WHERE r.referral_code = $5 AND NOT r.disabled)) RETURNING ${ME_COLUMNS}`,
         [u.email, u.name, hash, code.role, u.inviteCode],
       );
       me = r.rows[0]!;

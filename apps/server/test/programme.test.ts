@@ -5,7 +5,7 @@ import type pg from "pg";
 import request from "supertest";
 import { afterAll, describe, expect, it } from "vitest";
 import { createPool } from "@dailydsa/db";
-import type { Enrolment, ProgrammeView, Role } from "@dailydsa/shared";
+import type { Enrolment, InviteCode, ProgrammeView, Role } from "@dailydsa/shared";
 import { createApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
 import { addDays } from "../src/ist.js";
@@ -38,7 +38,11 @@ async function sandbox(fn: (h: Awaited<ReturnType<typeof harness>>) => Promise<v
 
 async function harness(db: pg.PoolClient) {
   const clock = { t: at(MON) };
-  const app = createApp({ config, pool: db as unknown as pg.Pool, sessionStore: new session.MemoryStore(), mailer: memoryMailer(), now: () => clock.t });
+  // Signup opens its own transaction: inside this one, that is a savepoint.
+  const nested: Record<string, string> = { BEGIN: "SAVEPOINT s", COMMIT: "RELEASE SAVEPOINT s", ROLLBACK: "ROLLBACK TO SAVEPOINT s" };
+  const query = (sql: string, args?: unknown[]) => db.query(nested[sql] ?? sql, args);
+  const asPool = { query, connect: async () => ({ query, release: () => {} }) } as unknown as pg.Pool;
+  const app = createApp({ config, pool: asPool, sessionStore: new session.MemoryStore(), mailer: memoryMailer(), now: () => clock.t });
   const problem = async (kind: "daily" | "track", pattern: string) => {
     const slug = `zz-prog-${Date.now()}-${++seq}`;
     const r = await db.query<{ id: number }>(
@@ -92,7 +96,7 @@ describe.skipIf(!dbUp)("certification programme (needs db + migration 018)", () 
       await db.query("UPDATE site_features SET enabled = false WHERE feature = 'certifications'");
       expect((await m.agent.get("/api/features")).body).toEqual({ certifications: false });
       expect((await m.agent.get("/api/programme")).status).toBe(404);
-      expect((await m.agent.post("/api/programme/referral").send({ code: "abcdefgh" })).status).toBe(404);
+      expect((await m.agent.post("/api/programme/referral").send({ code: "ABCDEFGH" })).status).toBe(404);
       expect(await m.track("two-pointers")).toBe(404);
       expect(await m.hint(first!.slug)).toBe(404);
     }));
@@ -152,7 +156,7 @@ describe.skipIf(!dbUp)("certification programme (needs db + migration 018)", () 
       const v = await m.view();
       expect(v.progress).toEqual({ ladder: 1, practice: 3, activeWeeks: 2 });
       expect(v.enrolment).toEqual({ startsOn: start, endsOn: addDays(start, 84) });
-      expect(v).toMatchObject({ price: 2999, contact: "Write to us" });
+      expect(v).toMatchObject({ price: { list: 4999, now: 2999 }, contact: "Write to us" });
     }));
 
   it("credits the first referral link opened, unless the admin names someone", () =>
@@ -180,5 +184,27 @@ describe.skipIf(!dbUp)("certification programme (needs db + migration 018)", () 
       expect(e2.referral!.by.id).toBe(b.user.id);
       const own = (await admin.agent.post("/api/admin/enrolments").send(enrolBody(a.email, MON))).body as Enrolment;
       expect(own.referral).toBeNull();
+    }));
+
+  it("lets a friend sign up with the referral code, counts them and credits the referrer", () =>
+    sandbox(async ({ db, app, signIn }) => {
+      const admin = await signIn("admin");
+      const a = await signIn();
+      const { code, joined } = (await a.view()).referral;
+      expect(code).toMatch(/^DSA-/);
+      expect(joined).toBe(0);
+      const email = `f${Date.now()}@prog-test.local`;
+      const friend = request.agent(app);
+      const made = await friend.post("/api/auth/signup").send({ email, name: "Friend", password: "whatever123", inviteCode: code });
+      expect(made.body).toMatchObject({ email, role: "solver" });
+      expect((await a.view()).referral.joined).toBe(1);
+      const list = (await admin.agent.get("/api/admin/invites")).body as InviteCode[];
+      expect(list.find((c) => c.code === code)).toMatchObject({ uses: 1, maxUses: 50, referral: true, createdBy: { id: a.user.id } });
+      const e = (await admin.agent.post("/api/admin/enrolments").send(enrolBody(email, MON))).body as Enrolment;
+      expect(e.referral!.by.id).toBe(a.user.id);
+
+      await admin.agent.patch(`/api/admin/invites/${code}`).send({ disabled: true });
+      expect((await request(app).post("/api/auth/signup").send({ email: "x" + email, name: "Late", password: "whatever123", inviteCode: code })).body.error.code).toBe("invalid_invite");
+      expect((await db.query("SELECT 1 FROM users WHERE email = $1", ["x" + email])).rowCount).toBe(0);
     }));
 });

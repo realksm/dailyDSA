@@ -74,11 +74,12 @@ export async function setFlag(db: Db, key: FlagKey, enabled: boolean, by: number
 export async function invites(db: Db, code?: string): Promise<InviteCode[]> {
   const r = await db.query<{
     code: string; role: Role; max_uses: number; uses: number; expires_at: Date | null; disabled: boolean; expired: boolean;
-    created_at: Date; creator_id: number | null; creator_name: string | null;
+    created_at: Date; creator_id: number | null; creator_name: string | null; referral: boolean;
   }>(
     `SELECT i.code, i.role, i.max_uses, i.uses, i.expires_at, i.disabled, i.created_at,
             i.expires_at IS NOT NULL AND i.expires_at <= now() AS expired,
-            u.id AS creator_id, u.name AS creator_name
+            u.id AS creator_id, u.name AS creator_name,
+            EXISTS (SELECT 1 FROM users m WHERE m.referral_code = i.code) AS referral
        FROM invite_codes i LEFT JOIN users u ON u.id = i.created_by
       WHERE $1::text IS NULL OR i.code = $1
       ORDER BY i.created_at DESC, i.code`,
@@ -89,7 +90,7 @@ export async function invites(db: Db, code?: string): Promise<InviteCode[]> {
     return {
       code: x.code, role: x.role, maxUses: x.max_uses, uses: x.uses, expiresAt: iso(x.expires_at), disabled: x.disabled, state,
       createdBy: x.creator_id !== null && x.creator_name !== null ? { id: x.creator_id, name: x.creator_name } : null,
-      createdAt: x.created_at.toISOString(),
+      createdAt: x.created_at.toISOString(), referral: x.referral,
     };
   });
 }

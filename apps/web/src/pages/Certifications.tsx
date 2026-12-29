@@ -60,7 +60,7 @@ function Offer({ v }: { v: ProgrammeView }) {
   const first = v.weeks.find((w) => w.week === 1)!;
   return (
     <section className="card card-pad cert-section">
-      <p className="cert-price">₹{fmtNum(v.price)}</p>
+      <p className="cert-price">₹{fmtNum(v.price.now)} <s><span className="sr-only">Regular price </span>₹{fmtNum(v.price.list)}</s></p>
       <p>Learn eight patterns, practise, pass a final test, and earn a <strong>Certificate of Internship</strong>.</p>
       <h2 style={{ marginTop: 20 }}>What the certificate needs</h2>
       <ul>
@@ -151,7 +151,8 @@ function Referral({ v }: { v: ProgrammeView }) {
       <h2>Bring a friend, get {REFERRAL_PERCENT}%</h2>
       <p>When someone enrols through your link, you get {REFERRAL_PERCENT}% of what they paid, without the tax.</p>
       <p className="cert-link" style={{ margin: "12px 0" }}><code>{link}</code><CopyButton text={link} label="Copy link" /></p>
-      <p className="muted small">They need a dailyDSA account and must open the link before enrolling. If they open links from several people, the first one counts.</p>
+      <p className="muted small">New friends can sign up through it, no other invite needed. If someone opens links from several people, the first one counts.</p>
+      <p style={{ marginTop: 12 }}><strong className="num">{v.referral.joined}</strong> joined with your code · <strong className="num">{v.referral.rewards.filter((r) => r.state !== "void").length}</strong> enrolled</p>
       {v.referral.rewards.length > 0 && (
         <ul className="cert-weeks" style={{ marginTop: 12 }}>
           {v.referral.rewards.map((r) => (

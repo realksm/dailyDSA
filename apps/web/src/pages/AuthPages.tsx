@@ -202,6 +202,7 @@ export function Signup() {
   const { setUser } = useAuth();
   const { search, navigate } = useRouter();
   const fromLink = linkCode(search.get("code"));
+  const next = search.get("next");
   const [form, setForm] = useState({ name: "", email: "", password: "", inviteCode: fromLink ?? "" });
   const [editCode, setEditCode] = useState(!fromLink);
   const [joined, setJoined] = useState(false);
@@ -220,7 +221,7 @@ export function Signup() {
     <AuthLayout
       title="Create your account"
       sub={editCode ? "dailyDSA is a small, invite-only group. Your code is in the message your invite came with." : "You're invited. Pick a name and you're in."}
-      foot={<>Already have an account? <Link to="/login">Log in</Link></>}
+      foot={<>Already have an account? <Link to={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}>Log in</Link></>}
       aside="signup"
       celebrate={celebrate}
     >
@@ -229,7 +230,7 @@ export function Signup() {
         setJoined(true);
         await celebrate.current?.();
         setUser(me);
-        navigate("/", { replace: true });
+        navigate(safeNext(next), { replace: true });
       })}>
         {f.topErr && <Notice>{f.topErr}</Notice>}
         {editCode ? (

@@ -258,7 +258,7 @@ export interface SiteFeatures {
 
 /** GET /api/programme (404 while the Certifications switch is off). */
 export interface ProgrammeView {
-  price: number;
+  price: { list: number; now: number };
   /** How to pay (PROGRAMME_CONTACT); null = enrolment isn't open yet. */
   contact: string | null;
   /** `endsOn`: the first day the 12 weeks are over. */
@@ -278,13 +278,18 @@ export interface ProgrammeView {
   /** Out of PROGRAMME.*; practice and active weeks count from the start day. */
   progress: { ladder: number; practice: number; activeWeeks: number };
   referral: {
+    /** Also an invite code: friends can sign up with it. */
     code: string;
+    /** Accounts made with it. */
+    joined: number;
     rewards: { id: number; enrolledOn: string; amountInr: number; state: NonNullable<Enrolment["referral"]>["state"] }[];
   };
 }
 
 /** Price of the certification programme in whole rupees (PLAN §16.6). */
 export const PROGRAMME_PRICE_INR = { list: 4999, now: 2999 };
+/** Sign-ups one member's referral code allows; an admin can change it per code (Admin → Invite codes). */
+export const REFERRAL_SIGNUPS = 50;
 /** Share of the amount paid, without tax, that goes to the member who referred the buyer. */
 export const REFERRAL_PERCENT = 20;
 /** Days the reward waits after the payment or the start, whichever is later. 0 while there is no refund rule. */
@@ -471,6 +476,8 @@ export interface InviteCode {
   state: InviteState;
   createdBy: { id: number; name: string } | null;
   createdAt: string;
+  /** A member's referral code (createdBy is that member). */
+  referral: boolean;
 }
 
 /** GET /api/admin/problems (admin, setter): the whole bank, for pinning and overview. */

@@ -1,10 +1,10 @@
 // The certification programme as a member sees it (PLAN §16): weeks at their own pace, progress on the
 // requirements, and referral links.
-import { randomBytes } from "node:crypto";
 import type pg from "pg";
-import { PROGRAMME, PROGRAMME_PRICE_INR, type ProgrammeView } from "@dailydsa/shared";
+import { PROGRAMME, PROGRAMME_PRICE_INR, REFERRAL_SIGNUPS, type ProgrammeView } from "@dailydsa/shared";
 import { enrolments } from "./enrolments.js";
 import { addDays } from "./ist.js";
+import { createInvite } from "./users.js";
 
 type Db = pg.Pool | pg.PoolClient;
 
@@ -50,7 +50,7 @@ export async function programmeView(db: Db, o: { userId: number; today: string; 
     [o.userId, startsOn],
   );
   return {
-    price: PROGRAMME_PRICE_INR.now,
+    price: PROGRAMME_PRICE_INR,
     contact: o.contact,
     enrolment: startsOn ? { startsOn, endsOn: addDays(startsOn, 7 * PROGRAMME.weeks) } : null,
     weeks: w.rows.map((x) => ({
@@ -62,17 +62,20 @@ export async function programmeView(db: Db, o: { userId: number; today: string; 
       practice: p.rows[0]!.practice,
       activeWeeks: p.rows[0]!.active,
     },
-    referral: { code: await referralCode(db, o.userId), rewards: await rewards(db, o.userId, o.today) },
+    referral: { ...(await referralCode(db, o.userId)), rewards: await rewards(db, o.userId, o.today) },
   };
 }
 
-/** The member's own code, made on first use. */
-async function referralCode(db: Db, userId: number): Promise<string> {
-  const r = await db.query<{ referral_code: string }>(
-    "UPDATE users SET referral_code = coalesce(referral_code, $2) WHERE id = $1 RETURNING referral_code",
-    [userId, randomBytes(6).toString("base64url")],
-  );
-  return r.rows[0]!.referral_code;
+/** The member's own code, made on first use: an invite code for solvers, counted by its uses. */
+async function referralCode(db: Db, userId: number): Promise<{ code: string; joined: number }> {
+  const find = async () =>
+    (await db.query<{ code: string; joined: number }>("SELECT i.code, i.uses AS joined FROM users u JOIN invite_codes i ON i.code = u.referral_code WHERE u.id = $1", [userId])).rows[0];
+  const have = await find();
+  if (have) return have;
+  const { code } = await createInvite(db, { maxUses: REFERRAL_SIGNUPS, role: "solver", createdBy: userId });
+  const r = await db.query("UPDATE users SET referral_code = $2 WHERE id = $1 AND referral_code IS NULL", [userId, code]);
+  if (!r.rowCount) await db.query("DELETE FROM invite_codes WHERE code = $1", [code]); // another request made one first
+  return (await find())!;
 }
 
 /** Without the buyer's name: who bought is between them and the site. */

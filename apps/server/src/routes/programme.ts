@@ -8,7 +8,7 @@ import { notFound, parse } from "../errors.js";
 import { istDate } from "../ist.js";
 import { certificationsOn, claimReferral, programmeView } from "../programme.js";
 
-const ReferralBody = z.object({ code: z.string().regex(/^[A-Za-z0-9_-]{4,32}$/, "Not a referral code.") });
+const ReferralBody = z.object({ code: z.string().trim().toUpperCase().min(1).max(64) });
 
 export function programmeRoutes({ pool, now, contact }: { pool: pg.Pool; now: () => Date; contact: string | null }): Router {
   const r = Router();

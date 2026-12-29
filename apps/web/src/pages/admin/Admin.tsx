@@ -439,7 +439,7 @@ function InvitesTab() {
                     </span>
                   </td>
                   <td><span className={`badge ${STATE_TONE[c.state]}`}>{STATE_LABEL[c.state]}</span></td>
-                  <td className="small">{c.role}</td>
+                  <td className="small">{c.referral ? "referral" : c.role}</td>
                   <td className="r num">{c.uses} / {c.maxUses}</td>
                   <td className="small muted nowrap">{c.expiresAt ? fmtStamp(c.expiresAt) : "Never"}</td>
                   <td className="small muted nowrap">{fmtStamp(c.createdAt)}{c.createdBy && ` · ${c.createdBy.name}`}</td>

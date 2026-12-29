@@ -1376,6 +1376,7 @@ span.lesson-rung[data-open] { color: var(--text); font-weight: 600; }
 .cert-grid > * { min-width: 0; }
 .cert-section h2 { font-size: 20px; margin-bottom: 12px; }
 .cert-price { font: 700 40px/1 var(--display); margin-bottom: 8px; }
+.cert-price s { font: 500 18px var(--font); color: var(--muted); }
 .cert-weeks { list-style: none; margin: 0; padding: 0; }
 .cert-weeks li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
 .cert-weeks li:first-child { border-top: 0; }
