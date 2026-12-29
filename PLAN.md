@@ -383,6 +383,10 @@ A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of
 ### 16.6 Payment
 - **Price:** ₹4,999, discounted to ₹2,999.
 - **First version:** the page explains how to pay, and an admin marks the member as paid (amount, date, reference). The site handles no card data.
+- **Referrals:** a member who brings in a buyer gets 20% of what the buyer actually paid, in whole rupees rounded down (₹599 on ₹2,999), paid outside the site.
+  - One level only: nothing is earned on people the buyer brings in later. No self-referral.
+  - Payable 7 days after the payment or the start, whichever is later, so a refund comes first. A cancelled enrolment pays nothing.
+  - An admin enters the referrer's email when enrolling and marks the reward paid. Step 2 adds a personal link on the Certifications tab, and the member's list of rewards.
 - **Later:** online payment, after go-live. It creates the same enrolment record, so nothing else changes.
 
 ### 16.7 Certificate and checking it
@@ -401,14 +405,15 @@ A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of
 
 ### 16.10 Build order
 1. Enrolments, admin tab, mark as paid, feature switch (done 2026-12-29)
-2. Certifications tab, own-pace weeks, progress, free trial, sample
+2. Certifications tab, own-pace weeks, progress, free trial, sample, referral link (admin side done 2026-12-29)
 3. Final test
 4. Review, certificate page, PDF
 5. Extension (part 2)
 6. Online payment
 
 ### 16.11 To decide
-- The refund rule.
+- The refund rule (the 7-day hold on referral rewards assumes a 7-day refund).
+- Tax on referral rewards and what to tell referrers: ask the same adviser.
 - The registered business name for the certificate, and who signs (the user shares it later). Needed before build step 4.
 - Whether ₹4,999 is shown as a struck-out price: only if it is a price really charged at some time.
 - The rules for interns who pay to join and then do paid product work (pay, contract, use of the word "internship"). Check with a local adviser before selling.

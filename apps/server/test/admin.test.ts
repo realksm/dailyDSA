@@ -144,6 +144,37 @@ describe.skipIf(!dbUp)("admin API", () => {
       expect((await post()).status).toBe(404);
     }));
 
+  it("gives the referrer 20% of what was paid, once, after the hold, unless cancelled", () =>
+    sandbox(async (db) => {
+      const clock = { t: at(MON) };
+      const { signIn } = harness(db, clock);
+      const admin = await signIn("admin");
+      const [friend, buyer, buyer2] = [await signIn("solver"), await signIn("solver"), await signIn("solver")];
+      const enrol = (email: string, referredBy?: string) =>
+        admin.agent.post("/api/admin/enrolments").send({ email, startsOn: addDays(MON, 2), amountInr: 2999, paidOn: MON, reference: "x", referredBy });
+      const pay = (id: number) => admin.agent.post(`/api/admin/enrolments/${id}/referral-paid`).send({ reference: "UPI 9" });
+
+      expect((await enrol(buyer.email, "nobody@admin-test.local")).body.error.code).toBe("no_referrer");
+      expect((await enrol(buyer.email, buyer.email)).body.error.code).toBe("self_referral");
+      const one = (await enrol(buyer.email, friend.email)).body as Enrolment;
+      expect(one.referral).toMatchObject({ by: { id: friend.user.id }, amountInr: 599, payableFrom: addDays(MON, 9), state: "waiting", paid: null });
+      const two = (await enrol(buyer2.email, friend.email)).body as Enrolment;
+      const none = (await enrol(friend.email)).body as Enrolment;
+      expect(none.referral).toBeNull();
+
+      clock.t = at(addDays(MON, 8));
+      expect((await pay(one.id)).body.error.code).toBe("not_due");
+      clock.t = at(addDays(MON, 9));
+      expect((await friend.agent.post(`/api/admin/enrolments/${one.id}/referral-paid`).send({ reference: "me" })).status).toBe(403);
+      expect((await pay(one.id)).body.referral).toMatchObject({ state: "paid", paid: { reference: "UPI 9" } });
+      expect((await pay(one.id)).status).toBe(409); // never twice
+      expect((await pay(none.id)).status).toBe(409);
+
+      const cancelled = await admin.agent.post(`/api/admin/enrolments/${two.id}/cancel`).send({ reason: "Refunded" });
+      expect(cancelled.body.referral.state).toBe("void");
+      expect((await pay(two.id)).status).toBe(409);
+    }));
+
   it("changes roles, disables accounts and resets passwords, but never your own", () =>
     sandbox(async (db) => {
       const { app, signIn } = harness(db, { t: at(MON) });

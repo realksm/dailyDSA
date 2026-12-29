@@ -164,6 +164,7 @@ export const api = {
     enrolments: () => call<Enrolment[]>("GET", "/admin/enrolments"),
     enrol: (body: EnrolRequest) => call<Enrolment>("POST", "/admin/enrolments", body),
     cancelEnrolment: (id: number, reason: string) => call<Enrolment>("POST", `/admin/enrolments/${id}/cancel`, { reason }),
+    payReferral: (id: number, reference: string) => call<Enrolment>("POST", `/admin/enrolments/${id}/referral-paid`, { reference }),
     features: () => call<FeatureFlags>("GET", "/admin/features"),
     setFeature: (key: string, enabled: boolean) => call<FeatureFlags>("PATCH", `/admin/features/${enc(key)}`, { enabled }),
     problems: () => call<StaffProblem[]>("GET", "/admin/problems"),

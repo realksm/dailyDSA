@@ -10,7 +10,7 @@ import {
   unpinDay, unscheduleWeek, updateInvite, updateUser,
 } from "../admin.js";
 import { me, requireRole } from "../auth.js";
-import { cancelEnrolment, enrol, enrolments } from "../enrolments.js";
+import { cancelEnrolment, enrol, enrolments, payReferral } from "../enrolments.js";
 import { badRequest, conflict, HttpError, notFound, parse } from "../errors.js";
 import { addDays, isDay, isoWeekday, istDate } from "../ist.js";
 import { createInvite, randomPassword, revokeSessions, setPassword } from "../users.js";
@@ -39,7 +39,9 @@ const EnrolBody = z.object({
   amountInr: z.number().int().min(0).max(1_000_000),
   paidOn: Day,
   reference: z.string().trim().min(1, "Add the payment reference.").max(200),
+  referredBy: z.string().trim().min(3).max(254).optional(),
 });
+const ReferralPaidBody = z.object({ reference: z.string().trim().min(1, "Add the payment reference.").max(200) });
 const CancelBody = z.object({ reason: z.string().trim().min(1, "Say why.").max(500) });
 const PinBody = z.object({ slug: Slug });
 const WeekBody = z.object({ pattern: Slug });
@@ -118,22 +120,31 @@ export function adminRoutes({ pool, now, aiConfigured }: { pool: pg.Pool; now: (
   // ───────────── enrolments in the certification programme (admin, PLAN §16) ─────────────
 
   r.get("/admin/enrolments", admin, async (_req, res) => {
-    res.json(await enrolments(pool));
+    res.json(await enrolments(pool, today()));
   });
 
   r.post("/admin/enrolments", admin, async (req, res) => {
     const body = parse(EnrolBody, req.body);
     if (body.paidOn > today()) throw badRequest("The payment date is in the future.", "future_payment");
-    const made = await enrol(pool, body, me(req).id);
+    const made = await enrol(pool, body, me(req).id, today());
     if (made === "no_user") throw notFound("No active account with this email. They need to sign up first.");
     if (made === "enrolled") throw conflict("This member is already enrolled.", "already_enrolled");
+    if (made === "no_referrer") throw badRequest("No active account with the referrer's email.", "no_referrer");
+    if (made === "self_referral") throw badRequest("Members can't refer themselves.", "self_referral");
     res.status(201).json(made);
+  });
+
+  r.post("/admin/enrolments/:id/referral-paid", admin, async (req, res) => {
+    const id = parse(Id, req.params.id);
+    const done = await payReferral(pool, id, parse(ReferralPaidBody, req.body).reference, me(req).id, today());
+    if (!done) throw conflict("There is no referral reward due on this enrolment.", "not_due");
+    res.json(done);
   });
 
   /** Refunds are paid outside the site; the row stays as a record. */
   r.post("/admin/enrolments/:id/cancel", admin, async (req, res) => {
     const id = parse(Id, req.params.id);
-    const done = await cancelEnrolment(pool, id, parse(CancelBody, req.body).reason, me(req).id);
+    const done = await cancelEnrolment(pool, id, parse(CancelBody, req.body).reason, me(req).id, today());
     if (!done) throw notFound("No running enrolment with this id.");
     res.json(done);
   });

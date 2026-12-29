@@ -250,6 +250,12 @@ export const COACH_MAX_MESSAGE = 1000;
 
 /** Price of the certification programme in whole rupees (PLAN §16.6). */
 export const PROGRAMME_PRICE_INR = { list: 4999, now: 2999 };
+/** Share of the amount paid that goes to the member who referred the buyer. */
+export const REFERRAL_PERCENT = 20;
+/** The reward is payable this many days after the payment or the start, whichever is later, so a refund comes first. */
+export const REFERRAL_HOLD_DAYS = 7;
+/** Whole rupees, rounded down. */
+export const referralReward = (amountInr: number) => Math.floor((amountInr * REFERRAL_PERCENT) / 100);
 
 /** GET /api/admin/enrolments (admin): running ones first, then cancelled ones. */
 export interface Enrolment {
@@ -263,6 +269,15 @@ export interface Enrolment {
   createdAt: string;
   createdBy: { id: number; name: string } | null;
   cancelled: { at: string; reason: string } | null;
+  referral: {
+    by: { id: number; name: string; email: string };
+    amountInr: number;
+    /** First IST day it can be paid. */
+    payableFrom: string;
+    /** "void": the enrolment was cancelled before the reward was paid. */
+    state: "waiting" | "due" | "paid" | "void";
+    paid: { at: string; reference: string } | null;
+  } | null;
 }
 
 /** POST /api/admin/enrolments: a member has paid (outside the site). */
@@ -272,6 +287,8 @@ export interface EnrolRequest {
   amountInr: number;
   paidOn: string;
   reference: string;
+  /** Email of the member who brought them in. */
+  referredBy?: string;
 }
 
 /** One switch on GET /api/admin/features (admin); PATCH /api/admin/features/:key {enabled} flips it. */
