@@ -24,6 +24,8 @@ const env = z.object({
   SMTP_URL: z.string().optional(),
   /** Questions a member may ask the AI coach per problem and day (PLAN §14.3). */
   COACH_MESSAGES_PER_DAY: z.coerce.number().int().positive().default(30),
+  /** How to pay for the certification programme, shown to members, e.g. "Pay by UPI to x@bank, then write to y@z". Unset = enrolment isn't open. */
+  PROGRAMME_CONTACT: z.string().trim().max(500).optional(),
   MAIL_FROM: z.string().default("dailyDSA <no-reply@localhost>"),
 });
 
@@ -40,6 +42,7 @@ export interface Config {
   smtpUrl?: string;
   mailFrom: string;
   coachPerDay: number;
+  programmeContact: string | null;
 }
 
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
@@ -63,5 +66,6 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     ...(e.SMTP_URL ? { smtpUrl: e.SMTP_URL } : {}),
     mailFrom: e.MAIL_FROM,
     coachPerDay: e.COACH_MESSAGES_PER_DAY,
+    programmeContact: e.PROGRAMME_CONTACT || null,
   };
 }

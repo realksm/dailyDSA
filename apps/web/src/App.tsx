@@ -10,6 +10,7 @@ import { usePhone } from "./phone";
 import { Link, match, NavLink, useRouter } from "./router";
 import { Account } from "./pages/Account";
 import { Admin } from "./pages/admin/Admin";
+import { CertificationsPage, useSiteFeatures } from "./pages/Certifications";
 import { Archive } from "./pages/Archive";
 import { ForgotPassword, Login, ResetPassword, Signup } from "./pages/AuthPages";
 import { HistoryPage } from "./pages/History";
@@ -95,6 +96,7 @@ function Routes(): ReactNode {
   if (phone) {
     if (match("/", path) || match("/tracks", path)) return <PhoneToday />;
     if ((m = match("/tracks/:pattern", path))) return <TrackPage key={m.pattern} pattern={m.pattern!} phone />;
+    if (match("/certifications", path)) return <CertificationsPage />;
     if (match("/account", path)) return <Account />;
     if (path.startsWith("/p/") || ["/archive", "/history", "/admin"].some((p) => path === p || path.startsWith(`${p}/`)) || path.startsWith("/submissions/")) return <LaptopOnly />;
     return <NotFound />;
@@ -102,6 +104,7 @@ function Routes(): ReactNode {
   if (match("/", path)) return <Today />;
   if (match("/archive", path)) return <Archive />;
   if ((m = match("/p/:slug", path))) return <ProblemPage key={m.slug} slug={m.slug!} />;
+  if (match("/certifications", path)) return <CertificationsPage />;
   if (match("/tracks", path)) return <TracksPage />;
   if ((m = match("/tracks/:pattern", path))) return <TrackPage key={m.pattern} pattern={m.pattern!} />;
   if (match("/history", path)) return <HistoryPage />;
@@ -128,6 +131,7 @@ function NotFound() {
 
 function TopBar() {
   const me = useMe();
+  const features = useSiteFeatures();
   const { logout } = useAuth();
   const [leaving, setLeaving] = useState(false);
   const phone = usePhone();
@@ -160,6 +164,7 @@ function TopBar() {
         <NavLink to="/" exact>Today</NavLink>
         <NavLink to="/archive">Archive</NavLink>
         <NavLink to="/tracks">Tracks</NavLink>
+        {features?.certifications && <NavLink to="/certifications">Certifications</NavLink>}
         <NavLink to="/history">History</NavLink>
         {isStaff(me) && <NavLink to="/admin">Admin</NavLink>}
       </nav>

@@ -7,7 +7,7 @@ type Db = pg.Pool | pg.PoolClient;
 
 const referralPayableFrom = (paidOn: string, startsOn: string) => addDays(paidOn > startsOn ? paidOn : startsOn, REFERRAL_HOLD_DAYS);
 
-export async function enrolments(db: Db, today: string, id?: number): Promise<Enrolment[]> {
+export async function enrolments(db: Db, today: string, only: { id?: number; referrer?: number } = {}): Promise<Enrolment[]> {
   const r = await db.query<{
     id: number; user_id: number; name: string; email: string; starts_on: string; amount_inr: number; tax_inr: number; paid_on: string; reference: string;
     created_at: Date; by_id: number | null; by_name: string | null; cancelled_at: Date | null; cancel_reason: string | null;
@@ -17,9 +17,9 @@ export async function enrolments(db: Db, today: string, id?: number): Promise<En
             b.id AS by_id, b.name AS by_name, e.cancelled_at, e.cancel_reason,
             f.id AS ref_id, f.name AS ref_name, f.email::text AS ref_email, e.referral_inr, e.referral_paid_at, e.referral_reference
        FROM enrolments e JOIN users u ON u.id = e.user_id LEFT JOIN users b ON b.id = e.created_by LEFT JOIN users f ON f.id = e.referred_by
-      WHERE $1::int IS NULL OR e.id = $1
+      WHERE ($1::int IS NULL OR e.id = $1) AND ($2::int IS NULL OR e.referred_by = $2)
       ORDER BY e.cancelled_at IS NOT NULL, e.starts_on DESC, e.id DESC`,
-    [id ?? null],
+    [only.id ?? null, only.referrer ?? null],
   );
   return r.rows.map((e) => {
     const payableFrom = referralPayableFrom(e.paid_on, e.starts_on);
@@ -38,9 +38,9 @@ export async function enrolments(db: Db, today: string, id?: number): Promise<En
 
 /** "no_user" also for a disabled account; "enrolled" when the member already has a running enrolment. */
 export async function enrol(db: Db, o: EnrolRequest, by: number, today: string): Promise<Enrolment | "no_user" | "enrolled" | "no_referrer" | "self_referral"> {
-  const u = await db.query<{ id: number }>("SELECT id FROM users WHERE email = $1 AND NOT disabled", [o.email]);
+  const u = await db.query<{ id: number; referred_by: number | null }>("SELECT u.id, r.id AS referred_by FROM users u LEFT JOIN users r ON r.id = u.referred_by AND NOT r.disabled WHERE u.email = $1 AND NOT u.disabled", [o.email]);
   if (!u.rows[0]) return "no_user";
-  let referrer: number | null = null;
+  let referrer = u.rows[0].referred_by; // from a referral link; an email from the admin goes first
   if (o.referredBy) {
     const f = await db.query<{ id: number }>("SELECT id FROM users WHERE email = $1 AND NOT disabled", [o.referredBy]);
     if (!f.rows[0]) return "no_referrer";
@@ -52,7 +52,7 @@ export async function enrol(db: Db, o: EnrolRequest, by: number, today: string):
      ON CONFLICT (user_id) WHERE cancelled_at IS NULL DO NOTHING RETURNING id`,
     [u.rows[0].id, o.startsOn, o.amountInr, o.paidOn, o.reference, by, referrer, referrer === null ? null : referralReward(o.amountInr, o.taxInr), o.taxInr],
   );
-  return r.rows[0] ? (await enrolments(db, today, r.rows[0].id))[0]! : "enrolled";
+  return r.rows[0] ? (await enrolments(db, today, { id: r.rows[0].id }))[0]! : "enrolled";
 }
 
 /** Undefined when there is no running enrolment with this id. */
@@ -61,7 +61,7 @@ export async function cancelEnrolment(db: Db, id: number, reason: string, by: nu
     "UPDATE enrolments SET cancelled_at = now(), cancelled_by = $2, cancel_reason = $3 WHERE id = $1 AND cancelled_at IS NULL",
     [id, by, reason],
   );
-  return r.rowCount ? (await enrolments(db, today, id))[0] : undefined;
+  return r.rowCount ? (await enrolments(db, today, { id }))[0] : undefined;
 }
 
 /** Records that the referrer was paid, outside the site. Undefined unless the reward is due now. */
@@ -72,5 +72,5 @@ export async function payReferral(db: Db, id: number, reference: string, by: num
         AND GREATEST(paid_on, starts_on) + $4::int <= $5::date`,
     [id, by, reference, REFERRAL_HOLD_DAYS, today],
   );
-  return r.rowCount ? (await enrolments(db, today, id))[0] : undefined;
+  return r.rowCount ? (await enrolments(db, today, { id }))[0] : undefined;
 }

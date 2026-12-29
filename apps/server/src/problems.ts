@@ -3,21 +3,24 @@ import type pg from "pg";
 import { readSamples, type StoredTest } from "@dailydsa/judge";
 import { LANGS, editorTemplate, type InputSpec, type Lang, type ProblemKind, type ProblemView, type Role, type TimeLimits } from "@dailydsa/shared";
 
+import { programmeOpens } from "./programme.js";
+
 type Db = pg.Pool | pg.PoolClient;
 
 /** Setters and admins see every problem (to check it before it goes out). */
 export const seesAllProblems = (role: Role) => role === "admin" || role === "setter";
 
 /**
- * SQL condition: problem `p` is open to solvers on IST day `$day`. A daily problem once it was
+ * SQL condition: problem `p` is open to member `user` on IST day `day`. A daily problem once it was
  * the daily on a day up to today (so future pins stay secret); a track problem once its ladder day
- * (Monday + position − 1) of any week its track ran has come. Retired problems stay open: the
+ * (Monday + position − 1) of any week its track ran has come, or once their certification programme opens its track. Retired problems stay open: the
  * archive and history still link to them.
  */
-export const openToSolvers = (day: string) => `(
+export const openToSolvers = (day: string, user: string) => `(
   EXISTS (SELECT 1 FROM daily_schedule d WHERE d.problem_id = p.id AND d.day <= ${day}::date)
   OR EXISTS (SELECT 1 FROM track_problems tp JOIN track_weeks w ON w.track_id = tp.track_id
-              WHERE tp.problem_id = p.id AND w.week_start + (tp.position - 1) <= ${day}::date))`;
+              WHERE tp.problem_id = p.id AND w.week_start + (tp.position - 1) <= ${day}::date)
+  OR EXISTS (SELECT 1 FROM track_problems tp WHERE tp.problem_id = p.id AND ${programmeOpens("tp.track_id", day, user)}))`;
 
 interface Row {
   id: number;
@@ -89,7 +92,7 @@ export async function problemView(
        LEFT JOIN patterns pt ON pt.slug = p.pattern_slug
        LEFT JOIN user_problems up ON up.problem_id = p.id AND up.user_id = $3
        LEFT JOIN track_problems tp ON tp.problem_id = p.id
-      WHERE p.slug = $1 AND ($4 OR ${openToSolvers("$2")})`,
+      WHERE p.slug = $1 AND ($4 OR ${openToSolvers("$2", "$3")})`,
     [o.slug, o.today, o.user.id, seesAllProblems(o.user.role)],
   );
   const x = r.rows[0];

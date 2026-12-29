@@ -2,7 +2,7 @@
 // server's { error: { code, message, details } } body (packages/shared/src/api.ts).
 import type {
   AdminUser, DailyArchive, DailyEntry, DailyToday, History, InviteCode, Lang, LessonRead, Me, MeSettings, MeStreak, PasswordResetByAdmin,
-  CoachRequest, CoachView, Enrolment, EnrolRequest, ExplainEventName, FeatureFlags, ProblemView, Role, Schedule, Solutions, ScheduleDay, StaffProblem, StaffTrack, SubmissionKind, SubmissionList,
+  CoachRequest, CoachView, Enrolment, EnrolRequest, ExplainEventName, FeatureFlags, ProblemView, ProgrammeView, Role, Schedule, Solutions, ScheduleDay, StaffProblem, StaffTrack, SiteFeatures, SubmissionKind, SubmissionList,
   SubmissionQueued, SubmissionView, TrackLibrary, TrackView, TrackWeek, WeeklyRecap,
 } from "@dailydsa/shared";
 
@@ -145,6 +145,11 @@ export const api = {
   history: () => call<History>("GET", "/history"),
   coach: (slug: string) => call<CoachView>("GET", `/problems/${enc(slug)}/coach`),
   takeHint: (slug: string, level: number) => call<ProblemView>("POST", `/problems/${enc(slug)}/hints`, { level }),
+
+  // certifications
+  features: () => call<SiteFeatures>("GET", "/features"),
+  programme: () => call<ProgrammeView>("GET", "/programme"),
+  claimReferral: (code: string) => call<void>("POST", "/programme/referral", { code }),
 
   // tracks
   tracks: () => call<TrackLibrary>("GET", "/tracks"),

@@ -18,7 +18,7 @@ export async function solutionsAccess(
     `SELECT p.id, (up.solved_at IS NOT NULL OR up.solutions_unlocked_at IS NOT NULL) IS TRUE AS open
        FROM problems p
        LEFT JOIN user_problems up ON up.problem_id = p.id AND up.user_id = $3
-      WHERE p.slug = $1 AND ($4 OR ${openToSolvers("$2")})`,
+      WHERE p.slug = $1 AND ($4 OR ${openToSolvers("$2", "$3")})`,
     [o.slug, o.today, o.user.id, seesAllProblems(o.user.role)],
   );
   return r.rows[0];

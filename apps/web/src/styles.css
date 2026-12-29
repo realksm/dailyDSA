@@ -1370,3 +1370,23 @@ span.lesson-rung[data-open] { color: var(--text); font-weight: 600; }
 .code-fold:hover { color: var(--text); }
 .code-fold .icon { width: 14px; height: 14px; transform: rotate(-90deg); }
 .code-fold[aria-expanded="true"] .icon { transform: none; }
+
+/* Certifications (PLAN §16) */
+.cert-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 24px; align-items: start; }
+.cert-grid > * { min-width: 0; }
+.cert-section h2 { font-size: 20px; margin-bottom: 12px; }
+.cert-price { font: 700 40px/1 var(--display); margin-bottom: 8px; }
+.cert-weeks { list-style: none; margin: 0; padding: 0; }
+.cert-weeks li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.cert-weeks li:first-child { border-top: 0; }
+.cert-weeks .when { width: 84px; flex: none; color: var(--muted); font-size: 13px; }
+.cert-weeks .what { flex: 1; min-width: 0; }
+.cert-reqs { display: flex; flex-direction: column; gap: 14px; }
+.cert-reqs progress { display: block; width: 100%; height: 8px; margin-top: 6px; accent-color: var(--primary); }
+.cert-reqs .row { justify-content: space-between; }
+.cert-paper { position: relative; overflow: hidden; padding: 32px 24px; text-align: center; border: 2px solid var(--ink); border-radius: var(--r); background: var(--surface); }
+.cert-paper h3 { font: 700 26px/1.15 var(--display); margin: 4px 0 16px; }
+.cert-paper .name { font: 700 22px var(--display); margin: 6px 0; }
+.cert-mark { position: absolute; inset: 0; display: grid; place-items: center; font: 800 72px var(--display); letter-spacing: 0.08em; color: var(--bad); opacity: 0.16; transform: rotate(-18deg); pointer-events: none; }
+.cert-link { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.cert-link code { overflow-wrap: anywhere; }

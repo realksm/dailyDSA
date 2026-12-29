@@ -378,6 +378,8 @@ A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of
 ### 16.5 Certifications tab
 - **Everyone:** what the programme is, price, requirements, a **sample certificate** (marked SAMPLE, with a made-up name) and the **free trial**: week 1 in full. Solves from the trial count after enrolling.
 - **Enrolled:** current week, progress on each requirement, the final test, and the certificate once issued.
+- **How to pay** comes from `PROGRAMME_CONTACT` in the server's env. Without it, the page says enrolment isn't open yet.
+- The price is shown as ₹2,999 only, until the ₹4,999 question in 16.11 is settled.
 - Its switch is on Admin → Features (starts off). When off, the tab and enrolment are hidden; certificates already issued can still be checked.
 
 ### 16.6 Payment
@@ -386,7 +388,7 @@ A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of
 - **Referrals:** a member who brings in a buyer gets 20% of what the buyer paid without the tax in it, in whole rupees rounded down, paid outside the site. The admin enters the tax when enrolling (₹0 if none was charged).
   - One level only: nothing is earned on people the buyer brings in later. No self-referral.
   - Payable from the payment or the start, whichever is later. A cancelled enrolment pays nothing.
-  - An admin enters the referrer's email when enrolling and marks the reward paid. Step 2 adds a personal link on the Certifications tab, and the member's list of rewards.
+  - An admin enters the referrer's email when enrolling and marks the reward paid. Each member has a personal link on the Certifications tab: the first link a buyer opens before enrolling is credited, unless the admin enters someone else. The tab lists the member's rewards without the buyer's name.
 - **Later:** online payment, after go-live. It creates the same enrolment record, so nothing else changes.
 
 ### 16.7 Certificate and checking it
@@ -405,13 +407,14 @@ A paid 12-week DSA internship on the site. Finishing it earns a **Certificate of
 
 ### 16.10 Build order
 1. Enrolments, admin tab, mark as paid, feature switch (done 2026-12-29)
-2. Certifications tab, own-pace weeks, progress, free trial, sample, referral link (admin side done 2026-12-29)
+2. Certifications tab, own-pace weeks, progress, free trial, sample, referral link (done 2026-12-29)
 3. Final test
 4. Review, certificate page, PDF
 5. Extension (part 2)
 6. Online payment
 
 ### 16.11 To decide
+- Sign-up needs an invite code, so a referral link only works for someone who has one. Let referral links open sign-up, or keep giving out codes?
 - The refund rule: none for now (user, 2026-12-29), so the page says nothing about refunds. If one comes, set `REFERRAL_HOLD_DAYS` to match.
 - Tax on referral rewards and what to tell referrers: ask the same adviser.
 - The registered business name for the certificate, and who signs (the user shares it later). Needed before build step 4.

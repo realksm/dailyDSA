@@ -248,6 +248,41 @@ export interface CoachDone {
 }
 export const COACH_MAX_MESSAGE = 1000;
 
+/** What a certificate needs (PLAN §16.3). */
+export const PROGRAMME = { weeks: 12, trackWeeks: 8, ladderSize: 5, ladder: 40, practice: 15, activeWeeks: 10 };
+
+/** GET /api/features: optional tabs that are switched on. */
+export interface SiteFeatures {
+  certifications: boolean;
+}
+
+/** GET /api/programme (404 while the Certifications switch is off). */
+export interface ProgrammeView {
+  price: number;
+  /** How to pay (PROGRAMME_CONTACT); null = enrolment isn't open yet. */
+  contact: string | null;
+  /** `endsOn`: the first day the 12 weeks are over. */
+  enrolment: { startsOn: string; endsOn: string } | null;
+  weeks: {
+    week: number;
+    pattern: { slug: string; name: string };
+    /** Its track is written. */
+    ready: boolean;
+    open: boolean;
+    /** Enrolled members only, while it isn't open. */
+    opensOn: string | null;
+    /** Solved without opening the solution first. */
+    solved: number;
+    total: number;
+  }[];
+  /** Out of PROGRAMME.*; practice and active weeks count from the start day. */
+  progress: { ladder: number; practice: number; activeWeeks: number };
+  referral: {
+    code: string;
+    rewards: { id: number; enrolledOn: string; amountInr: number; state: NonNullable<Enrolment["referral"]>["state"] }[];
+  };
+}
+
 /** Price of the certification programme in whole rupees (PLAN §16.6). */
 export const PROGRAMME_PRICE_INR = { list: 4999, now: 2999 };
 /** Share of the amount paid, without tax, that goes to the member who referred the buyer. */
@@ -290,7 +325,7 @@ export interface EnrolRequest {
   taxInr: number;
   paidOn: string;
   reference: string;
-  /** Email of the member who brought them in. */
+  /** Email of the member who brought them in; without it, whoever's referral link they opened first. */
   referredBy?: string;
 }
 

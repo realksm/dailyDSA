@@ -16,6 +16,7 @@ import { coachRoutes } from "./routes/coach.js";
 import { explainRoutes } from "./routes/explain.js";
 import { healthRoutes } from "./routes/health.js";
 import { historyRoutes } from "./routes/history.js";
+import { programmeRoutes } from "./routes/programme.js";
 import { problemRoutes } from "./routes/problems.js";
 import { submissionRoutes } from "./routes/submissions.js";
 import { trackRoutes } from "./routes/tracks.js";
@@ -74,6 +75,7 @@ export function createApp(deps: AppDeps): express.Express {
   api.use(coachRoutes({ pool, now, llm: deps.llm ?? null, logError, perDay: config.coachPerDay }));
   api.use(historyRoutes({ pool, now }));
   api.use(trackRoutes({ pool, now }));
+  api.use(programmeRoutes({ pool, now, contact: config.programmeContact }));
   api.use(adminRoutes({ pool, now, aiConfigured: !!deps.llm }));
   for (const r of deps.routes ?? []) api.use(r);
   api.use(notFoundHandler);

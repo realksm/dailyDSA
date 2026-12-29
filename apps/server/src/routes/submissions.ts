@@ -40,8 +40,8 @@ export function submissionRoutes({ pool, now, onQueued, llm = null }: { pool: pg
     const user = me(req);
     // Same release rules as the problem page: unreleased problems are a plain 404.
     const p = await pool.query<{ id: number }>(
-      `SELECT p.id FROM problems p WHERE p.slug = $1 AND ($3 OR ${openToSolvers("$2")})`,
-      [slug, istDate(now()), seesAllProblems(user.role)],
+      `SELECT p.id FROM problems p WHERE p.slug = $1 AND ($3 OR ${openToSolvers("$2", "$4")})`,
+      [slug, istDate(now()), seesAllProblems(user.role), user.id],
     );
     const problemId = p.rows[0]?.id;
     if (problemId === undefined) throw notFound("No such problem.");

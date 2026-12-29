@@ -68,7 +68,7 @@ export async function loadCoachContext(db: pg.Pool | pg.ClientBase, slug: string
        LEFT JOIN patterns pt ON pt.slug = p.pattern_slug
        LEFT JOIN user_problems up ON up.user_id = $2 AND up.problem_id = p.id
        CROSS JOIN LATERAL (SELECT coalesce(up.solved_at IS NOT NULL OR up.solutions_unlocked_at IS NOT NULL, false) AS unlocked) u
-      WHERE p.slug = $1 AND ${openToSolvers("$3")}`,
+      WHERE p.slug = $1 AND ${openToSolvers("$3", "$2")}`,
     [slug, userId, today],
   );
   const x = r.rows[0];

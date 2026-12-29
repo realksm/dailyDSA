@@ -45,7 +45,7 @@ export async function updateUser(db: Db, id: number, o: { role?: Role; disabled?
 
 /** Switches for the features that exist: AI ones in llm_features (other rows there get one when built), the rest in site_features. */
 export const FLAGS = {
-  certifications: { name: "Certifications", description: "The Certifications tab for members. Not built yet, so this changes nothing for now." },
+  certifications: { name: "Certifications", description: "The members' Certifications tab, with its free first week and referral links. When off, enrolled members keep the weeks already opened to them, but the tab is hidden." },
   coach: { name: "AI coach", description: "The Coach tab on problem pages. When off, the tab is hidden; past conversations are kept as usual." },
   explainer: { name: "Explain this failure", description: "The Explain button on failing Runs and Submits. When off, the button is hidden." },
 } satisfies Partial<Record<Feature | "certifications", { name: string; description: string }>>;
